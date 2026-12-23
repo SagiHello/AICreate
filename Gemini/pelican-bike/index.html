@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>鹈鹕骑车大冒险 // Pelican Bike</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="鹈鹕骑车大冒险画布"></canvas>
+
+    <!-- 顶部 HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="hud-pill">
+          <span class="hud-label">得分</span>
+          <span id="score-val" class="hud-val mono">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">距离</span>
+          <span id="dist-val" class="hud-val mono">0m</span>
+        </div>
+        <div id="combo-pill" class="hud-pill combo-pill">
+          <span class="hud-label">连击</span>
+          <span id="combo-val" class="hud-val mono">x1</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="turbo-box" class="turbo-box">
+          <div class="turbo-top">
+            <span class="hud-label">🐟 喉囊涡轮</span>
+            <span id="turbo-pct" class="mono small-num">0%</span>
+          </div>
+          <div class="turbo-track">
+            <div id="turbo-fill" class="turbo-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div id="hearts-wrap" class="hearts-wrap" aria-label="剩余体力">
+          <span class="heart active">❤</span>
+          <span class="heart active">❤</span>
+          <span class="heart active">❤</span>
+        </div>
+        <button id="bell-btn" class="icon-btn" type="button" title="按车铃 (B)">🔔</button>
+        <button id="mute-btn" class="icon-btn" type="button" title="静音开关 (M)">🔊</button>
+        <button id="pause-btn" class="icon-btn" type="button" title="暂停 (P / Esc)">⏸</button>
+      </div>
+    </header>
+
+    <!-- 涡轮就绪提示 -->
+    <div id="turbo-toast" class="turbo-toast hidden">
+      🔥 涡轮蓄满！按 <strong>Shift</strong> 或 <strong>右键</strong> 狂飙撞飞障碍！
+    </div>
+
+    <!-- 开始界面 -->
+    <section id="start-overlay" class="overlay">
+      <div class="card hero-card">
+        <div class="badge">🚲 阳光海滨横版跑酷</div>
+        <h1 class="title">鹈鹕骑车大冒险</h1>
+        <p class="subtitle">踩紧脚踏板，张开大嘴沿途狂炫海滨小鱼！</p>
+
+        <div class="controls-grid">
+          <div class="ctrl-item">
+            <div class="keys"><kbd>空格</kbd> / <kbd>↑</kbd> / <kbd>点击</kbd></div>
+            <div class="ctrl-desc">跳跃 · 空中再按二段振翅 · 长按滑翔</div>
+          </div>
+          <div class="ctrl-item">
+            <div class="keys"><kbd>Shift</kbd> / <kbd>右键</kbd></div>
+            <div class="ctrl-desc">喉囊蓄满后触发涡轮狂飙</div>
+          </div>
+          <div class="ctrl-item">
+            <div class="keys"><kbd>B</kbd></div>
+            <div class="ctrl-desc">按响车铃「叮铃铃！」</div>
+          </div>
+        </div>
+
+        <button id="play-btn" class="btn-primary" type="button">🚴 出发骑行！</button>
+        <div id="start-best" class="best-line hidden">
+          🏆 最高纪录：<span id="start-best-val" class="mono">0</span> 分
+        </div>
+      </div>
+    </section>
+
+    <!-- 暂停界面 -->
+    <section id="pause-overlay" class="overlay hidden">
+      <div class="card compact-card">
+        <div class="badge">☕ 路边歇会儿</div>
+        <h2 class="modal-title">游戏已暂停</h2>
+        <div class="modal-actions">
+          <button id="resume-btn" class="btn-primary" type="button">继续骑行</button>
+          <button id="restart-pause-btn" class="btn-secondary" type="button">重新开始</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 结算界面 -->
+    <section id="gameover-overlay" class="overlay hidden">
+      <div class="card compact-card">
+        <div id="new-best-badge" class="new-best hidden">🎉 新纪录达成！</div>
+        <div class="badge">🌊 海风吹翻了车</div>
+        <h2 class="modal-title">本趟骑行结束</h2>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="hud-label">本局得分</span>
+            <span id="final-score" class="big-val mono accent">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">最高纪录</span>
+            <span id="final-best" class="big-val mono">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">骑行距离</span>
+            <span id="final-dist" class="mid-val mono">0m</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">炫掉小鱼</span>
+            <span id="final-fish" class="mid-val mono">0 条</span>
+          </div>
+        </div>
+
+        <button id="retry-btn" class="btn-primary" type="button">🚲 再骑一趟</button>
+        <p class="hint">按 <kbd>空格</kbd> 或 <kbd>回车</kbd> 快速重开</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
