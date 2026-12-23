@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>鹈鹕骑车 3D：阳光海岸 // Pelican Bike 3D</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="canvas-wrap" aria-label="鹈鹕骑车 3D 游戏画面"></div>
+
+    <!-- 顶部 HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="hud-pill">
+          <span class="hud-label">得分</span>
+          <span id="score-val" class="hud-val mono">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">距离</span>
+          <span id="dist-val" class="hud-val mono">0m</span>
+        </div>
+        <div id="combo-pill" class="hud-pill combo-pill">
+          <span class="hud-label">连击</span>
+          <span id="combo-val" class="hud-val mono">x1</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="turbo-box" class="turbo-box">
+          <div class="turbo-top">
+            <span class="hud-label">🐟 喉囊涡轮</span>
+            <span id="turbo-pct" class="mono small-num">0%</span>
+          </div>
+          <div class="turbo-track">
+            <div id="turbo-fill" class="turbo-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div id="hearts-wrap" class="hearts-wrap" aria-label="剩余体力">
+          <span class="heart active">❤</span>
+          <span class="heart active">❤</span>
+          <span class="heart active">❤</span>
+        </div>
+        <button id="cam-btn" class="icon-btn cam-btn" type="button" title="切换 3D 视角 (C)">🎥 追尾</button>
+        <button id="bell-btn" class="icon-btn" type="button" title="按车铃 (B)">🔔</button>
+        <button id="mute-btn" class="icon-btn" type="button" title="静音开关 (M)">🔊</button>
+        <button id="pause-btn" class="icon-btn" type="button" title="暂停 (P / Esc)">⏸</button>
+      </div>
+    </header>
+
+    <!-- 飘字反馈层 -->
+    <div id="toast-layer" class="toast-layer" aria-hidden="true"></div>
+
+    <!-- 涡轮就绪提示 -->
+    <div id="turbo-toast" class="turbo-toast hidden">
+      🔥 涡轮蓄满！按 <strong>Shift</strong> 或 <strong>右键</strong> 狂飙撞飞一切！
+    </div>
+
+    <!-- 移动端/触屏底部快捷按钮 -->
+    <div id="touch-bar" class="touch-bar hidden">
+      <button id="btn-left" class="touch-btn" type="button">⬅ 左道</button>
+      <button id="btn-jump" class="touch-btn jump-btn" type="button">🪽 跳跃 / 滑翔</button>
+      <button id="btn-right" class="touch-btn" type="button">右道 ➡</button>
+    </div>
+
+    <!-- 开始界面 -->
+    <section id="start-overlay" class="overlay">
+      <div class="card hero-card">
+        <div class="badge">🌴 3D 海滨公路跑酷 · WebGL 3D</div>
+        <h1 class="title">鹈鹕骑车 <span class="tag-3d">3D</span></h1>
+        <p class="subtitle">三车道压弯漂移，飞跃跳台狂炫小鱼，支持 3 种 3D 视角实时切换！</p>
+
+        <div class="controls-grid">
+          <div class="ctrl-item">
+            <div class="keys"><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></div>
+            <div class="ctrl-desc">三车道丝滑压弯变道</div>
+          </div>
+          <div class="ctrl-item">
+            <div class="keys"><kbd>空格</kbd> / <kbd>↑</kbd> / <kbd>W</kbd></div>
+            <div class="ctrl-desc">跳跃 · 二段振翅 · 长按滑翔</div>
+          </div>
+          <div class="ctrl-item">
+            <div class="keys"><kbd>Shift</kbd> / <kbd>右键</kbd></div>
+            <div class="ctrl-desc">喉囊涡轮狂飙（撞飞障碍）</div>
+          </div>
+          <div class="ctrl-item">
+            <div class="keys"><kbd>C</kbd> 切视角 · <kbd>B</kbd> 按车铃</div>
+            <div class="ctrl-desc">追尾 / 侧拍 / 鹈鹕第一人称</div>
+          </div>
+        </div>
+
+        <button id="play-btn" class="btn-primary" type="button">🚴 启动 3D 骑行！</button>
+        <div id="start-best" class="best-line hidden">
+          🏆 最高纪录：<span id="start-best-val" class="mono">0</span> 分
+        </div>
+      </div>
+    </section>
+
+    <!-- 暂停界面 -->
+    <section id="pause-overlay" class="overlay hidden">
+      <div class="card compact-card">
+        <div class="badge">☕ 海风中歇会儿</div>
+        <h2 class="modal-title">游戏已暂停</h2>
+        <div class="modal-actions">
+          <button id="resume-btn" class="btn-primary" type="button">继续骑行</button>
+          <button id="restart-pause-btn" class="btn-secondary" type="button">重新开始</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 结算界面 -->
+    <section id="gameover-overlay" class="overlay hidden">
+      <div class="card compact-card">
+        <div id="new-best-badge" class="new-best hidden">🎉 刷新 3D 纪录！</div>
+        <div class="badge">🌊 翻车掉进沙滩啦</div>
+        <h2 class="modal-title">本趟骑行结束</h2>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="hud-label">本局得分</span>
+            <span id="final-score" class="big-val mono accent">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">最高纪录</span>
+            <span id="final-best" class="big-val mono">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">骑行距离</span>
+            <span id="final-dist" class="mid-val mono">0m</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">炫掉小鱼</span>
+            <span id="final-fish" class="mid-val mono">0 条</span>
+          </div>
+        </div>
+
+        <button id="retry-btn" class="btn-primary" type="button">🚲 再骑一趟</button>
+        <p class="hint">按 <kbd>空格</kbd> 或 <kbd>回车</kbd> 快速重开</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="audio.js"></script>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
