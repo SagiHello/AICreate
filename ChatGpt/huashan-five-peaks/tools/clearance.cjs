@@ -10,7 +10,11 @@ function data(attr){
  const T=({5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array})[a.componentType];
  return new T(f.buffer,f.byteOffset+base+v.byteOffset+(a.byteOffset||0),a.count*({SCALAR:1,VEC2:2,VEC3:3,VEC4:4})[a.type]);
 }
-const legs=process.argv.includes('--routes')
+const climb=process.argv.includes('--climb');
+async function test(){
+const legs=climb ? (await require('./trail-fixture.cjs')()).road.edges.map(e=>({
+ site:e.id,centres:e.points.map(({x,y,z})=>[x,y,z])
+})): process.argv.includes('--routes')
  ?JSON.parse(fs.readFileSync('game/track.json')).trails.map(t=>({site:t.id,centres:t.positions}))
  :lib.approaches;
 const samples=new Map(),reports={};let count=0;
@@ -28,7 +32,7 @@ for(const {site,centres} of legs){
    add(site,j+u,sx,sy,sz);
    if(!process.argv.includes('--routes')){
     const [a,,b]=centres[Math.max(0,j-1)],d=Math.hypot(X-a,Z-b);
-    if(d>.001)for(const side of [-.45,-.235,.235,.45])add(site,j+u,sx+side*(Z-b)/d,sy,sz-side*(X-a)/d);
+    if(d>.001)for(const side of (climb?[-.32,.32]:[-.45,-.235,.235,.45]))add(site,j+u,sx+side*(Z-b)/d,sy,sz-side*(X-a)/d);
    }
   }
  }
@@ -66,3 +70,5 @@ for(const n of doc.nodes.filter(n=>n.extras?.siteId)){
 console.log('Vertical probes against',doc.nodes.filter(n=>n.extras?.siteId).length,'site meshes:',count);
 for(const [key,r] of Object.entries(reports))console.log(key,r.hits.size,'from',r.lo.toFixed(1),'through',r.hi.toFixed(1),'max Y',r.max.toFixed(3),'at',r.where.join(' '));
 if(!process.argv.includes('--routes')&&Object.keys(reports).length)process.exitCode=1;
+}
+test().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,8 +1,8 @@
 {
   "name": "huashan-five-peaks",
   "private": true,
-  "description": "华山五峰离线三维场景和路线游戏开发素材",
-  "version": "3.1.0",
+  "description": "华山行 · 第一人称徒步五峰与三维漫游场景",
+  "version": "4.0.0",
   "scripts": {
     "bake": "node tools/granite.cjs && node tools/rock-detail.cjs && node tools/pines.cjs && node tools/build.cjs",
     "export": "node tools/export.cjs && node tools/track.cjs && node tools/build.cjs --pack",
@@ -13,9 +13,12 @@
     "validate": "node tools/validate.cjs",
     "test:browser": "node tools/walk-test.cjs 华山五峰·离线漫游.html && node tools/sites-test.cjs && node tools/approach-test.cjs",
     "test:import": "node tools/import-test.cjs",
-    "build": "npm run inputs && npm run bake && npm run export && npm run standalone && npm test && npm run validate",
+    "build": "npm run inputs && npm run bake && npm run export && npm run standalone && npm test && npm run validate && npm run standalone:climb && npm run test:climb",
     "restore": "python3 tools/volumes.py",
-    "inputs": "node tools/unpack.cjs"
+    "inputs": "node tools/unpack.cjs",
+    "standalone:climb": "node tools/climb-standalone.cjs",
+    "test:climb": "node tools/climb-test.cjs && node tools/climb-mesh-test.cjs",
+    "test:climb:browser": "node tools/play-test.cjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "0.1.100",

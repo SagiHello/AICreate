@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10272c">
+<title>华山行 · 徒步五峰</title>
+<link rel="stylesheet" href="game/climb.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+ <symbol id="mapIcon" viewBox="0 0 24 24"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2ZM8 3v15m8-12v15"/></symbol>
+ <symbol id="mount" viewBox="0 0 32 28"><path d="M1 24 10 9l3 5L19 3l12 21H1Zm7-12 2 3 2-2m2-1 5 3 4-4M8 24l7-12"/></symbol>
+ <symbol id="stopIcon" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14" stroke-width="3.5"/></symbol>
+ <symbol id="stepsIcon" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m6 14 2-5 5-2 3 5 4 1m-8-5-2 7-4 6m5-8 5 3 1 5"/></symbol>
+ <symbol id="closeIcon" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+ <symbol id="flag" viewBox="0 0 20 20"><path d="M4 18V2m0 1 12 1-2 3 2 4-12-1"/></symbol>
+</defs></svg>
+<canvas id="mountain" tabindex="0" aria-label="第一人称登山场景，拖动环视"></canvas>
+<main id="hud">
+ <div class="shade"></div>
+ <section id="where">
+  <div class="seal">华<br>山</div>
+  <div><div class="eyebrow" id="zone">华山峪 · 山麓</div><div id="place">玉泉院</div></div>
+  <div class="alt"><svg><use href="#mount"/></svg><b id="elevation">—</b><small>m</small></div>
+ </section>
+ <div id="bearing"><canvas id="compass" width="760" height="118"></canvas><div id="ahead">玉泉院</div></div>
+ <div id="buttons"><button id="chart" title="路线图 M" aria-label="路线图"><svg><use href="#mapIcon"/></svg><span>路线图</span></button><button id="pause" title="暂停和操作说明 Esc" aria-label="暂停和操作说明"><svg><use href="#stopIcon"/></svg></button></div>
+ <div id="aim"></div>
+ <section id="stamps"><div class="eyebrow">五峰印记　<span id="count">0 / 5</span></div><div id="badges"></div></section>
+ <aside id="info">
+  <div class="vitals"><svg><use href="#stepsIcon"/></svg><div class="bar"><div id="energy"></div></div><span id="mileage">0 m</span></div>
+  <div id="next"><svg><use href="#flag"/></svg><span id="target"></span><small id="distance"></small></div>
+ </aside>
+ <button id="radar" aria-label="查看路线图"><canvas id="mini" width="364" height="364"></canvas></button>
+ <div id="controls">
+  <button id="follow" title="沿当前目标自动步行 F"><svg><use href="#stepsIcon"/></svg><span>沿路行走</span><kbd>F</kbd></button>
+  <button id="pace" title="调整沿路行走速度 T">1×</button>
+  <button id="orient" title="对准目标 Q" aria-label="对准目标"><svg viewBox="0 0 24 24"><path d="M20 4 9 9l-6 3 8 1 1 8 3-6Z"/></svg></button>
+ </div>
+ <div id="hint"><kbd>W A S D</kbd> 移动　拖动环视　<kbd>Shift</kbd> 快走　<kbd>Q</kbd> 对准目标</div>
+ <div id="touch"><div id="stick"><div></div></div><button id="run" aria-label="按住快走">快走</button></div>
+ <div id="toast" role="status" hidden><small></small><strong></strong></div>
+</main>
+<button id="recoverHud" hidden>恢复界面</button>
+<dialog id="atlas">
+ <div class="head"><div><div class="eyebrow">华山行　/　五峰徒步</div><h2>登山路线</h2></div><button class="x" aria-label="关闭地图"><svg><use href="#closeIcon"/></svg></button></div>
+ <div class="mapbody"><div id="topo"><canvas id="bigmap" width="900" height="900" aria-label="全程路线示意图"></canvas><div id="scale"><button data-map="0">全程</button><button data-map="1">峰区</button></div></div>
+ <div class="itinerary"><div class="eyebrow">选择目的地 · 可双向通行</div><div id="stops"></div><button id="navigate" class="primary">设为目标</button></div></div>
+ <div class="foot">金线指向所选目的地。地形、支线与部分地标按游戏需要调整，不作实地导航。<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · OpenFreeMap · OpenMapTiles　<a id="credits" href="data/CLIMB.md" target="_blank" rel="noopener">路线与许可</a></div>
+</dialog>
+<dialog id="menu">
+ <div class="head"><div><div class="eyebrow">西岳华山　/　五峰挑战</div><h2>歇歇脚</h2></div><button class="x" aria-label="关闭暂停"><svg><use href="#closeIcon"/></svg></button></div>
+ <div class="row" id="stats"></div>
+ <div class="line">从玉泉院出发，途经北峰、苍龙岭和金锁关，集齐五峰印记。沿途自动记录进度。打开路线图可自由选峰、去南天门或下棋亭。</div>
+ <div class="line" id="instructions">WASD 自由移动，拖动环视，方向键调整视角。按住 Shift 快走，体力不足时放慢。Q 对准目标，F 沿路行走，T 切换倍速。移动会接管方向。M 地图，R 回上个路标，H 隐藏界面，Esc 暂停。</div>
+ <div class="row" id="lights"><button data-light="0">晨光</button><button data-light="1">晴昼</button><button data-light="2">夕照</button></div>
+ <div class="row"><button id="resetPos">回到路标</button><button id="newGame">重新登山</button><button id="fullscreen">全屏</button></div>
+ <div id="saveStatus" class="foot"></div>
+ <button class="primary" id="resume">继续攀登</button>
+</dialog>
+<dialog id="finish">
+ <div class="eyebrow">西岳华山　/　五峰行记</div><h2>五峰尽览</h2><div id="seals"></div><p id="summary"></p>
+ <button class="primary" id="explore">继续自由探索</button><button id="again">再登一次</button>
+</dialog>
+<section id="splash"><svg><use href="#mount"/></svg><h1>华山行</h1><p>正在载入五峰与山道</p><div></div></section>
+<script src="three.min.js"></script><script src="assets/mountain.js"></script><script src="assets/occlusion.js"></script>
+<script src="game/framing.js"></script><script src="game/sites.js"></script><script src="landmarks.js"></script><script src="summits.js"></script><script src="pines.js"></script><script src="game/surface.js"></script><script src="game/roots.js"></script><script src="field.js"></script><script src="materials.js"></script>
+<script src="game/course.js"></script><script src="game/ridge.js"></script><script src="game/approach.js"></script><script src="ridge-mesh.js"></script><script src="scrub.js"></script>
+<script src="game/trail.js"></script><script src="game/hiker.js"></script><script src="game/scenery.js"></script><script src="game/paving.js"></script><script src="game/gorges.js"></script><script src="game/cuttings.js"></script><script src="game/trail-map.js"></script><script src="game/play.js"></script>
+<script src="optics.js"></script><script src="scene.js"></script>
+</body>
+</html>
