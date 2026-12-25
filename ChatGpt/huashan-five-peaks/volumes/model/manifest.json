@@ -1,0 +1,153 @@
+{
+  "file": "华山五峰.glb",
+  "bytes": 371221620,
+  "sha256": "bf80260593a7976d1b8a230a19cc3d1c1b6262da16b99de32e50b542b13aeff2",
+  "format": "huashan-zlib-v1",
+  "parts": [
+    {
+      "file": "00001.part",
+      "bytes": 8388608,
+      "sha256": "de068f551f88419641b4e034713d765c0667f12fc1b912654dc76bd570f9c6e3"
+    },
+    {
+      "file": "00002.part",
+      "bytes": 8388608,
+      "sha256": "833c9e6c56dfa5f88a62715338d9ca6a1ddf27b9c3d967f030fe01947a50a4fb"
+    },
+    {
+      "file": "00003.part",
+      "bytes": 8388608,
+      "sha256": "f34f47fb2e1510ea1b181ff1ab4e68dc299f53bb4751016411c9a2e781e4989a"
+    },
+    {
+      "file": "00004.part",
+      "bytes": 8388608,
+      "sha256": "6252aaaabd9ac2cb216773437d63c7a2ffa1167b1bcaadecc20b32fa4bbb15f7"
+    },
+    {
+      "file": "00005.part",
+      "bytes": 8388608,
+      "sha256": "2d512aab593249cfbec9d08890e33f6f4121861ec2d2c0eba474145562aff2c3"
+    },
+    {
+      "file": "00006.part",
+      "bytes": 8388608,
+      "sha256": "07f36e8217a3e391bce7daae0536a48ee1df2887596ba1b4069d7ed56792d70b"
+    },
+    {
+      "file": "00007.part",
+      "bytes": 8388608,
+      "sha256": "3b6c71848453eb4a54d5f5ac00e2608bb7eb9cdb3cc02d30315945bddfcaa863"
+    },
+    {
+      "file": "00008.part",
+      "bytes": 8388608,
+      "sha256": "700c1d9405c1ee5a623bca3e3cae00aa00b564402b93f037be341ef4c89e9045"
+    },
+    {
+      "file": "00009.part",
+      "bytes": 8388608,
+      "sha256": "fbc66f7d42b69b562f0d48a7737ec83fed25c6913e636eda21fff9fb6cda5fd0"
+    },
+    {
+      "file": "00010.part",
+      "bytes": 8388608,
+      "sha256": "d9c11ca3824cc0c6f9146105998aeea35df8552fd1246d34e37c57aed45c426d"
+    },
+    {
+      "file": "00011.part",
+      "bytes": 8388608,
+      "sha256": "8a856ab257b5f0c981e10263c16c9008f169481da5680e1283727dbed413020c"
+    },
+    {
+      "file": "00012.part",
+      "bytes": 8388608,
+      "sha256": "b508dc37efd480eac7d72d5406f226c591b013222813fbb2efc95e1227ef3a34"
+    },
+    {
+      "file": "00013.part",
+      "bytes": 8388608,
+      "sha256": "9aec02ee6d742553c08cbc586f4997fda0c7ebd3aa5c9729ede1c061b0781c0e"
+    },
+    {
+      "file": "00014.part",
+      "bytes": 8388608,
+      "sha256": "20aa5873afeb8d5ad5257755ae25b5ff3bd8cbf7f1df17193e56952ff28dfee6"
+    },
+    {
+      "file": "00015.part",
+      "bytes": 8388608,
+      "sha256": "83f77c39fd272d4d2fbcb15349daf34d7137beddd3512e497726f3b9a9f6a63d"
+    },
+    {
+      "file": "00016.part",
+      "bytes": 8388608,
+      "sha256": "08a60398a2f95c327647b65dd4d7eb1d66ef6476b81ca3bbda0f076240386c61"
+    },
+    {
+      "file": "00017.part",
+      "bytes": 8388608,
+      "sha256": "d13dd8b608131c4e153eef3174961e69d5791b9487f2feee88bf29c4de7ce395"
+    },
+    {
+      "file": "00018.part",
+      "bytes": 8388608,
+      "sha256": "9320c5e70160f0278c968802c7b4f7ae0bf187c912f3da5b733348ac1750d444"
+    },
+    {
+      "file": "00019.part",
+      "bytes": 8388608,
+      "sha256": "0b5b8af5e78a07c22aa56a8e93b4caf7cdf6a0fa8674cb5eb95d9079ec9041cb"
+    },
+    {
+      "file": "00020.part",
+      "bytes": 8388608,
+      "sha256": "068cff02755ce21146c35d69297ed8f00430d7841eef27cbc5af7287ce79f8b7"
+    },
+    {
+      "file": "00021.part",
+      "bytes": 8388608,
+      "sha256": "b4be93d39b72336666a972117464081377c354a8ebb9009fb2e7373fce466a03"
+    },
+    {
+      "file": "00022.part",
+      "bytes": 8388608,
+      "sha256": "338bf4c9928fdd3607fdf33b736182cf94b9752b5f2d8e7daa2dd21be763ead4"
+    },
+    {
+      "file": "00023.part",
+      "bytes": 8388608,
+      "sha256": "7847ad3faec6af1d47e00688ad00220134f8fc03d437c13be1c4ab36d3f1e238"
+    },
+    {
+      "file": "00024.part",
+      "bytes": 8388608,
+      "sha256": "3b9ea481710c4dda73542b736f3589fcaa48f757915214bfc0249080784729e7"
+    },
+    {
+      "file": "00025.part",
+      "bytes": 8388608,
+      "sha256": "22af6680222961777dd62e1c8068f3b4f5fbdb55372e10108166e81facf47a7c"
+    },
+    {
+      "file": "00026.part",
+      "bytes": 8388608,
+      "sha256": "c444f199cd2ec1e714b4624ed3bb7712748b5c9ff287c4b993248b468e42b3a2"
+    },
+    {
+      "file": "00027.part",
+      "bytes": 8388608,
+      "sha256": "879c056d85479e1a55adb2c7b949af7e24bbc538c46c77d7aa3616bd6077606e"
+    },
+    {
+      "file": "00028.part",
+      "bytes": 8388608,
+      "sha256": "1610cf5bde9f47f42fd7a6939b6b3744f02249fde0f4f0ce945ff82389decd97"
+    },
+    {
+      "file": "00029.part",
+      "bytes": 5763638,
+      "sha256": "ec48d11ea8dc47b01297ffb5f845843a56c763d21ca5d6126ce89db526b95eff"
+    }
+  ]
+}

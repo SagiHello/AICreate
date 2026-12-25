@@ -1,0 +1,12 @@
+{
+  "west": 110.00013888888888,
+  "east": 110.14208333333333,
+  "north": 34.57319444444445,
+  "south": 34.43125,
+  "width": 512,
+  "height": 512,
+  "format": "int16-le",
+  "units": "m",
+  "source": "AW3D30 (JAXA) via OpenTopography",
+  "url": "https://opentopography.s3.sdsc.edu/raster/AW3D30/AW3D30_global/ALPSMLC30_N034E110_DSM.tif"
+}

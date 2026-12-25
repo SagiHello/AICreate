@@ -1,0 +1,904 @@
+{
+  "file": "previews/华山五峰·场景短片.mp4",
+  "sha256": "1f39c155c03e8defc3a165b5ba6d831ed5dd6c9e4afc7a77a3f9e1bae92a4263",
+  "fps": 24,
+  "frames": 2160,
+  "overlapFrames": 10,
+  "width": 1920,
+  "height": 1080,
+  "seconds": 90,
+  "shots": [
+    {
+      "title": "西岳华山",
+      "caption": "五峰全景",
+      "firstFrame": 0,
+      "count": 96,
+      "startSeconds": 0,
+      "previewSeconds": 2,
+      "light": 0,
+      "target": "overview",
+      "from": [
+        -60,
+        1860,
+        -348,
+        -155,
+        8.5,
+        2290
+      ],
+      "to": [
+        -40,
+        1870,
+        -346,
+        -151,
+        7.1,
+        2080
+      ],
+      "decodeDeltaRGB": [
+        8.32,
+        8.09
+      ]
+    },
+    {
+      "title": "北峰 · 云台峰",
+      "caption": "1,614.9 m",
+      "firstFrame": 86,
+      "count": 72,
+      "startSeconds": 3.5833333333333335,
+      "previewSeconds": 5.083333333333333,
+      "light": 0,
+      "target": "north",
+      "from": [
+        0,
+        -25,
+        0,
+        -45,
+        15,
+        438
+      ],
+      "to": [
+        0,
+        -20,
+        0,
+        -33,
+        17.4,
+        368
+      ],
+      "decodeDeltaRGB": [
+        11.67,
+        11.61
+      ]
+    },
+    {
+      "title": "隔谷望主峰",
+      "caption": "北峰南脊",
+      "firstFrame": 148,
+      "count": 72,
+      "startSeconds": 6.166666666666667,
+      "previewSeconds": 7.666666666666667,
+      "light": 0,
+      "target": "north",
+      "from": [
+        -5.15,
+        0.42,
+        104.1,
+        175,
+        -8,
+        34
+      ],
+      "to": [
+        -7.3556,
+        0.074,
+        103.858,
+        171,
+        -8,
+        34
+      ],
+      "decodeDeltaRGB": [
+        17.22,
+        17.74
+      ]
+    },
+    {
+      "title": "擦耳崖",
+      "caption": "石门与纪念亭",
+      "firstFrame": 210,
+      "count": 82,
+      "startSeconds": 8.75,
+      "previewSeconds": 10.458333333333334,
+      "light": 1,
+      "target": "northRidge",
+      "from": [
+        -0.7,
+        3.54,
+        -0.2,
+        -11,
+        -1,
+        22.4
+      ],
+      "to": [
+        -0.7,
+        3.47,
+        -0.25,
+        4,
+        -1,
+        18.3
+      ],
+      "decodeDeltaRGB": [
+        25.03,
+        25.4
+      ]
+    },
+    {
+      "title": "苍龙岭侧望",
+      "caption": "暮色与岩脊",
+      "firstFrame": 282,
+      "count": 76,
+      "startSeconds": 11.75,
+      "previewSeconds": 13.333333333333334,
+      "light": 2,
+      "target": "north",
+      "from": [
+        115.9114,
+        141.1,
+        682.603,
+        -94,
+        6.4,
+        150
+      ],
+      "to": [
+        115.9114,
+        141.1,
+        682.603,
+        -86,
+        5.6,
+        129
+      ],
+      "decodeDeltaRGB": [
+        16.99,
+        16.71
+      ]
+    },
+    {
+      "title": "苍龙岭",
+      "caption": "石阶试走",
+      "firstFrame": 348,
+      "count": 88,
+      "startSeconds": 14.5,
+      "previewSeconds": 16.333333333333332,
+      "light": 1,
+      "target": "walk",
+      "from": [
+        255
+      ],
+      "to": [
+        267
+      ],
+      "decodeDeltaRGB": [
+        12.1,
+        12.57
+      ]
+    },
+    {
+      "title": "金锁关",
+      "caption": "三峰口",
+      "firstFrame": 426,
+      "count": 73,
+      "startSeconds": 17.75,
+      "previewSeconds": 19.270833333333332,
+      "light": 1,
+      "target": "jinsuoGate",
+      "from": [
+        0,
+        2.1,
+        0,
+        151,
+        9,
+        24.3
+      ],
+      "to": [
+        0,
+        2.24,
+        0,
+        167,
+        6,
+        20.42
+      ],
+      "decodeDeltaRGB": [
+        11.54,
+        11.32
+      ]
+    },
+    {
+      "title": "登临玉女祠",
+      "caption": "中峰石阶",
+      "firstFrame": 489,
+      "count": 78,
+      "startSeconds": 20.375,
+      "previewSeconds": 22,
+      "light": 1,
+      "target": "walk-middle",
+      "from": [
+        70
+      ],
+      "to": [
+        86
+      ],
+      "decodeDeltaRGB": [
+        32.2,
+        33.03
+      ]
+    },
+    {
+      "title": "中峰 · 玉女峰",
+      "caption": "玉女祠",
+      "firstFrame": 557,
+      "count": 83,
+      "startSeconds": 23.208333333333332,
+      "previewSeconds": 24.9375,
+      "light": 1,
+      "target": "yunu",
+      "from": [
+        2.4,
+        2.68,
+        1.42,
+        -20,
+        7.3,
+        22.72
+      ],
+      "to": [
+        2.43,
+        2.66,
+        1.48,
+        -1.62,
+        4.78,
+        19.37
+      ],
+      "decodeDeltaRGB": [
+        23.57,
+        22.15
+      ]
+    },
+    {
+      "title": "玉女峰石壁",
+      "caption": "纵向岩槽与松林",
+      "firstFrame": 630,
+      "count": 75,
+      "startSeconds": 26.25,
+      "previewSeconds": 27.8125,
+      "light": 1,
+      "target": "middle",
+      "from": [
+        18.93,
+        9.43,
+        -5.7,
+        -9,
+        -18,
+        20.36
+      ],
+      "to": [
+        17.31,
+        9.98,
+        -5.97,
+        -2,
+        -21,
+        21.64
+      ],
+      "decodeDeltaRGB": [
+        19.86,
+        19.02
+      ]
+    },
+    {
+      "title": "东峰 · 朝阳峰",
+      "caption": "2,096.2 m",
+      "firstFrame": 695,
+      "count": 75,
+      "startSeconds": 28.958333333333332,
+      "previewSeconds": 30.520833333333332,
+      "light": 0,
+      "target": "east",
+      "from": [
+        0,
+        -23,
+        0,
+        81,
+        12,
+        348
+      ],
+      "to": [
+        0,
+        -18,
+        0,
+        68,
+        14,
+        301
+      ],
+      "decodeDeltaRGB": [
+        13.52,
+        13.78
+      ]
+    },
+    {
+      "title": "朝阳台",
+      "caption": "东峰杨公塔",
+      "firstFrame": 760,
+      "count": 81,
+      "startSeconds": 31.666666666666668,
+      "previewSeconds": 33.354166666666664,
+      "light": 1,
+      "target": "east",
+      "from": [
+        0.43,
+        2.91,
+        0,
+        43,
+        11,
+        25.3
+      ],
+      "to": [
+        0.58,
+        2.91,
+        0,
+        24,
+        7,
+        21.5
+      ],
+      "decodeDeltaRGB": [
+        14.29,
+        13.63
+      ]
+    },
+    {
+      "title": "孤峰悬亭",
+      "caption": "东峰东南侧",
+      "firstFrame": 831,
+      "count": 81,
+      "startSeconds": 34.625,
+      "previewSeconds": 36.3125,
+      "light": 2,
+      "target": "chess",
+      "from": [
+        0,
+        -6,
+        0,
+        -158,
+        38,
+        124
+      ],
+      "to": [
+        0,
+        -4,
+        0,
+        -149,
+        36,
+        89
+      ],
+      "decodeDeltaRGB": [
+        12.8,
+        13.41
+      ]
+    },
+    {
+      "title": "下棋亭",
+      "caption": "重檐石亭与棋局",
+      "firstFrame": 902,
+      "count": 88,
+      "startSeconds": 37.583333333333336,
+      "previewSeconds": 39.416666666666664,
+      "light": 1,
+      "target": "chess",
+      "from": [
+        0,
+        1.67,
+        -0.6,
+        -146,
+        22,
+        20.56
+      ],
+      "to": [
+        0,
+        1.71,
+        -0.6,
+        -122,
+        16,
+        17.7
+      ],
+      "decodeDeltaRGB": [
+        22.04,
+        22.65
+      ]
+    },
+    {
+      "title": "东峰山门",
+      "caption": "东峰南侧",
+      "firstFrame": 980,
+      "count": 78,
+      "startSeconds": 40.833333333333336,
+      "previewSeconds": 42.458333333333336,
+      "light": 1,
+      "target": "eastGate",
+      "from": [
+        3.22,
+        2.38,
+        1.14,
+        7,
+        -17.49,
+        26.24
+      ],
+      "to": [
+        3.25,
+        2.1,
+        1.26,
+        4.1,
+        -19.35,
+        20.06
+      ],
+      "decodeDeltaRGB": [
+        16.07,
+        15.5
+      ]
+    },
+    {
+      "title": "从东峰望南峰",
+      "caption": "落雁峰东侧",
+      "firstFrame": 1048,
+      "count": 70,
+      "startSeconds": 43.666666666666664,
+      "previewSeconds": 45.125,
+      "light": 0,
+      "target": "east",
+      "from": [
+        -56.4405,
+        -11.171,
+        142.9262,
+        121,
+        -5,
+        25
+      ],
+      "to": [
+        -56.1,
+        -11.7,
+        143,
+        117,
+        -4,
+        24
+      ],
+      "decodeDeltaRGB": [
+        16.33,
+        15.88
+      ]
+    },
+    {
+      "title": "南峰东侧",
+      "caption": "崖台与楼廊",
+      "firstFrame": 1108,
+      "count": 86,
+      "startSeconds": 46.166666666666664,
+      "previewSeconds": 47.958333333333336,
+      "light": 0,
+      "target": "southPass",
+      "from": [
+        8,
+        -1,
+        1,
+        127,
+        4.4,
+        77
+      ],
+      "to": [
+        8,
+        -1,
+        1,
+        135,
+        3.8,
+        66
+      ],
+      "decodeDeltaRGB": [
+        15.5,
+        15.26
+      ]
+    },
+    {
+      "title": "南天门",
+      "caption": "石阶与门楼",
+      "firstFrame": 1184,
+      "count": 78,
+      "startSeconds": 49.333333333333336,
+      "previewSeconds": 50.958333333333336,
+      "light": 1,
+      "target": "southGate",
+      "from": [
+        0,
+        4.056,
+        -1,
+        176.1,
+        -19.05,
+        20.11
+      ],
+      "to": [
+        0,
+        4.21,
+        -0.9,
+        181,
+        -19,
+        16.9
+      ],
+      "decodeDeltaRGB": [
+        19.61,
+        20.01
+      ]
+    },
+    {
+      "title": "穿过南天门",
+      "caption": "门外石台",
+      "firstFrame": 1252,
+      "count": 88,
+      "startSeconds": 52.166666666666664,
+      "previewSeconds": 54,
+      "light": 1,
+      "target": "walk-southPass",
+      "from": [
+        99
+      ],
+      "to": [
+        119
+      ],
+      "decodeDeltaRGB": [
+        45.94,
+        37.92
+      ]
+    },
+    {
+      "title": "南峰 · 落雁峰",
+      "caption": "2,154.9 m",
+      "firstFrame": 1330,
+      "count": 77,
+      "startSeconds": 55.416666666666664,
+      "previewSeconds": 57.020833333333336,
+      "light": 0,
+      "target": "south",
+      "from": [
+        0,
+        -45,
+        0,
+        48,
+        18,
+        665
+      ],
+      "to": [
+        0,
+        -34,
+        0,
+        59,
+        15.5,
+        558
+      ],
+      "decodeDeltaRGB": [
+        13.7,
+        13.95
+      ]
+    },
+    {
+      "title": "华山极顶",
+      "caption": "南峰峰碑",
+      "firstFrame": 1397,
+      "count": 74,
+      "startSeconds": 58.208333333333336,
+      "previewSeconds": 59.75,
+      "light": 0,
+      "target": "south",
+      "from": [
+        0.032,
+        1.38,
+        -1.104,
+        83,
+        9.5,
+        6.55
+      ],
+      "to": [
+        0.027,
+        1.28,
+        -1.103,
+        72,
+        8.2,
+        5.51
+      ],
+      "decodeDeltaRGB": [
+        17.25,
+        16.47
+      ]
+    },
+    {
+      "title": "迎客松",
+      "caption": "落雁峰顶",
+      "firstFrame": 1461,
+      "count": 76,
+      "startSeconds": 60.875,
+      "previewSeconds": 62.458333333333336,
+      "light": 2,
+      "target": "south",
+      "from": [
+        -5.5438,
+        1.78,
+        -4.9743,
+        87,
+        18,
+        9.6
+      ],
+      "to": [
+        -5.5438,
+        1.79,
+        -4.9743,
+        74,
+        14.6,
+        8.2
+      ],
+      "decodeDeltaRGB": [
+        14.31,
+        13.48
+      ]
+    },
+    {
+      "title": "金天宫",
+      "caption": "南峰院落",
+      "firstFrame": 1527,
+      "count": 75,
+      "startSeconds": 63.625,
+      "previewSeconds": 65.1875,
+      "light": 2,
+      "target": "jintian",
+      "from": [
+        0,
+        3.91,
+        4.38,
+        -106,
+        10,
+        31.4
+      ],
+      "to": [
+        0,
+        4.17,
+        4.42,
+        -94,
+        2.4,
+        25.9
+      ],
+      "decodeDeltaRGB": [
+        16.94,
+        17.01
+      ]
+    },
+    {
+      "title": "西峰 · 莲花峰",
+      "caption": "西峰南脊与屈岭",
+      "firstFrame": 1592,
+      "count": 78,
+      "startSeconds": 66.33333333333333,
+      "previewSeconds": 67.95833333333333,
+      "light": 2,
+      "target": "west",
+      "from": [
+        0,
+        -37,
+        0,
+        -56,
+        14.7,
+        535
+      ],
+      "to": [
+        0,
+        -26,
+        0,
+        -46.7,
+        13.7,
+        477
+      ],
+      "decodeDeltaRGB": [
+        12.16,
+        11.59
+      ]
+    },
+    {
+      "title": "屈岭与翠云宫",
+      "caption": "西峰南脊",
+      "firstFrame": 1660,
+      "count": 97,
+      "startSeconds": 69.16666666666667,
+      "previewSeconds": 71.1875,
+      "light": 2,
+      "target": "blade",
+      "from": [
+        0.6,
+        6.6,
+        -19,
+        -9,
+        -2.62,
+        86
+      ],
+      "to": [
+        0.1,
+        6.6,
+        -19,
+        1,
+        -1.51,
+        73
+      ],
+      "decodeDeltaRGB": [
+        9.1,
+        9.63
+      ]
+    },
+    {
+      "title": "屈岭",
+      "caption": "沿山脊上行",
+      "firstFrame": 1747,
+      "count": 66,
+      "startSeconds": 72.79166666666667,
+      "previewSeconds": 74.16666666666667,
+      "light": 1,
+      "target": "walk-blade",
+      "from": [
+        337
+      ],
+      "to": [
+        347
+      ],
+      "decodeDeltaRGB": [
+        19.59,
+        13.21
+      ]
+    },
+    {
+      "title": "临崖楼廊",
+      "caption": "西峰东侧",
+      "firstFrame": 1803,
+      "count": 78,
+      "startSeconds": 75.125,
+      "previewSeconds": 76.75,
+      "light": 1,
+      "target": "cuiyun",
+      "from": [
+        5,
+        -5.51,
+        36,
+        53.42,
+        8.94,
+        40.46
+      ],
+      "to": [
+        5,
+        -5.6,
+        36,
+        44.2,
+        9.3,
+        34.4
+      ],
+      "decodeDeltaRGB": [
+        13.65,
+        13.33
+      ]
+    },
+    {
+      "title": "摩崖题刻",
+      "caption": "翠云宫前",
+      "firstFrame": 1871,
+      "count": 75,
+      "startSeconds": 77.95833333333333,
+      "previewSeconds": 79.52083333333333,
+      "light": 1,
+      "target": "blade",
+      "from": [
+        -5.74,
+        23.95,
+        -47.7,
+        -19,
+        -9.6,
+        28.5
+      ],
+      "to": [
+        -6.3,
+        23.5,
+        -47.4,
+        -12,
+        -12,
+        26.35
+      ],
+      "decodeDeltaRGB": [
+        10.57,
+        10.23
+      ]
+    },
+    {
+      "title": "斧劈石",
+      "caption": "莲花峰顶",
+      "firstFrame": 1936,
+      "count": 74,
+      "startSeconds": 80.66666666666667,
+      "previewSeconds": 82.20833333333333,
+      "light": 1,
+      "target": "west",
+      "from": [
+        0.246,
+        2.37,
+        1.39,
+        -12,
+        -4.21,
+        12.58
+      ],
+      "to": [
+        0.314,
+        2.536,
+        1.4,
+        3,
+        -7.95,
+        10.07
+      ],
+      "decodeDeltaRGB": [
+        21,
+        21.36
+      ]
+    },
+    {
+      "title": "西石楼峰",
+      "caption": "西峰杨公塔",
+      "firstFrame": 2000,
+      "count": 69,
+      "startSeconds": 83.33333333333333,
+      "previewSeconds": 84.77083333333333,
+      "light": 0,
+      "target": "westTower",
+      "from": [
+        0,
+        3.16,
+        0,
+        153,
+        12,
+        22.67
+      ],
+      "to": [
+        0,
+        3.14,
+        0,
+        136,
+        9,
+        19.41
+      ],
+      "decodeDeltaRGB": [
+        21.68,
+        20.9
+      ]
+    },
+    {
+      "title": "华山夕照",
+      "caption": "",
+      "firstFrame": 2059,
+      "count": 101,
+      "startSeconds": 85.79166666666667,
+      "previewSeconds": 87.89583333333333,
+      "light": 2,
+      "target": "overview",
+      "from": [
+        -60,
+        1825,
+        -340,
+        -110,
+        10.3,
+        2190
+      ],
+      "to": [
+        -60,
+        1825,
+        -340,
+        -122,
+        12.5,
+        2560
+      ],
+      "decodeDeltaRGB": [
+        10.2,
+        10.22
+      ]
+    }
+  ],
+  "capture": "data/capture.json",
+  "decodedChecks": 93
+}

@@ -1,0 +1,12 @@
+{
+  "west": 110,
+  "east": 110.28416666666666,
+  "north": 34.7,
+  "south": 34.26,
+  "width": 1024,
+  "height": 1585,
+  "format": "int16-le",
+  "units": "m",
+  "source": "Copernicus DEM GLO-30",
+  "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N34_00_E110_00_DEM/Copernicus_DSM_COG_10_N34_00_E110_00_DEM.tif"
+}

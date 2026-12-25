@@ -1,0 +1,27 @@
+{
+  "name": "huashan-five-peaks",
+  "private": true,
+  "description": "华山五峰离线三维场景和路线游戏开发素材",
+  "version": "3.1.0",
+  "scripts": {
+    "bake": "node tools/granite.cjs && node tools/rock-detail.cjs && node tools/pines.cjs && node tools/build.cjs",
+    "export": "node tools/export.cjs && node tools/track.cjs && node tools/build.cjs --pack",
+    "stills": "node tools/stills.cjs",
+    "film": "node tools/film.cjs && node tools/film-test.cjs",
+    "standalone": "node tools/standalone.cjs",
+    "test": "node tools/test.cjs && node tools/relief-test.cjs && node tools/valley-test.cjs && node tools/surface-test.cjs && node tools/wall-test.cjs && node tools/corridor-test.cjs && node tools/ridge-test.cjs && node tools/landmark-test.cjs && node tools/clearance.cjs",
+    "validate": "node tools/validate.cjs",
+    "test:browser": "node tools/walk-test.cjs 华山五峰·离线漫游.html && node tools/sites-test.cjs && node tools/approach-test.cjs",
+    "test:import": "node tools/import-test.cjs",
+    "build": "npm run inputs && npm run bake && npm run export && npm run standalone && npm test && npm run validate",
+    "restore": "python3 tools/volumes.py",
+    "inputs": "node tools/unpack.cjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "sharp": "0.35.6",
+    "playwright": "1.62.1",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "three": "0.160.0"
+  }
+}
