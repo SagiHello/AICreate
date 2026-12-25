@@ -8,8 +8,20 @@
 
 WASD 移动，拖动环视，Shift 快走。M 选目的地，Q 转向山道，F 开关沿路行走，T 切换倍速，R 回到路标，Esc 暂停。支持触屏摇杆和浏览器自动存档。游戏沿用实景路线骨架，局部路段和建筑经过重建，请勿用作实地导航。
 
-## 五峰三维漫游场景 3.1
+## 在另一台电脑上继续开发
 
+已有项目时，在华山目录内执行 `git status -sb` 检查本地改动，确认当前为 main 且没有待保存修改后，用 `git pull --ff-only` 更新。首次使用可在终端执行下面的命令，只检出本项目。
+
+```sh
+git clone --filter=blob:none --sparse https://github.com/SagiHello/AICreate.git AICreate-Huashan
+cd AICreate-Huashan
+git sparse-checkout set ChatGpt/huashan-five-peaks
+cd ChatGpt/huashan-five-peaks
+```
+
+在 Codex 中打开上面的 `huashan-five-peaks` 文件夹。使用 Codex Cloud 时选择 `SagiHello/AICreate` 和所需分支，在任务中指定 `ChatGpt/huashan-five-peaks`。先查看 [Codex 接续说明](AGENTS.md)，用 `git log -5 --oneline -- .` 核对进度。换机前将需要交接的改动提交并推送，另一台电脑切到相同分支。Git 只同步已推送的版本，游戏存档保留在各自的浏览器内。
+
+## 五峰三维漫游场景 3.1
 
 下载并解压整个 `ChatGpt/huashan-five-peaks` 目录，用支持 WebGL 2 的桌面 Chrome 打开 [index.html](index.html)。可离线浏览，无需服务器。按 0 回到全景，1 到 5 切换山峰，H 隐藏界面。进入「试走苍龙岭」可用 W、S 在石阶上移动，拖动鼠标环视。
 
