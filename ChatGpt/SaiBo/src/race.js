@@ -36,6 +36,24 @@ export function timeAtDistance(points, metres) {
   return (lo + clamp((cm - a) / Math.max(0.001, b - a), 0, 1)) / GHOST_HZ
 }
 
+// Legacy traces stop on the final 15 Hz sample. Fill only the short
+// remaining segment with the stored clock time at the actual timing line.
+export function ghostDelta(r) {
+  const ghost = r.ghost,
+    s = r.player.s
+  if (!ghost || s < 0.5) return null
+  if (s >= r.target) return r.time - ghost.time
+  let at = timeAtDistance(ghost.trace, s)
+  if (at === null) {
+    const end = ghost.trace.length / 4 - 1
+    const lastS = ghost.trace[end * 4] / 100
+    const left = ghost.time - end / GHOST_HZ
+    if (left < 0 || left > 1 / GHOST_HZ + STEP || lastS >= r.target) return null
+    at = lerp(end / GHOST_HZ, ghost.time, clamp((s - lastS) / (r.target - lastS), 0, 1))
+  }
+  return r.time - at
+}
+
 function vehicle(s, x, id) {
   return {
     s,
@@ -56,6 +74,8 @@ function vehicle(s, x, id) {
     hitForward: 0,
     wallSide: 0,
     wallTouch: -1,
+    contactTime: 0,
+    lastWallNotice: -Infinity,
     lastSpark: -1,
     scrape: 0,
     scrapeSide: 0,
@@ -90,6 +110,7 @@ export class Race {
     this.target = this.course.length * this.laps
     this.player = vehicle(mode ? 0 : gridPosition, mode ? 0 : 2.65, -1)
     this.player.car = car
+    this.player.paint = paint
     this.rivals = mode
       ? []
       : opponents.map((name, i) => ({
@@ -312,10 +333,14 @@ export class Race {
     if (ai.blind > 0) goal *= 0.64
     ai.boosting = !ai.blind && !ai.jam && change > 0.72 && curve < 0.004 && ai.speed > 45
     if (ai.boosting) goal += 6
+    if (ai.smokeKick > 0 && !ai.jam) {
+      goal += 10
+      ai.boosting = true
+    }
     ai.braking = goal < ai.speed - 3
     if (this.time > 0.15 + i * 0.042) {
       const dv =
-        (11.6 + 0.28 * i + (ai.recovery > 0 ? 16 : 0)) *
+        (11.6 + 0.28 * i + (ai.recovery > 0 ? 16 : 0) + (ai.smokeKick > 0 ? 8 : 0)) *
         aggression *
         (1 - 0.5 * Math.min(1, ai.speed / speedBase) ** 2)
       ai.speed += clamp(goal - ai.speed, -dt * 17, dv * dt)
@@ -334,15 +359,63 @@ export class Race {
       ai.s += (ai.speed * dt) / (branch?.stretch ?? 1)
     }
   }
+  _field(dt) {
+    for (const ai of this.rivals) if (!this.player.finished || !ai.finished) this._ai(ai, dt)
+    contacts(this, dt)
+    if (this.items) checkItems(this)
+  }
+
+  // Accelerate the rest of the field off screen in small, interruptible chunks.
+  // Copy the live references together (a missile still points at its target).
+  // The finish-frame world, lap time and player's statistics stay frozen.
+  *standings() {
+    if (!this.finished || this.mode) return []
+    if (this.results) return this.results
+    const field = Object.assign(
+      Object.create(Race.prototype),
+      this,
+      structuredClone({
+        drivers: this.drivers,
+        pickups: this.pickups,
+        clouds: this.clouds,
+        missiles: this.missiles,
+        pulses: this.pulses,
+      }),
+      { finished: false, events: [], bursts: [], time: this.finishStep }
+    )
+    field.player = field.drivers[0]
+    field.rivals = field.drivers.slice(1)
+    // A stalled rival is a DNF. Never manufacture a timestamp from position.
+    const deadline = field.time + 300
+    while (field.rivals.some((d) => !d.finished) && field.time < deadline) {
+      for (let i = 0; i < 60; i++) {
+        field.time += STEP
+        if (field.items) tickItems(field, STEP)
+        field._field(STEP)
+        field.events.length = 0
+      }
+      yield
+    }
+    const order = field.drivers.sort(
+      (a, b) => (a.finished || Infinity) - (b.finished || Infinity) || a.id - b.id
+    )
+    this.results = order.map((d) => ({
+      id: d.id,
+      name: d.id < 0 ? '你' : d.name,
+      car: d.car,
+      paint: d.paint,
+      time: d.finished,
+      gap: d.finished ? d.finished - order[0].finished : null,
+    }))
+    return this.results
+  }
   step(input = EMPTY_INPUT, dt = STEP) {
     if (this.finished) return
     const old = this.player.s
     this.time += dt
     if (this.items) tickItems(this, dt)
     this._drive(input, dt)
-    for (const ai of this.rivals) this._ai(ai, dt)
-    contacts(this, dt)
-    if (this.items) checkItems(this)
+    this._field(dt)
     this._trace()
     const p = this.player,
       finish = this.course.length * this.lap
@@ -354,6 +427,7 @@ export class Race {
       this.lapTimes.push(crossing - this.split)
       this.split = crossing
       if (this.lap === this.laps) {
+        this.finishStep = this.time
         p.finished = this.time = crossing
         this.place = 1 + this.rivals.filter((ai) => ai.finished && ai.finished < crossing).length
         this.finished = true

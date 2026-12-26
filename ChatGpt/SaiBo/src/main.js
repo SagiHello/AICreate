@@ -53,6 +53,7 @@ let lastQuality = profile.quality
 const keysActive = () => screen === 'drive' && ['racing', 'count'].includes(phase) && !ui.kind
 const controls = new Controls(profile, {
   racing: keysActive,
+  launching: () => screen === 'loader' && phase === 'grid',
   do: act,
   key,
   gamepad,
@@ -77,7 +78,7 @@ function display(name) {
   $('world').hidden = !['drive', 'garage'].includes(name)
   $('motion').hidden = name !== 'drive'
   document.activeElement?.blur()
-  controls.clear()
+  controls.clear(phase === 'grid')
 }
 function resize() {
   const w = innerWidth,
@@ -108,10 +109,10 @@ function applyProfile(persist = true) {
   lastQuality = profile.quality
   if (persist) saveProfile(profile)
 }
-async function loading(text, ready) {
+async function loading(text, ready, nextPhase = 'idle') {
   if (screen === 'loader') return
   ui.hide()
-  phase = 'idle'
+  phase = nextPhase
   display('loader')
   $('loading-name').textContent = text
   mixer.switch('home')
@@ -131,24 +132,29 @@ async function loading(text, ready) {
   }
 }
 function start() {
+  mixer.prepare()
   const track = circuits[profile.track]
-  loading('正在进入 ' + track.name, () => {
-    race = new Race({ ...profile, ghost: loadGhost(profile), paint: profile.colors[profile.car] })
-    view.setRace(race)
-    display('drive')
-    fx.particles = []
-    hud.start(race)
-    mixer.lastGear = 1
-    accumulator = 0
-    count = 3
-    phase = 'count'
-    frames = 0
-    perfTime = 0
-    smooth = 0
-    draw(0)
-    mixer.cue('count')
-    if (document.hidden) pause()
-  })
+  loading(
+    '正在进入 ' + track.name,
+    () => {
+      race = new Race({ ...profile, ghost: loadGhost(profile), paint: profile.colors[profile.car] })
+      view.setRace(race)
+      display('drive')
+      fx.particles = []
+      hud.start(race)
+      mixer.lastGear = 1
+      accumulator = 0
+      count = 3
+      phase = 'count'
+      frames = 0
+      perfTime = 0
+      smooth = 0
+      draw(0)
+      mixer.cue('count')
+      if (document.hidden) pause()
+    },
+    'grid'
+  )
 }
 function garage() {
   $('garage').classList.remove('inspecting')
@@ -381,7 +387,7 @@ function key(code, target) {
       act('resume')
       return true
     }
-    if ((ui.kind === 'results' || ui.kind === 'pause') && code === 'KeyR') {
+    if (ui.kind === 'results' && code === 'KeyR') {
       act('restart')
       return true
     }
@@ -395,7 +401,6 @@ function key(code, target) {
   }
   if (keysActive()) {
     if (['Escape', 'KeyP'].includes(code)) act('pause')
-    else if (code === 'KeyR') act('restart')
     else if (code === 'KeyC') act('camera')
     else if (code === 'KeyE') act('useItem')
     else return code === 'Tab'
@@ -478,7 +483,7 @@ function handleEvent(event) {
       break
     }
     case 'hit':
-      if (event.value > 0.21) {
+      if (event.value > 0.21 && !event.quiet) {
         const label = { wall: '撞上护栏', nose: '追尾减速', side: '侧面碰撞', rear: '后方受撞' }[event.kind]
         hud.message(race, label, 'warn', 0.48 + 0.31 * event.value)
       }

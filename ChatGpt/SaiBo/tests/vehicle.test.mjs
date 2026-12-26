@@ -6,6 +6,7 @@ import { contour } from '../src/coachwork.js'
 import { chassis } from '../src/chassis.js'
 import { disposeTree } from '../src/geometry.js'
 import { ContactFX } from '../src/impact.js'
+import { planSigns } from '../src/signage.js'
 import { circuits } from '../src/circuits.js'
 
 // Only the nameplate needs a canvas. The rest of the model is fully
@@ -120,5 +121,18 @@ test('Distant rivals use a single cheap silhouette without changing the close in
     assert.ok(!v.distance(82, 1) && !high.visible && low.layers.isEnabled(0))
     assert.ok(v.distance(82, 2) && high.visible)
     disposeTree(v.group)
+  }
+})
+
+test('The five circuits space roadside posters across the lap seam and clear the lamp approaches', () => {
+  for (const c of circuits) {
+    const plan = planSigns(c)
+    assert.equal(new Set(plan.signs.map((a) => a.id)).size, 11)
+    for (const [index, a] of plan.signs.entries()) {
+      for (let j = 1; j <= 5; j++) assert.notEqual(a.id, plan.signs[(index + j) % plan.signs.length].id)
+      for (const d of [-17, -3, 0, 4]) assert.equal(plan.lightClear(a.s + d, a.side), false)
+    }
+    const sunset = plan.facade(35, 2)
+    assert.notEqual(plan.facade(35, sunset), sunset)
   }
 })

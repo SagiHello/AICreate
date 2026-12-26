@@ -1,6 +1,6 @@
 import { $, itemIcon } from './panels.js'
-import { catalogue, itemHint } from './items.js'
-import { timeAtDistance } from './race.js'
+import { catalogue, itemHint, incoming, rearApproach } from './items.js'
+import { ghostDelta } from './race.js'
 import { drawMap } from './maps.js'
 import { recordKey } from './profile.js'
 import { clamp, mod, opponents, paints, pad2, timeText, randomSource, TAU } from './circuits.js'
@@ -157,9 +157,9 @@ export class Effects {
       if (v.show && v.y > h * 0.21 && v.y < h * 0.61) {
         const size = clamp(h * 0.018, 11, 19)
         c.globalAlpha = 1
-        c.fillStyle = '#04192ade'
+        c.fillStyle = '#211038ed'
         c.fillRect(v.x - size * 2.51, v.y - size * 0.71, size * 5.01, size * 1.58)
-        c.fillStyle = '#8afffc'
+        c.fillStyle = '#e5c4ff'
         c.font = 'italic 700 ' + size + 'px Raj,Arial'
         c.textAlign = 'center'
         c.textBaseline = 'middle'
@@ -216,6 +216,8 @@ export class Instruments {
     this.priorityUntil = 0
     $('junction').hidden = true
     $('effect-state').hidden = true
+    $('radar').hidden = true
+    $('use-item').classList.remove('defend')
     const slot = $('use-item')
     slot.hidden = !r.items
     slot.disabled = true
@@ -228,11 +230,16 @@ export class Instruments {
     $('record').className = ''
     $('race-call').textContent = ''
     $('start-hint').textContent = ''
+    if (r.mode && this.p.showGhost && !r.ghost) {
+      const pb = this.p.records[recordKey(this.p)]
+      this.message(r, pb ? '刷新纪录后保存影子车' : '首圈完赛后生成影子车', 'ghost', 2.1)
+    }
     this.apply()
   }
   apply() {
     $('drive').classList.toggle('touch-on', this.p.touch)
     $('drive').classList.toggle('auto', this.p.automatic)
+    $('drive').classList.toggle('cockpit', this.p.camera === 1)
   }
   message(r, text, tone = '', duration = 1.14, item = false) {
     if (!item && r.time < this.priorityUntil) return
@@ -289,6 +296,31 @@ export class Instruments {
       this.text('item-tip', !held && this.p.touch ? '等待拾取' : itemHint(r))
     }
   }
+  radar(r) {
+    const el = $('radar')
+    const threat = incoming(r)
+    const rear = !threat && rearApproach(r)
+    el.hidden = !(threat || rear)
+    $('use-item').classList.toggle('defend', !!threat && r.player.held === 'shield' && !r.player.shield)
+    if (el.hidden) return
+    const kind = threat ? (threat.target ? 'rocket' : 'pulse') : 'rear'
+    if (kind !== this.labels.warning) {
+      this.labels.warning = kind
+      el.dataset.kind = kind
+      $('radar-symbol').innerHTML = threat
+        ? itemIcon(kind)
+        : '<svg viewBox="0 0 24 24"><path d="m4 6 8 7 8-7M4 12l8 7 8-7"/></svg>'
+    }
+    if (threat) {
+      this.text('radar-text', kind === 'rocket' ? '火箭锁定' : '脉冲蓄能')
+      this.text('radar-range', (Math.ceil(threat.left * 10) / 10).toFixed(1) + ' s')
+      el.style.setProperty('--eta', clamp(threat.left / threat.duration, 0, 1))
+    } else {
+      el.dataset.side = String(rear.side)
+      this.text('radar-text', ['左后方', '正后方', '右后方'][rear.side + 1])
+      this.text('radar-range', Math.ceil(rear.gap) + ' m')
+    }
+  }
   update(r, count, pad = false) {
     const p = r.player
     this.item(r, pad)
@@ -301,19 +333,29 @@ export class Instruments {
       this.labels.lap = lap
     }
     const record = this.p.records[recordKey(this.p)]?.time
-    const at = r.ghost && p.s > 3 ? timeAtDistance(r.ghost.trace, p.s) : null
-    const diff = at == null ? 0 : r.time - at
+    const diff = ghostDelta(r)
+    const level = diff == null ? '' : Math.abs(diff) < 0.0005 ? 'even' : diff > 0 ? 'behind' : 'live'
     this.text(
       'record',
-      at == null
+      diff == null
         ? record
           ? '最佳  ' + timeText(record)
           : r.course.name
-        : (diff > 0 ? '落后  +' : '领先  −') + Math.abs(diff).toFixed(2) + ' s'
+        : level === 'even'
+          ? '并行  ±0.000 s'
+          : (diff > 0 ? '落后  +' : '领先  −') + Math.abs(diff).toFixed(3) + ' s'
     )
-    $('record').className = at == null ? '' : diff > 0 ? 'behind' : 'live'
+    if (this.labels.delta !== level) {
+      $('record').className = level
+      this.labels.delta = level
+    }
     this.text('speed', String(speed).padStart(3, '0'))
-    this.text('gear', r.gear)
+    const gear = r.gear
+    if (this.labels.gear !== gear || this.labels.kmh !== speed) {
+      this.labels.kmh = speed
+      this.text('gear', gear)
+      $('gear').parentElement.setAttribute('aria-label', gear + ' 挡，时速 ' + speed + ' 公里')
+    }
     $('rpm').style.width = clamp(3 + (speed / r.spec.max) * 91, 3, 100) + '%'
     $('charge').style.width = Math.max(0, r.nitro) + '%'
     $('drive').classList.toggle('boosting', p.boosting || r.kick > 0)
@@ -333,20 +375,18 @@ export class Instruments {
       }
       this.nav.hidden = !turn || count > 0 || !!fork
       const state = $('effect-state')
-      const target = r.missiles.find((m) => m.target === p)
+      this.radar(r)
       const effect = p.stun
         ? ['引擎重启', p.stun, 0.73, '#ff8056']
         : p.spin
           ? ['打滑', p.spin, 0.94, '#ffdf34']
-          : target
-            ? ['火箭来袭', target.left, target.duration, '#ff6847']
-            : p.blind
-              ? ['烟幕', p.blind, 1.44, '#db9cff']
-              : p.jam
-                ? ['干扰', p.jam, 1.35, '#89ff82']
-                : p.shield
-                  ? ['护盾', p.shield, 8, '#38ffff']
-                  : null
+          : p.blind
+            ? ['烟幕', p.blind, 1.44, '#db9cff']
+            : p.jam
+              ? ['干扰', p.jam, 1.35, '#89ff82']
+              : p.shield
+                ? ['护盾', p.shield, 8, '#38ffff']
+                : null
       state.hidden = !effect
       if (effect) {
         const [name, left, total, color] = effect

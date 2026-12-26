@@ -69,9 +69,47 @@ export function drawMap(canvas, c, race = null, hud = false) {
     ctx.strokeStyle = '#ddff20'
     ctx.stroke()
   }
+  // Put a chevron on the boost deck even after the progress stroke
+  // crosses it. Keep the inside shortcut gold on the small HUD.
+  for (const f of c.forks) {
+    const mid = f.start + f.span * 0.5
+    const n = c.sample(mid, f.high * c.half * 0.5)
+    const offset = c.sample(mid, -f.high * c.half * 0.5)
+    const z = Math.max(2.6, line * 1.16)
+    ctx.save()
+    ctx.translate(x(n.x), y(n.y))
+    ctx.rotate(n.dir)
+    ctx.beginPath()
+    ctx.moveTo(-z, z * 0.68)
+    ctx.lineTo(0, -z * 0.73)
+    ctx.lineTo(z, z * 0.68)
+    ctx.lineWidth = 3.95
+    ctx.strokeStyle = '#021324'
+    ctx.stroke()
+    ctx.lineWidth = 2.03
+    ctx.strokeStyle = '#2affff'
+    ctx.stroke()
+    ctx.restore()
+    if (Math.hypot(offset.x - n.x, offset.y - n.y) * scale > z * 1.85) dot(offset, z * 0.71, '#ffbf49')
+  }
   for (const p of race.rivals) dot(c.sample(p.s, p.x), Math.max(3.1, line * 1.05), paints[p.paint][1])
   const ghost = ghostAt(race.ghost?.trace, race.time)
-  if (ghost) dot(c.sample(ghost.s, ghost.x), Math.max(4, line * 1.43), '#41ffff')
+  if (ghost) {
+    const n = c.sample(ghost.s, ghost.x)
+    ctx.save()
+    ctx.translate(x(n.x), y(n.y))
+    ctx.rotate(Math.PI / 4)
+    ctx.fillStyle = '#b25aff'
+    ctx.strokeStyle = '#160626'
+    ctx.lineWidth = 3.6
+    const size = Math.max(7, line * 2.15)
+    ctx.strokeRect(-size / 2, -size / 2, size, size)
+    ctx.fillRect(-size / 2, -size / 2, size, size)
+    ctx.strokeStyle = '#f3daff'
+    ctx.lineWidth = 1.2
+    ctx.strokeRect(-size / 2, -size / 2, size, size)
+    ctx.restore()
+  }
   const a = c.sample(s, race.player.x)
   ctx.save()
   ctx.translate(x(a.x), y(a.y))

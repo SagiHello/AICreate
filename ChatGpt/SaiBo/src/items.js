@@ -7,7 +7,7 @@ export const catalogue = {
     name: '烟雾弹',
     short: '烟幕',
     color: '#d48bff',
-    tip: '在身后留下烟幕，遮挡后车视线。',
+    tip: '留下烟幕。后两名附近无追车时额外提速。',
   },
   rocket: {
     name: '追踪火箭',
@@ -39,6 +39,7 @@ export function armDriver() {
     shield: 0,
     invulnerable: 0,
     recovery: 0,
+    smokeKick: 0,
     held: null,
     pickedAt: 0,
     nextDecision: 0,
@@ -47,6 +48,7 @@ export function armDriver() {
     slips: 0,
     blocks: 0,
     armedAt: 0,
+    nextOffer: 0,
   }
 }
 export function spinAngle(d) {
@@ -74,7 +76,7 @@ const patterns = [
 // the track bare before the last starter arrives. A loose peel is single-use.
 export function placeItems(course) {
   const out = []
-  const add = (s, x, type) => out.push({ s, x, type, used: 0 })
+  const add = (s, x, type) => out.push({ s, x, type, used: 0, offers: [] })
   const length = course.length,
     count = Math.round(length / 175)
   const rand = randomSource(594 + course.id)
@@ -120,6 +122,43 @@ export function placeItems(course) {
 const lapOf = (r, d) => Math.max(0, Math.floor(d.s / r.course.length))
 const bit = (d, lap, peel) => 1 << (lap * 6 + (peel ? 0 : d.id + 1))
 export const available = (it, d, lap) => !(it.used & bit(d, lap, it.type === 'peel'))
+// Commit a pair before its road models enter the 137 m sight range.
+// Both the renderer and the pickup read the same per-lap, per-driver value.
+export const offeredItem = (item, driver, lap) => item.offers?.[lap * 6 + driver.id + 1] ?? item.type
+
+const rankOf = (r, d) => 1 + r.drivers.filter((q) => q !== d && (q.finished || q.s > d.s)).length
+function assignOffers(r, d) {
+  const items = r.pickups,
+    count = items.length
+  while (d.nextOffer < count * r.laps) {
+    const i = d.nextOffer % count
+    const lap = Math.floor(d.nextOffer / count)
+    const a = items[i],
+      b = items[i + 1]
+    if (a.s + lap * r.course.length - d.s > 145) break
+    d.nextOffer += 2
+    // Leave the first shield/rocket choice intact, and loose peels shared.
+    if (!i || !a.offers || !b?.offers) continue
+    const rank = rankOf(r, d)
+    const key = lap * 6 + d.id + 1
+    // A separate deterministic stream means that a map redraw or a pass
+    // cannot change the opponent selected by the next rocket.
+    const draw = randomSource(r.itemSeed ^ Math.imul(1 + i + key * 67, 0x9e3779b1))
+    for (const [item, other] of [
+      [a, b],
+      [b, a],
+    ]) {
+      let type = item.type
+      if (rank >= 5 && (type === 'smoke' || (type === 'pulse' && draw() < (rank === 6 ? 0.64 : 0.36)))) {
+        type = draw() < (rank === 6 ? 0.68 : 0.54) ? 'rocket' : 'shield'
+        if (type === offeredItem(other, d, lap)) type = type === 'rocket' ? 'shield' : 'rocket'
+      } else if (rank <= 2 && type === 'rocket' && draw() < (rank === 1 ? 0.87 : 0.57)) {
+        type = offeredItem(other, d, lap) === 'smoke' ? 'shield' : 'smoke'
+      }
+      item.offers[key] = type
+    }
+  }
+}
 const roadsApart = (c, a, b) => a.x * b.x < 0 && c.forkAt(a.s) && c.forkAt(b.s)
 const alert = (r, type, driver, text, tone = 'energy') => {
   if (driver === r.player) r.events.push({ type, text, tone })
@@ -133,6 +172,7 @@ function interrupt(r, d, clearSteering = false) {
     r.draft = 0
     r.clean = 0
   }
+  d.smokeKick = 0
   d.boosting = false
   if (clearSteering) d.steer = d.yaw = d.lateral = d.slide = 0
 }
@@ -153,8 +193,8 @@ function protect(r, d, label) {
 }
 
 export function collect(r, d, item) {
-  const type = item.type
   const lap = lapOf(r, d)
+  const type = offeredItem(item, d, lap)
   // A held item survives the lap line, collisions and other pickups. Peels
   // still hit a full slot, and a stored shield offers no passive protection.
   if (!r.items || r.finished || d.finished || !available(item, d, lap)) return
@@ -210,6 +250,47 @@ function followerGap(r, d) {
   return gap
 }
 
+// A late overtake can put the driver in last place after an offer is
+// already visible. Keep the promised smoke, with a short escape boost.
+const catchUpSmoke = (r, d) => rankOf(r, d) >= 5 && followerGap(r, d) > 52 && !d.jam && !d.stun && !d.spin
+
+export function incoming(r) {
+  const p = r.player
+  if (!r.items || r.finished || p.invulnerable > 0) return null
+  let threat = null
+  for (const m of r.missiles) if (m.target === p) threat = m
+  for (const b of r.pulses) {
+    if ((!threat || b.left < threat.left) && b.targets.includes(p) && inPulse(r, b.owner, p)) threat = b
+  }
+  return threat
+}
+
+// Show only genuine closing traffic on the same deck. The signed
+// wrapped distance also handles a car about to lap the player.
+export function rearApproach(r) {
+  const p = r.player
+  if (r.mode || r.finished || r.time < 1) return null
+  let closest = null
+  for (const q of r.rivals) {
+    const gap = mod(p.s - q.s, r.course.length)
+    const closing = q.speed - p.speed
+    if (
+      q.finished ||
+      q.stun ||
+      gap < 1 ||
+      gap > 34 ||
+      closing < 1.5 ||
+      (gap > 10 && gap / closing > 3) ||
+      roadsApart(r.course, p, q) ||
+      (closest && gap >= closest.gap)
+    )
+      continue
+    const dx = q.x - p.x
+    closest = { gap, side: Math.abs(dx) < 1.45 ? 0 : Math.sign(dx) }
+  }
+  return closest
+}
+
 export function itemHint(r) {
   const d = r.player
   switch (d.held) {
@@ -222,12 +303,14 @@ export function itemHint(r) {
       return n ? '范围内 ' + n + ' 辆' : '范围内无车'
     }
     case 'smoke': {
+      if (catchUpSmoke(r, d)) return '追赶加速'
       const gap = followerGap(r, d)
       return gap <= 150 ? '后车 ' + Math.ceil(gap) + ' m' : '后方无近车'
     }
     case 'shield':
       if (d.shield > 0) return '可重置 8 秒'
-      return r.missiles.some((m) => m.target === d) ? '火箭来袭' : '防御 8 秒'
+      const danger = incoming(r)
+      return danger ? (danger.target ? '火箭来袭' : '脉冲来袭') : '防御 8 秒'
     default:
       return '驶过图标拾取'
   }
@@ -238,12 +321,16 @@ export function useItem(r, d = r.player) {
   const type = d.held
   d.held = null
   d.uses++
-  if (type === 'pulse') flash(r, d, 'pulse', 0.48)
   if (type === 'smoke') {
     // The smoke is anchored to the road behind its owner, never to the camera.
     const s = d.s - 5
     r.clouds.push({ s, x: d.x, owner: d, left: 3.6, hit: 0 })
-    alert(r, 'smoke', d, '已释放后方烟幕')
+    const escape = catchUpSmoke(r, d)
+    if (escape) {
+      if (d === r.player) r.kick = Math.max(r.kick, 0.9)
+      else d.smokeKick = 0.9
+    }
+    alert(r, 'smoke', d, escape ? '烟幕掩护 · 追赶加速' : '已释放后方烟幕')
   } else if (type === 'shield') {
     protect(r, d, '离子护盾 · 已启用')
   } else if (type === 'rocket') {
@@ -259,20 +346,33 @@ export function useItem(r, d = r.player) {
     alert(r, 'rocket', d, '火箭锁定 · ' + target.name)
     alert(r, 'lock', target, target.held === 'shield' ? '火箭来袭 · 快开护盾' : '火箭来袭 · 寻找护盾', 'warn')
   } else if (type === 'pulse') {
-    let num = 0
-    for (const q of r.drivers) {
-      if (!inPulse(r, d, q) || resisted(r, q, type)) continue
-      interrupt(r, q)
-      q.jam = 1.35
-      q.speed *= 0.74
-      q.invulnerable = 3.7
-      d.strikes++
-      num++
-      alert(r, 'jam', q, '电磁干扰 · 氮气离线', 'warn')
+    // Rivals telegraph their pulse. Only cars originally warned AND still
+    // in range on the same road at discharge can be hit. Manual fire stays instant.
+    if (d === r.player) discharge(r, d, r.rivals)
+    else {
+      const targets = r.drivers.filter((q) => inPulse(r, d, q))
+      const duration = [1.05, 0.9, 0.78][r.difficulty]
+      r.pulses.push({ owner: d, targets, duration, left: duration })
+      if (targets.includes(r.player)) r.emit('lock')
     }
-    alert(r, 'pulse', d, num ? '电磁脉冲 · 命中 ' + num + ' 辆' : '电磁脉冲 · 范围内无目标')
   }
   return true
+}
+
+function discharge(r, d, targets) {
+  flash(r, d, 'pulse', 0.48)
+  let num = 0
+  for (const q of targets) {
+    if (!inPulse(r, d, q) || resisted(r, q, 'pulse')) continue
+    interrupt(r, q)
+    q.jam = 1.35
+    q.speed *= 0.74
+    q.invulnerable = 3.7
+    d.strikes++
+    num++
+    alert(r, 'jam', q, '电磁干扰 · 氮气离线', 'warn')
+  }
+  alert(r, 'pulse', d, num ? '电磁脉冲 · 命中 ' + num + ' 辆' : '电磁脉冲 · 范围内无目标')
 }
 
 // Rivals also carry one item. Give each a reaction time and wait for a useful
@@ -293,7 +393,7 @@ function decideItem(r, d) {
       if (!r.drivers.some((q) => inPulse(r, d, q))) return
       break
     case 'smoke':
-      if (followerGap(r, d) > 52) return
+      if (followerGap(r, d) > 52 && !catchUpSmoke(r, d)) return
       break
   }
   useItem(r, d)
@@ -325,17 +425,31 @@ function explode(r, m) {
 export function initItems(r, seed) {
   r.drivers = [r.player, ...r.rivals]
   r.rocketReady = 0
+  r.itemSeed = seed
   r.roll = randomSource(seed)
   r.pickups = r.items ? placeItems(r.course) : []
   r.clouds = []
   r.missiles = []
+  r.pulses = []
   r.bursts = []
 }
-const timers = ['spin', 'stun', 'recovery', 'invulnerable', 'shield', 'blind', 'jam']
+const timers = ['spin', 'stun', 'recovery', 'invulnerable', 'shield', 'blind', 'jam', 'smokeKick']
 export function tickItems(r, dt) {
   for (const d of r.drivers) {
+    if (d.finished) continue
+    assignOffers(r, d)
     d.oldS = d.s
     for (const k of timers) if (d[k] > 0) d[k] = Math.max(d[k] - dt, 0)
+  }
+  for (let i = r.pulses.length - 1; i >= 0; i--) {
+    const b = r.pulses[i],
+      owner = b.owner
+    b.left -= dt
+    if (owner.finished || owner.stun || owner.spin || owner.jam) r.pulses.splice(i, 1)
+    else if (b.left <= 1e-8) {
+      r.pulses.splice(i, 1)
+      discharge(r, owner, b.targets)
+    }
   }
   for (const ai of r.rivals) decideItem(r, ai)
   for (const a of [r.clouds, r.bursts, r.missiles]) {

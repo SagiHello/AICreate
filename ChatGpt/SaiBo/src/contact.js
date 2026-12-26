@@ -119,7 +119,20 @@ function feedback(r, kind, power, side, forward, x, s) {
   r.kick = 0
   r.driftTime = 0
   if (power > 0.43) p.boosting = false
-  r.events.push({ type: 'hit', kind, value: power, side, forward, x: p.x + x, s: p.s + s, speed: p.speed })
+  // Keep every physical impact, vibration and spark. Only throttle the caption.
+  const quiet = kind === 'wall' && r.time - p.lastWallNotice < 1.4
+  if (kind === 'wall' && !quiet && power > 0.21) p.lastWallNotice = r.time
+  r.events.push({
+    type: 'hit',
+    kind,
+    quiet,
+    value: power,
+    side,
+    forward,
+    x: p.x + x,
+    s: p.s + s,
+    speed: p.speed,
+  })
 }
 
 function grind(r, side, strength, x, s) {
@@ -159,7 +172,11 @@ function wall(r, d, dt) {
     if (d === r.player) r.routes[f.index] = d.route
   }
   const [lo, hi] = roadBounds(r.course, d)
-  if (d.x >= lo && d.x <= hi) return
+  const detached = r.time - d.wallTouch > 0.194
+  if (d.x >= lo && d.x <= hi) {
+    d.contactTime = detached ? 0 : Math.max(0, d.contactTime - dt * 2)
+    return
+  }
   const side = d.x < lo ? -1 : 1
   d.x = side < 0 ? lo : hi
   const inner = d.route && side !== d.route
@@ -170,7 +187,8 @@ function wall(r, d, dt) {
   }
   const closing = Math.max(0, d.lateral * side)
   const end = clamp(side * d.yaw * 14, -1, 1) * 1.77
-  const fresh = d.wallSide !== side || r.time - d.wallTouch > 0.194
+  const fresh = d.wallSide !== side || detached
+  d.contactTime = fresh ? 0 : Math.min(1, d.contactTime + dt)
   d.wallTouch = r.time
   d.wallSide = side
   const x = side * (r.course.half - limit - 0.032)
@@ -185,7 +203,11 @@ function wall(r, d, dt) {
     // Sustained contact slides along the rail. Holding a turn into the
     // barrier costs speed without re-triggering a full crash every frame.
     const load = clamp(0.14 + closing * 0.57 + Math.max(0, side * d.steer) * 0.17, 0.14, 1)
-    d.speed = Math.max(0, d.speed - dt * load * (6.8 + d.speed * 0.462))
+    // A brief brush and the tapered divider nose keep the old response.
+    // Drag builds only while rubbing, and falls away at low speed.
+    const rubbing = clamp((d.contactTime - 0.2) / 0.65, 0, 1)
+    const drag = rubbing * Math.max(0, d.speed - 15) * 0.46
+    d.speed = Math.max(0, d.speed - dt * load * (6.8 + d.speed * 0.462 + drag))
     d.lateral = Math.min(0, d.lateral * side) * side
     if (d === r.player && d.speed > 3) grind(r, side, load * clamp(d.speed / 31, 0, 1), x, end)
   }
@@ -236,7 +258,7 @@ function pair(r, a, b, m) {
 }
 
 export function contacts(r, dt) {
-  wall(r, r.player, dt)
+  if (!r.player.finished) wall(r, r.player, dt)
   for (const ai of r.rivals) wall(r, ai, dt)
   // Recompute normals after correction on a curved road or in a pack.
   for (let pass = 0; pass < 5; pass++) {

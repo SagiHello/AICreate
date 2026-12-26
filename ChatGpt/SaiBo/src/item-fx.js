@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { clamp, mod, TAU, lerp, randomSource } from './circuits.js'
 import { Batch, plain, canvasTexture, point } from './geometry.js'
-import { available, catalogue } from './items.js'
+import { available, catalogue, offeredItem } from './items.js'
 
 const metal = '#313753',
   dark = '#080f25',
@@ -334,22 +334,18 @@ export class ItemEffects {
       reduced = settings.reduced
     for (const item of r.pickups) {
       const gap = delta(item.s)
-      if (
-        gap < -4 ||
-        gap > 137 ||
-        s + gap > r.target ||
-        !available(item, r.player, Math.max(0, Math.floor((s + gap) / c.length)))
-      )
-        continue
-      const g = this.take(item.type, () => token(item.type, this.shine))
+      const lap = Math.max(0, Math.floor((s + gap) / c.length))
+      if (gap < -4 || gap > 137 || s + gap > r.target || !available(item, r.player, lap)) continue
+      const type = offeredItem(item, r.player, lap)
+      const g = this.take(type, () => token(type, this.shine))
       const n = c.sample(item.s, item.x),
-        peel = item.type === 'peel'
+        peel = type === 'peel'
       g.position.set(...point(n, 0.117))
       g.rotation.set(n.slope, -n.dir, n.bank, 'YXZ')
       const [obj, tag] = g.children
       obj.position.y = peel ? 0.54 : 1.23 + (reduced ? 0 : Math.sin(t * 4 + item.s) * 0.13)
       obj.rotation.y = reduced ? 0 : Math.sin(t * 2.9 + item.s) * 0.68
-      obj.rotation.z = item.type === 'rocket' ? -0.55 : 0
+      obj.rotation.z = type === 'rocket' ? -0.55 : 0
       tag.visible = gap > 10
       tag.scale.setScalar(clamp(gap * 0.068, 1.24, 5.1))
       tag.position.y = 2.73 + gap * 0.034

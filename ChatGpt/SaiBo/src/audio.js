@@ -9,6 +9,8 @@ export class Mixer {
     this.ctx = null
     this.state = 'home'
     this.awake = false
+    this.cached = false
+    this.buffering = false
     this.lastGear = 1
   }
   unlock() {
@@ -63,6 +65,33 @@ export class Mixer {
   set(param, value, duration = 0.072) {
     param.setTargetAtTime(value, this.ctx.currentTime, duration)
   }
+  // A paused <audio> stream can cancel the in-flight range request. Keep
+  // one score per page and let it finish loading even across a restart.
+  prepare() {
+    if (this.cached || this.buffering || !this.profile.music || this.profile.mute) return
+    const audio = this.score
+    if (!/^https?:$/.test(location.protocol) || !/^https?:/.test(audio.src)) {
+      this.cached = true
+      return
+    }
+    this.buffering = true
+    fetch(audio.src)
+      .then((res) => {
+        if (!res.ok) throw new Error('Music unavailable')
+        return res.blob()
+      })
+      .then((blob) => {
+        audio.src = URL.createObjectURL(blob)
+      })
+      .catch(() => {
+        // Leave the direct media URL intact for the browser's native fallback.
+      })
+      .finally(() => {
+        this.buffering = false
+        this.cached = true
+        this.apply()
+      })
+  }
   apply() {
     const profile = this.profile
     const active = !profile.mute && !document.hidden
@@ -72,8 +101,9 @@ export class Mixer {
     this.score.volume = profile.music * 0.0084
     this.score.muted = !active
     if (music && this.awake && active && profile.music > 0) {
-      if (this.score.paused) this.score.play().catch(() => {})
-    } else this.score.pause()
+      this.prepare()
+      if (!this.buffering && this.score.paused) this.score.play().catch(() => {})
+    } else if (!this.score.paused) this.score.pause()
     if (!driving && this.ctx)
       for (const sound of [
         this.engine,

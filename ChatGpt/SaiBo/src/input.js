@@ -1,5 +1,6 @@
 import { clamp } from './circuits.js'
 
+export const RESTART_MS = 900
 const keys = {
   KeyW: 'gas',
   ArrowUp: 'gas',
@@ -22,12 +23,18 @@ export class Controls {
     this.pointers = new Map()
     this.down = []
     this.padActive = false
+    this.restartAt = null
     window.addEventListener('keydown', (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
       const code = e.code
       this.padActive = false
       const racing = actions.racing()
-      if (racing && keys[code]) {
+      if (racing && code === 'KeyR') {
+        e.preventDefault()
+        if (!e.repeat && this.restartAt === null) this.restartAt = performance.now()
+        return
+      }
+      if ((racing && keys[code]) || (keys[code] === 'gas' && actions.launching())) {
         e.preventDefault()
         this.keys.add(code)
         return
@@ -35,7 +42,10 @@ export class Controls {
       if (e.repeat) return
       if (actions.key(code, e.target)) e.preventDefault()
     })
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code))
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyR') this.cancelRestart()
+      this.keys.delete(e.code)
+    })
     // Touch-down, including a second/third finger, is the activation edge.
     // A synthetic click with detail 0 is the keyboard/assistive-tech fallback.
     const item = document.getElementById('use-item')
@@ -117,8 +127,30 @@ export class Controls {
     for (const el of document.querySelectorAll('[data-hold]'))
       el.classList.toggle('pressed', on.has(el.dataset.hold))
   }
-  clear() {
-    this.keys.clear()
+  cancelRestart() {
+    if (this.restartAt === null) return
+    this.restartAt = null
+    document.getElementById('restart-hold').hidden = true
+  }
+  // Use elapsed real time rather than repeats or the variable render rate.
+  updateRestart() {
+    if (this.restartAt === null) return
+    if (!this.actions.racing()) return this.cancelRestart()
+    const progress = Math.max(0, (performance.now() - this.restartAt) / RESTART_MS)
+    if (progress >= 1) {
+      this.cancelRestart()
+      this.actions.do('restart')
+      return
+    }
+    // Avoid a flash for a stray tap.
+    if (progress < 0.1) return
+    const ring = document.getElementById('restart-hold')
+    ring.hidden = false
+    ring.style.setProperty('--remaining', 1 - progress)
+  }
+  clear(keepGas = false) {
+    this.cancelRestart()
+    for (const key of this.keys) if (!keepGas || keys[key] !== 'gas') this.keys.delete(key)
     this.pointers.clear()
     this.highlight()
   }
@@ -136,6 +168,7 @@ export class Controls {
     } catch {}
   }
   read() {
+    this.updateRestart()
     const set = new Set([...this.keys].map((k) => keys[k]).concat([...this.pointers.values()]))
     let axis = 0
     let pad

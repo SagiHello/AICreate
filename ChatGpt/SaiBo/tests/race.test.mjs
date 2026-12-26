@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Race, STEP, ghostAt, timeAtDistance } from '../src/race.js'
+import { Race, STEP, ghostAt, timeAtDistance, ghostDelta } from '../src/race.js'
 import { circuits, cars, clamp, timeText, mod, wrapAngle } from '../src/circuits.js'
 
 const advance = (r, seconds, controls = {}) => {
@@ -221,4 +221,78 @@ test('Timing display carries correctly and classic modulo works before the start
   assert.equal(timeText(34.45), '00:34.450')
   assert.equal(timeText(NaN), '--:--.---')
   assert.equal(mod(-0.25, 1), 0.75)
+})
+
+test('Six classified finishers use simulated crossing times, with no change to the player finish frame', () => {
+  for (const items of [true, false])
+    for (const track of [0, 1, 2, 3, 4]) {
+      const r = new Race({ track, items, seed: 1405, difficulty: 0, paint: 6 })
+      while (!r.finished && r.time < 210) r.step(pilot(r))
+      assert.ok(r.finished)
+      const snapshot = () =>
+        JSON.stringify([r.time, r.lapTimes, r.drivers, r.events, r.pickups, r.routes, r.missiles])
+      const before = snapshot()
+      const order = r.standings()
+      let batch = order.next()
+      let n = 0
+      while (!batch.done && n++ < 602) batch = order.next()
+      assert.ok(batch.done)
+      const rows = batch.value
+      assert.equal(rows.length, 6)
+      assert.equal(new Set(rows.map((d) => d.id)).size, 6)
+      assert.equal(rows[r.place - 1].id, -1)
+      assert.equal(rows[r.place - 1].time, r.time)
+      assert.equal(rows[r.place - 1].paint, 6)
+      for (const [index, row] of rows.entries()) {
+        assert.ok(row.time >= rows[0].time && Number.isFinite(row.gap))
+        if (index) assert.ok(row.time >= rows[index - 1].time)
+        close(row.gap, row.time - rows[0].time)
+      }
+      assert.equal(snapshot(), before)
+      assert.equal(r.standings().next().value, rows)
+    }
+})
+
+test('Final order keeps an already finished car ahead and times a rival still on the approach', () => {
+  const r = new Race()
+  r.time = 85
+  r.lap = 2
+  r.split = 40
+  Object.assign(r.player, { s: r.target - 0.1, x: -4, speed: 47 })
+  for (const [i, d] of r.rivals.entries()) {
+    Object.assign(d, { s: r.target - 20 * (i + 1), x: 3, speed: 50 })
+  }
+  Object.assign(r.rivals[2], { s: r.target + 25, finished: 84 })
+  r.step({ throttle: true })
+  assert.equal(r.place, 2)
+  const order = r.standings()
+  let result
+  do {
+    result = order.next()
+  } while (!result.done)
+  const [first, second, third] = result.value
+  assert.equal(first.id, 2)
+  close(first.time, 84)
+  close(second.gap, r.time - 84)
+  assert.equal(third.id, 0)
+  assert.ok(third.time > 85.3 && third.time < 85.45)
+})
+
+test('Ghost timing stays live between samples and up to the exact finish even on old records', () => {
+  const r = new Race({ mode: 1 })
+  r.ghost = { trace: [0, 0, 0, 0, 400, 0, 0, 0, 800, 0, 0, 0], time: 0.18 }
+  r.target = 10
+  r.player.s = 6
+  r.time = 0.4
+  close(ghostDelta(r), 0.3)
+  r.player.s = 6.6
+  close(ghostDelta(r), 0.29)
+  r.time = 0.6
+  close(ghostDelta(r), 0.49)
+  r.player.s = 9
+  close(ghostDelta(r), 0.6 - (2 / 15 + 0.18) * 0.5)
+  r.player.s = 10
+  close(ghostDelta(r), 0.42)
+  r.ghost = null
+  assert.equal(ghostDelta(r), null)
 })

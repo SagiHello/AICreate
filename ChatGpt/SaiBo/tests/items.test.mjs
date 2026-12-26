@@ -2,7 +2,18 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Race, STEP } from '../src/race.js'
 import { circuits, cars, TAU, clamp, mod } from '../src/circuits.js'
-import { collect, useItem, itemHint, available, spinAngle, catalogue } from '../src/items.js'
+import {
+  collect,
+  useItem,
+  itemHint,
+  available,
+  spinAngle,
+  catalogue,
+  incoming,
+  offeredItem,
+  rearApproach,
+  tickItems,
+} from '../src/items.js'
 import { roadBounds, manifold } from '../src/contact.js'
 
 const wait = (r, seconds, input = {}) => {
@@ -338,6 +349,8 @@ test('Shield absorbs a missile in flight and one peel or pulse. Jam interrupts b
   r.rivals[1].s = p.s + 15
   r.rivals[1].x = 4
   activate(r, 'pulse', r.rivals[1])
+  assert.ok(p.boosting && !p.jam && incoming(r)?.left === 0.9)
+  for (let i = 0; i < 108; i++) tickItems(r, STEP)
   assert.ok(!p.boosting && p.jam > 1 && p.speed < 28)
   wait(r, 0.54, { throttle: true, boost: true })
   assert.ok(!p.boosting)
@@ -483,4 +496,133 @@ test('60 item races with drivers on both decks reach the podium with bounded car
         assert.ok(r.place >= 1 && r.place <= 6)
         assert.equal(r.place, 1 + r.rivals.filter((d) => d.finished && d.finished < r.time).length)
       }
+})
+
+test('Offers depend on approach rank, stay in sync with the road model, and do not roll for rockets', () => {
+  const counts = []
+  for (const rank of [1, 2, 3, 4, 5, 6]) {
+    const totals = { shield: 0, rocket: 0, pulse: 0, smoke: 0 }
+    for (const c of circuits)
+      for (let seed = 0; seed < 8; seed++) {
+        const r = new Race({ track: c.id, seed, items: true })
+        r.roll = () => assert.fail('A pickup consumed a rocket-targeting roll')
+        const p = r.player
+        for (let lap = 0; lap < 2; lap++)
+          for (let i = 0; i < r.pickups.length; i += 2) {
+            const station = r.pickups.slice(i, i + 2)
+            p.s = lap * c.length + station[0].s - 142
+            r.rivals.forEach((d, j) => {
+              d.s = p.s + (j < rank - 1 ? 1 : -1) * 30
+              d.finished = 0
+            })
+            tickItems(r, STEP)
+            const choices = station.map((it) => offeredItem(it, p, lap))
+            assert.notEqual(choices[0], choices[1])
+            if (!i) assert.deepEqual(choices, ['shield', 'rocket'])
+            for (const [j, it] of station.entries()) {
+              if (it.type === 'peel') {
+                assert.equal(choices[j], 'peel')
+                continue
+              }
+              if (i) totals[choices[j]]++
+            }
+            // Change order in the last few metres. The item already displayed
+            // must still be the one the driver picks up.
+            p.s = lap * c.length + station[0].s
+            r.rivals.forEach((d) => (d.s = p.s + 5))
+            tickItems(r, STEP)
+            for (const [j, it] of station.entries()) {
+              if (it.type === 'peel') continue
+              p.held = null
+              collect(r, p, it)
+              assert.equal(p.held, choices[j])
+            }
+          }
+      }
+    counts.push(totals)
+  }
+  assert.ok(counts[0].smoke > counts[1].smoke && counts[1].smoke > counts[2].smoke)
+  assert.equal(counts[4].smoke + counts[5].smoke, 0)
+  assert.ok(counts[5].rocket > counts[4].rocket && counts[4].rocket > counts[2].rocket)
+  assert.ok(counts[5].shield > counts[2].shield)
+})
+
+test('An already stored smoke gives a short boost only on release, in the last two without a pursuer', () => {
+  const r = scenario(),
+    p = r.player
+  grab(r, 'smoke')
+  r.rivals.forEach((d) => (d.s = p.s + 15))
+  assert.match(itemHint(r), /追赶/)
+  assert.equal(r.kick, 0)
+  useItem(r)
+  assert.equal(r.kick, 0.9)
+  assert.equal(r.clouds.length, 1)
+  r.kick = 0
+  r.rivals[0].s = p.s - 25
+  grab(r, 'smoke')
+  assert.match(itemHint(r), /25 m/)
+  useItem(r)
+  assert.equal(r.kick, 0)
+})
+
+test('Rear radar filters out slower, finished and separated traffic and respects direction', () => {
+  const r = scenario(4),
+    p = r.player,
+    q = r.rivals[0],
+    f = r.course.forks[0]
+  r.time = 8
+  p.s = f.start + f.span / 2
+  p.x = 3
+  p.speed = 35
+  q.s = p.s - 18
+  q.x = -3
+  q.speed = 48
+  assert.equal(rearApproach(r), null)
+  q.x = 5
+  assert.deepEqual(rearApproach(r), { side: 1, gap: 18 })
+  q.x = 1.4
+  assert.equal(rearApproach(r).side, -1)
+  q.speed = 34
+  assert.equal(rearApproach(r), null)
+  q.speed = 50
+  q.finished = 8
+  assert.equal(rearApproach(r), null)
+  q.finished = 0
+  q.x = 2
+  p.s = r.course.length + 2
+  q.s = -7
+  assert.deepEqual(rearApproach(r), { side: 0, gap: 9 })
+})
+
+test('AI pulses give a real window to shield, escape or take the other deck, without surprising late arrivals', () => {
+  for (const outcome of ['block', 'escape', 'fork', 'interrupt', 'hit']) {
+    const r = scenario(4),
+      p = r.player,
+      [q, late] = r.rivals,
+      f = r.course.forks[1]
+    r.time = 6
+    p.s = f.start + f.span / 2
+    p.x = 3
+    q.s = p.s - 18
+    q.x = 2
+    late.s = p.s + 56
+    late.x = 4
+    grab(r, 'shield')
+    activate(r, 'pulse', q)
+    assert.match(itemHint(r), /脉冲/)
+    assert.equal(incoming(r).duration, 0.9)
+    for (let i = 0; i < 103; i++) tickItems(r, STEP)
+    assert.ok(!p.jam && incoming(r).left > 0)
+    if (outcome === 'block') useItem(r)
+    if (outcome === 'escape') p.s = q.s + 50
+    if (outcome === 'fork') p.x = -3
+    if (outcome === 'interrupt') q.spin = 0.5
+    late.s = q.s + 7
+    for (let i = 0; i < 8; i++) tickItems(r, STEP)
+    assert.equal(incoming(r), null)
+    assert.equal(!!p.jam, outcome === 'hit')
+    assert.equal(p.blocks, outcome === 'block' ? 1 : 0)
+    assert.equal(!!late.jam, false)
+    assert.equal(r.pulses.length, 0)
+  }
 })

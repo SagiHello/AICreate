@@ -124,7 +124,7 @@ function guide(touch) {
   const items =
     '<section class="guide-items"><h3>道具竞速 <small>' +
     (touch ? '拾取后点按释放' : '按 E 或手柄 B 释放') +
-    '</small></h3><p>一次携带一个道具，可以留到下一圈。释放后才能再捡。香蕉皮会立即触发。</p>' +
+    '</small></h3><p>可存一个道具，香蕉皮立即触发。后两名更容易获得火箭或护盾。留意后车和来袭预警，开盾可拦截。</p>' +
     props +
     '</section>'
   const phone =
@@ -144,7 +144,7 @@ function guide(touch) {
       ? '<div class="guide-content on-phone">' + phone + items + more + '</div>'
       : '<div class="guide-content">' + table + tips + '</div>' + items) +
     '<div class="dialog-foot"><small>' +
-    (touch ? '支持横屏和竖屏' : 'F 全屏　 M 静音　 R 重新比赛') +
+    (touch ? '支持横屏和竖屏' : 'F 全屏　 M 静音　 长按 R 0.9 秒重开') +
     '</small>' +
     press('close', '知道了', 'tick', 'primary') +
     '</div>'
@@ -194,6 +194,9 @@ export class Panels {
     $('item-shortcut').hidden = !p.items || !!p.mode || p.touch
     $('course-no').textContent = pad2(p.track + 1) + ' / ' + pad2(circuits.length)
     $('now-course').textContent = t.name
+    const [paintName, paintColor] = paints[p.colors[p.car]]
+    $('equipped').textContent = cars[p.car].name + ' · ' + paintName
+    $('equipped').style.setProperty('--swatch', paintColor)
     $('now-info').textContent = raceName(p) + '  ·  ' + (p.mode ? '1 圈' : '2 圈')
     drawMap($('mini-course'), t)
     $('audio-icon').setAttribute('href', p.mute ? '#i-mute' : '#i-sound')
@@ -206,7 +209,34 @@ export class Panels {
     $('car-name').textContent = c.name
     $('car-model').textContent = c.model + '   /   ' + c.type
     $('car-index').textContent = pad2(car + 1) + ' / ' + pad2(cars.length)
+    $('mobile-index').textContent = $('car-index').textContent
     $('color-name').textContent = paints[paint][0]
+    const equipped = cars[this.p.car]
+    const delta = (i) => {
+      const d = i ? c.stats[i] - equipped.stats[i] : c.max - equipped.max
+      if (!d) return ''
+      const unit = i ? '' : ' km/h'
+      return (
+        '<strong class="' +
+        (d > 0 ? 'gain' : 'loss') +
+        '" title="与' +
+        equipped.name +
+        '相比" aria-label="比' +
+        equipped.name +
+        (d > 0 ? '高' : '低') +
+        Math.abs(d) +
+        unit +
+        '">' +
+        (d > 0 ? '+' : '−') +
+        Math.abs(d) +
+        '</strong>'
+      )
+    }
+    $('car-stats').classList.toggle('compare', car !== this.p.car)
+    $('car-stats').setAttribute(
+      'aria-label',
+      car !== this.p.car ? '与当前车辆' + equipped.name + '对比' : '当前车辆性能'
+    )
     $('car-stats').innerHTML = ['极速', '加速', '操控']
       .map(
         (n, i) =>
@@ -216,7 +246,9 @@ export class Panels {
           c.stats[i] +
           '%"></b></i><em>' +
           (i === 0 ? c.max + ' <small>km/h</small>' : c.stats[i]) +
-          '</em></div>'
+          '</em>' +
+          delta(i) +
+          '</div>'
       )
       .join('')
     $('paints').innerHTML = paints
@@ -295,7 +327,9 @@ export class Panels {
         '</div>' +
         '<p>' +
         (d.mode
-          ? '独自跑完一圈，挑战自己的最快纪录。'
+          ? this.p.showGhost && !this.p.records[recordKey(d)]
+            ? '首圈完赛后生成影子车，下一局同场挑战。'
+            : '独自跑完一圈，挑战自己的最快纪录。'
           : d.items
             ? this.p.touch
               ? '拾取后点按释放，避开香蕉皮。'
@@ -364,6 +398,41 @@ export class Panels {
         '</div>'
     )
   }
+  showOrder(r) {
+    const list = $('standings')
+    const field = r.standings()
+    const step = () => {
+      if (!list.isConnected) return
+      const start = performance.now()
+      let batch
+      do {
+        batch = field.next()
+      } while (!batch.done && performance.now() - start < 4)
+      if (!batch.done) return requestAnimationFrame(step)
+      list.innerHTML = batch.value
+        .map((d, i) => {
+          const time = d.gap == null ? '未完赛' : i === 0 ? timeText(d.time) : '+' + d.gap.toFixed(3) + ' s'
+          return (
+            '<li' +
+            (d.id < 0 ? ' class="you"' : '') +
+            '><i>' +
+            pad2(i + 1) +
+            '</i><b style="--paint:' +
+            paints[d.paint][1] +
+            '">' +
+            d.name +
+            '</b><span>' +
+            cars[d.car].name +
+            '</span><time>' +
+            time +
+            '</time></li>'
+          )
+        })
+        .join('')
+      list.removeAttribute('aria-busy')
+    }
+    step()
+  }
   finish(r, result) {
     const trial = r.mode,
       win = trial ? r.time < (result.old?.time || Infinity) : r.place === 1
@@ -401,18 +470,25 @@ export class Panels {
         r.spec.name +
         (trial ? '' : '　 /　' + difficulties[r.difficulty]) +
         '</p>' +
+        '<div class="result-grid"><div>' +
         times +
         '<dl class="report">' +
         lines +
-        '</dl><p class="finish-note">' +
+        '</dl></div>' +
+        (trial
+          ? ''
+          : '<section class="classification"><h3>完赛排名<small>冠军用时 / 差距</small></h3><ol id="standings" aria-busy="true" aria-label="完赛排名">正在计算完赛成绩…</ol></section>') +
+        '</div><p class="finish-note">' +
         note +
         '</p>' +
         press('restart', '再来一局', 'retry', 'primary') +
         '<div class="buttons">' +
         press('newEvent', '选择赛事', 'flag') +
         press('home', '主菜单', 'home') +
-        '</div>'
+        '</div>',
+      trial ? 'results' : 'results field-results'
     )
+    if (!trial) this.showOrder(r)
   }
   error() {
     this.present(

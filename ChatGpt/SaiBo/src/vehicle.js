@@ -98,13 +98,21 @@ export function createVehicle(model, paint, maps, { ghost = false, simple = fals
         transparent: true,
         depthWrite: true,
         side: T.DoubleSide,
-        vertexShader:
-          'varying float facet; void main(){facet=abs((normalMatrix*normal).z);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        vertexShader: `varying vec3 eye,N;
+           void main(){
+             vec4 mv=modelViewMatrix*vec4(position,1.);
+             eye=-mv.xyz;
+             N=normalMatrix*normal;
+             gl_Position=projectionMatrix*mv;
+           }`,
         fragmentShader: [
-          'varying float facet; void main(){',
-          'float line=step(.52,fract(gl_FragCoord.y/4.));',
-          'vec3 paint=mix(vec3(.001,.065,.126),vec3(.08,.77,1.),1.-facet*.59);',
-          'gl_FragColor=vec4(paint*(.38+.72*line),.59+.15*line);',
+          'varying vec3 eye,N; void main(){',
+          'float rim=pow(1.-clamp(abs(dot(normalize(N),normalize(eye))),0.,1.),1.65);',
+          'float line=step(.46,fract(gl_FragCoord.y/4.));',
+          'float farTint=smoothstep(14.,67.,length(eye));',
+          'vec3 paint=mix(vec3(.25,.034,.76),vec3(.56,.21,1.),line);',
+          'paint=mix(paint,vec3(1.,.79,1.5),clamp(rim*1.35+.23*farTint,0.,1.));',
+          'gl_FragColor=vec4(paint,min(.97,.49+.14*line+.43*rim+.12*farTint));',
           '#include <colorspace_fragment>',
           '}',
         ].join('\n'),
@@ -199,11 +207,11 @@ export function createVehicle(model, paint, maps, { ghost = false, simple = fals
         ctx.fillRect(0, 0, w, h)
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        ctx.font = 'italic 900 42px Arial'
+        ctx.font = 'italic 900 40px Arial'
         ctx.fillStyle = '#f7f8ff'
-        ctx.fillText('NEON', 75, 31)
+        ctx.fillText('NEON', 65, 31, 111)
         ctx.fillStyle = accent
-        ctx.fillText('APEX', 188, 31)
+        ctx.fillText('APEX', 193, 31, 107)
       })
       const badge = new T.Mesh(new T.PlaneGeometry(0.449, 0.098), new T.MeshBasicMaterial({ map: plate }))
       badge.position.set(0, 0.487, shape.rear + 0.092)

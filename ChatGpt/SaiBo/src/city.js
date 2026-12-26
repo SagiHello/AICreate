@@ -3,6 +3,7 @@ import { splitSurface, junctions, districtSky } from './junctions.js'
 import { Batch, plain, point, rgb, mixColor } from './geometry.js'
 import { mod, randomSource } from './circuits.js'
 import { tile, gateTexture } from './art.js'
+import { planSigns, upright } from './signage.js'
 import { wetRoad } from './pipeline.js'
 import { addLandmarks, openQuay } from './landmarks.js'
 
@@ -50,7 +51,7 @@ function billboard(sign, base, center, ang, w, h, id, reverse = false) {
 }
 
 // Place buildings outside a sampled road envelope. Group by city block for culling.
-function towers(parent, c, mat, rand, place) {
+function towers(parent, c, mat, rand, place, plan) {
   const safe = (x, z, r) => !c.envelope.some((n) => (x - n.x) ** 2 + (z + n.y) ** 2 < (c.half + r + 4) ** 2)
   const placed = [],
     cells = new Map()
@@ -145,24 +146,24 @@ function towers(parent, c, mat, rand, place) {
           const onInner = -side * (w * 0.5 + 0.39)
           const adH = Math.min(height - loc.h - 2, 16 + rand() * 16)
           if (adH > 5) {
-            const adId = rand() < 0.52 ? Math.floor(rand() * 4) : 4 + Math.floor(rand() * 4)
+            const adId = plan.facade(s, rand() < 0.52 ? Math.floor(rand() * 4) : 4 + Math.floor(rand() * 4))
             billboard(
               sign,
               metal,
               q(onInner, loc.h + 3 + adH * 0.5, 0),
               angle - (side * Math.PI) / 2,
-              adId < 4 ? Math.min(d * 0.88, adH) : d * 0.48,
+              upright(adId) ? d * 0.48 : Math.min(d * 0.88, adH),
               adH,
               adId
             )
             if (rand() < 0.68) {
-              const id = rand() < 0.4 ? Math.floor(rand() * 4) : 4 + Math.floor(rand() * 4)
+              const id = plan.facade(s, rand() < 0.4 ? Math.floor(rand() * 4) : 4 + Math.floor(rand() * 4))
               billboard(
                 sign,
                 metal,
                 q(0, loc.h + adH * 0.51 + 4, d * 0.5 + 0.22),
                 angle,
-                w * (id < 4 ? 0.84 : 0.42),
+                w * (upright(id) ? 0.42 : 0.84),
                 adH,
                 id
               )
@@ -318,11 +319,9 @@ function streetLight(b, fx, f, s, side, edge, lit) {
   )
 }
 
-function roadside(c, f, road, mats, root, partition) {
+function roadside(c, f, road, mats, root, partition, plan) {
   const half = c.half
-  const n = Math.ceil(c.length / 3.55),
-    ds = c.length / n
-  const rand = randomSource(97383 + c.id)
+  const { count: n, step: ds } = plan
   const packet = 26
   let b, sign, fx, g
   const count = Math.round(c.length / 40)
@@ -346,10 +345,9 @@ function roadside(c, f, road, mats, root, partition) {
         (i * count) / n,
       ])
     const tunnel = c.tunnel(mid)
-    const bridge = c.viaduct(mid)
     const bend = c.at(mid + 6).bend
     const head = c.at(mid)
-    const spec = Math.floor(i / 12)
+    const ad = plan.bySegment.get(i)
     for (const side of sides) {
       const edge = side * half,
         col = side === -1 ? c.color : c.accent
@@ -379,7 +377,7 @@ function roadside(c, f, road, mats, root, partition) {
           b.beam(v(s, 0.226, 1.91), v(s, 0.226, 4.87), 0.116, 0.23, i % 9 ? col : white)
         }
       } else {
-        if (i % 10 === 0) streetLight(b, fx, f, s, side, half, col)
+        if (i % 10 === 0 && plan.lightClear(s, side)) streetLight(b, fx, f, s, side, half, col)
         if (i % 3 === 1) {
           b.beam(v(s, 0.386, 0.93), v(s, 0.386, 1.66), 0.183, 0.11, iron)
           b.beam(v(s, 0.386, 1.44), v(s, 0.386, 1.72), 0.192, 0.144, col)
@@ -393,16 +391,13 @@ function roadside(c, f, road, mats, root, partition) {
         billboard(sign, b, f(s, side * x, 2.03), angle, 3.53, 1.76, Math.abs(turn) > 0.01 ? 8 : 9, turn < 0)
         b.beam(f(s + 0.25, side * x, 0.5), f(s + 0.25, side * x, 1.41), 0.2, 0.18, iron)
       }
-      if (!tunnel && !bridge && !openQuay(c, s, side) && i % 16 === (side < 0 ? 3 : 10)) {
-        const idx = Math.floor(rand() * 16)
-        let id = idx > 11 ? spec % 4 : idx >= 8 && idx <= 9 ? 10 : idx
-        if (s < 55) id = side < 0 ? [1, 2, 1, 1, 0][c.id] : [0, 3, 3, 2, 3][c.id]
-        if (s > c.length - 65) id = side < 0 ? 5 : 7
+      if (ad?.side === side) {
+        const { id } = ad
         const h = id < 4 ? 10.8 : id < 8 ? 14.2 : 7.41,
           w = id < 4 ? 10.8 : id < 8 ? 6.68 : 11.4
-        const px = side * (half + 6.5),
-          y = 3.25 + rand() * 3.1
-        const angle = -head.dir - side * (0.39 + rand() * 0.48)
+        const px = side * (half + 7.65),
+          y = ad.height
+        const angle = -head.dir - side * ad.tilt
         billboard(sign, b, f(s, px, y + h / 2), angle, w, h, id)
         b.beam(f(s, px, -12), f(s, px, y), 0.76, 0.89, iron, true)
         b.beam(f(s, px, y - 1.3), f(s, px, y - 0.2), 0.98, 1.17, col)
@@ -438,10 +433,11 @@ export function createCity(course, art, mirror) {
   }
   const sections = [],
     buildings = []
-  roadside(course, f, road, mats, root, sections)
+  const plan = planSigns(course)
+  roadside(course, f, road, mats, root, sections, plan)
   const surface = road.put(root, wetRoad(art, course, mirror))
   const seed = randomSource(9123 + course.id * 237)
-  towers(root, course, mats, seed, buildings)
+  towers(root, course, mats, seed, buildings, plan)
   gate(root, course, mats, f)
   junctions(root, course, mats, f, sections)
   viaduct(course, extra, f)

@@ -160,3 +160,28 @@ test('The two-body solve is symmetric across random poses, including narrow sect
   }
   assert.ok(samples > 2100)
 })
+
+test('Sustained rail drag builds after a brush and wall messages are rate limited independently of impulses', () => {
+  for (const side of [-1, 1])
+    for (let car = 0; car < 4; car++) {
+      const race = new Race({ mode: 1, car }),
+        p = race.player
+      Object.assign(p, { speed: 61, x: side * (race.safety - 0.001), lateral: 7 * side })
+      for (let i = 0; i < 360; i++) race.step({ throttle: true, steer: side })
+      assert.ok(p.speed * 3.6 < 110 && p.speed * 3.6 > 65)
+      for (let i = 0; i < 60; i++) race.step({ throttle: true, steer: -side })
+      assert.equal(p.contactTime, 0)
+      assert.ok(Math.abs(p.x) < race.safety - 1)
+    }
+  const r = new Race({ mode: 1 })
+  for (const t of [1, 1.4, 2, 2.5]) {
+    r.time = t
+    Object.assign(r.player, { s: 40, x: r.safety + 0.1, lateral: 8, speed: 52 })
+    contacts(r, STEP)
+  }
+  assert.deepEqual(
+    hits(r).map((v) => v.quiet),
+    [false, true, true, false]
+  )
+  assert.equal(r.impacts, 4)
+})
