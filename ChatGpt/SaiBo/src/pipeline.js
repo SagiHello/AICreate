@@ -40,7 +40,7 @@ export function wetRoad(art, course, mirror) {
       themeL: { value: new T.Color(course.color) },
       themeR: { value: new T.Color(course.accent) },
       fogColor: { value: new T.Color(course.fog) },
-      warm: { value: course.id === 1 ? 1 : 0 },
+      warm: { value: course.id === 1 ? 1 : course.id === 6 ? 0.68 : 0 },
       deck: { value: false },
     },
     side: T.DoubleSide,

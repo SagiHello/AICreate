@@ -55,6 +55,27 @@ export function drawMap(canvas, c, race = null, hud = false) {
     ctx.fill()
     ctx.stroke()
   }
+  function jumps() {
+    for (const ramp of c.ramps) {
+      const a = c.sample(ramp.lip, ramp.x)
+      ctx.save()
+      ctx.translate(x(a.x), y(a.y))
+      ctx.rotate(a.dir)
+      const r = Math.max(2.3, line * 1.32)
+      ctx.beginPath()
+      ctx.moveTo(0, -1.26 * r)
+      ctx.lineTo(r, 0.8 * r)
+      ctx.lineTo(-r, 0.8 * r)
+      ctx.closePath()
+      ctx.lineWidth = 1.35
+      ctx.strokeStyle = '#121224'
+      ctx.stroke()
+      ctx.fillStyle = '#ffda20'
+      ctx.fill()
+      ctx.restore()
+    }
+  }
+  if (!race) jumps()
   dot(c.nodes[0], line * 1.34, '#dfff13')
   if (!race) return
   const s = race.player.s
@@ -92,6 +113,7 @@ export function drawMap(canvas, c, race = null, hud = false) {
     ctx.restore()
     if (Math.hypot(offset.x - n.x, offset.y - n.y) * scale > z * 1.85) dot(offset, z * 0.71, '#ffbf49')
   }
+  jumps()
   for (const p of race.rivals) dot(c.sample(p.s, p.x), Math.max(3.1, line * 1.05), paints[p.paint][1])
   const ghost = ghostAt(race.ghost?.trace, race.time)
   if (ghost) {

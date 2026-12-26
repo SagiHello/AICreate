@@ -76,11 +76,11 @@ async function checkSettings() {
   assert.equal(await android.getAttribute('href'), urlForAndroid)
   assert.equal(await android.getAttribute('target'), '_blank')
   await act('records')
-  assert.equal(await p.locator('[data-action=askClear]:disabled').count(), 6)
+  assert.equal(await p.locator('[data-action=askClear]:disabled').count(), 8)
   await p.evaluate(() => {
     const key = 'neon-apex:v1',
       cfg = JSON.parse(localStorage.getItem(key))
-    for (let t = 0; t < 5; t++) {
+    for (let t = 0; t < 7; t++) {
       for (let j = 0; j < 7; j++) cfg.records[t + '-' + j] = { time: 90 + t, rank: 1, car: 1 }
       localStorage.setItem(
         'neon-apex:ghost:v1:' + t,
@@ -94,7 +94,7 @@ async function checkSettings() {
   const snapshot = () =>
     p.evaluate(() => ({
       profile: JSON.parse(localStorage.getItem('neon-apex:v1')),
-      ghosts: Array.from({ length: 5 }, (_, i) => localStorage.getItem('neon-apex:ghost:v1:' + i)),
+      ghosts: Array.from({ length: 7 }, (_, i) => localStorage.getItem('neon-apex:ghost:v1:' + i)),
       other: localStorage.getItem('unrelated'),
     }))
   const before = await snapshot()
@@ -114,7 +114,7 @@ async function checkSettings() {
   await check('#modal.records')
   assert.deepEqual(await snapshot(), before)
   await act('askClear', 'all')
-  assert.match(await p.textContent('#clear-details'), /35 项最佳成绩.*5 份影子车/)
+  assert.match(await p.textContent('#clear-details'), /49 项最佳成绩.*7 份影子车/)
   await p.keyboard.press('Escape')
   await check('#modal.records')
   assert.deepEqual(await snapshot(), before)
@@ -129,7 +129,7 @@ async function checkSettings() {
   await p.reload()
   assert.deepEqual(await snapshot(), {
     profile: { ...before.profile, records: {} },
-    ghosts: Array(5).fill(null),
+    ghosts: Array(7).fill(null),
     other: 'keep',
   })
   await p.close()
@@ -222,10 +222,10 @@ try {
   await act('home')
   console.log('Keyboard held through pickup, repeat suppression, pause and E release passed')
   await act('events')
-  assert.equal(await p.locator('button.track-card').count(), 5)
+  assert.equal(await p.locator('button.track-card').count(), 7)
   const recordLabel = async (name) => {
     const cards = await p.locator('.track-card .best').allTextContents()
-    assert.equal(cards.length, 5)
+    assert.equal(cards.length, 7)
     assert.ok(
       cards.every((s) => s.startsWith(name + '最佳')),
       cards.join(', ')
@@ -357,7 +357,10 @@ try {
     await p.keyboard.up('x')
     assert.equal(await p.textContent('.final-times span'), '休闲新纪录')
     assert.equal(item['0-1'].time, street['0-1'].time)
-    assert.match(await p.locator('.report dd').nth(5).textContent(), /^1 \/ \d+$/)
+    assert.match(
+      await p.locator('.report div').filter({ hasText: '道具使用' }).locator('dd').textContent(),
+      /^1 \/ \d+$/
+    )
   }
   await p.close()
 
@@ -378,6 +381,40 @@ try {
     await handheld.waitForSelector('#current.located', { state: 'detached', timeout: 5500 })
     assert.equal(await handheld.textContent('#now-course'), title)
     assert.match(await handheld.textContent('#now-info'), /2 圈/)
+  }
+  await preset('skyport', '天穹空港')
+  assert.equal(await handheld.textContent('#course-no'), '06 / 07')
+  if (all) {
+    await phone.act('events')
+    await phone.act('mode', 1)
+    await phone.act('acceptRace')
+    await phone.beforeRace()
+    const cue = async (part) =>
+      handheld.waitForFunction((s) => document.getElementById('race-note').textContent.includes(s), part, {
+        timeout: 29000,
+      })
+    await cue('跳板')
+    await phone.shot('mobile-takeoff')
+    await cue('腾空')
+    await phone.shot('mobile-flight')
+    await cue('飞跃')
+    const text = await handheld.textContent('#race-note')
+    assert.match(text, /飞跃 [1-9]\d+ m · 氮气/)
+    console.log('Skyport automatic throttle landed', text)
+    await phone.act('pause')
+    await phone.act('home')
+  }
+  await preset('rift', '日蚀峡谷')
+  assert.equal(await handheld.textContent('#course-no'), '07 / 07')
+  if (all) {
+    await handheld.setViewportSize({ width: 844, height: 390 })
+    await phone.beforeRace()
+    await phone.check('#junction')
+    await phone.shot('mobile-rift')
+    await phone.act('pause')
+    await phone.act('home')
+    await handheld.setViewportSize({ width: 390, height: 844 })
+    console.log('Rift first fork in landscape passed')
   }
   await preset('jade', '翡翠熔炉')
   await phone.act('garage')
@@ -547,7 +584,7 @@ try {
   await phone.act('home')
   console.log('Mobile held item across rotation, three-finger release, and restart passed')
   console.log(
-    'Both preset URLs, six viewports, touch steering, multitouch, manual throttle and cancellation passed'
+    'Four preset URLs, six viewports, touch steering, multitouch, manual throttle and cancellation passed'
   )
   await phone.p.close()
   assert.deepEqual(errors, [])

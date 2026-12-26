@@ -185,6 +185,14 @@ export class Mixer {
         this.tone(1190, 1210, 0.71, 0.22, 'triangle')
         this.hiss(220, 2300, 0.54, 0.33)
         break
+      case 'takeoff':
+        this.hiss(390, 3600, 0.54, 0.225)
+        break
+      case 'land':
+        this.hiss(430, 80, 0.18, 0.33)
+        this.tone(115, 42, 0.205, 0.24, 'sine')
+        this.hiss(1510, 380, 0.09, 0.11)
+        break
       case 'pad':
       case 'drift':
         this.hiss(420, 5900, 0.58, 0.38)
@@ -274,9 +282,9 @@ export class Mixer {
     this.set(this.valves.volume, 0.054 + (accel ? 0.018 : 0))
     this.set(this.motor.source.frequency, rev * 4.09)
     this.set(this.motor.volume, load * 0.21)
-    this.set(this.road.volume, Math.min(0.22, p.speed * 0.00241))
+    this.set(this.road.volume, p.air ? 0.021 : Math.min(0.22, p.speed * 0.00241))
     this.set(this.road.filter, 185 + 2.32 * p.speed)
-    this.set(this.skid.volume, p.slide * 0.196 + (p.braking && speed > 6 ? 0.139 : 0))
+    this.set(this.skid.volume, p.air ? 0 : p.slide * 0.196 + (p.braking && speed > 6 ? 0.139 : 0))
     this.set(this.skid.filter, 1720 + Math.sin(r.time * 24) * 227)
     this.set(this.turbo.volume, p.boosting ? 0.048 : 0)
     const scrape = p.scrape * (0.74 + 0.26 * Math.sin(r.time * 119))

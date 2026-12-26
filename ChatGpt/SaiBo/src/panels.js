@@ -120,6 +120,7 @@ function guide(touch) {
     '<p><b>漂移</b> 时速达到 58 km/h 后转向并按住漂移键。蓝、橙、紫三段在 0.35、0.80、1.35 秒亮起，松开加速。</p>' +
     '<p><b>氮气</b> 驶过青色加速带或跟在对手车尾都能蓄能。直道按住氮气键冲刺。</p>' +
     (touch ? '' : '<p><b>触屏</b> 在设置中打开触屏按键。自动油门可独立切换，关闭后显示油门踏板。</p>') +
+    '<p><b>飞跃</b> 对准黄色箭头加速上板，平稳落地补充氮气。也可走两侧平路。</p>' +
     '<p><b>分岔</b> 提前靠左或靠右选路。青色高架有加速带，金色捷径更短。</p></div>'
   const items =
     '<section class="guide-items"><h3>道具竞速 <small>' +
@@ -320,19 +321,27 @@ export class Panels {
           t.level +
           '</span></div>' +
           '<div class="course-meta">' +
+          '<span class="course-zone">' +
           (t.forks.length ? t.forks.length + ' 处分岔' : t.light) +
-          ' <em>/</em> ' +
+          ' <em>/</em> </span>' +
           (t.length / 1000).toFixed(2) +
           ' km <em>/</em> ' +
           (d.mode ? '1' : '2') +
           ' 圈</div>' +
+          (i >= 5
+            ? '<div class="course-features">' +
+              (t.blocks.length - 1) +
+              ' 个直角弯　' +
+              t.ramps.length +
+              ' 处跳板</div>'
+            : '') +
           '<div class="best">' +
           icon('clock') +
           (d.mode ? '计时' : difficulties[d.difficulty]) +
           '最佳 <b>' +
           timeText(info?.time) +
           '</b></div>'
-        return btn('track', i, body, i === d.track, 'track-card')
+        return btn('track', i, body, i === d.track, i >= 5 ? 'track-card endurance' : 'track-card')
       })
       .join('')
     const choose = d.mode
@@ -356,7 +365,7 @@ export class Panels {
             ? this.p.touch
               ? '拾取后点按释放，避开香蕉皮。'
               : '拾取后按 E 释放，避开香蕉皮。'
-            : '六车两圈，仅保留氮气加速带。') +
+            : '六车两圈，利用加速带和跳板争先。') +
         '</p></div>' +
         '<div class="course-set">' +
         cards +
@@ -567,6 +576,9 @@ export class Panels {
       detail('最高时速', Math.round(r.speedMax) + ' km/h') +
       detail('漂移距离', Math.round(r.totalSlide) + ' m') +
       detail('加速带', r.pads + ' 次') +
+      (r.player.jumps
+        ? detail('飞跃 / 最远', r.player.jumps + ' 次 / ' + Math.round(r.longestJump) + ' m')
+        : '') +
       (r.items
         ? detail('道具使用 / 命中', r.player.uses + ' / ' + r.player.strikes) +
           detail('护盾抵挡 / 打滑', r.player.blocks + ' / ' + r.player.slips)

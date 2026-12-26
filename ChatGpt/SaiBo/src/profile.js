@@ -1,5 +1,8 @@
 import { cars, circuits, paints } from './circuits.js'
 
+import { replayWithJumps } from './jumps.js'
+import { GHOST_HZ } from './race.js'
+
 const KEY = 'neon-apex:v1'
 const REPLAY_TAG = 'neon-apex:ghost:v1:'
 export const safeInt = (n, lo, hi, base) => (Number.isInteger(n) && n >= lo && n <= hi ? n : base)
@@ -65,7 +68,7 @@ export function recordInventory(profile) {
     const bests = Object.keys(profile.records).filter((key) => key.startsWith(track + '-')).length
     let ghost = false
     try {
-      // Inspect presence without decoding every frame of five long replays.
+      // Inspect presence without decoding every frame of all long replays.
       ghost = localStorage.getItem(REPLAY_TAG + track) !== null
     } catch {
       // The browser may still allow in-memory scores.
@@ -142,7 +145,7 @@ export function loadGhost(profile) {
   return {
     car: numCar(g.car),
     paint: safeInt(g.paint, 0, paints.length - 1, 0),
-    trace: g.trace,
+    trace: g.lift ? g.trace : replayWithJumps(circuits[profile.track], g.trace, GHOST_HZ),
     time: g.time,
   }
 }
@@ -159,6 +162,7 @@ export function saveResult(profile, race) {
           time: race.time,
           car: race.car,
           paint: race.paint,
+          lift: true,
           trace: race.trace,
         })
       : false

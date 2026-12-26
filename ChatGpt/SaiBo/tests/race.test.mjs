@@ -160,13 +160,13 @@ function pilot(r) {
     boost: Math.abs(k) < 0.004 && (r.nitro > 25 || p.boosting),
   }
 }
-test('All 60 car, course and difficulty combinations finish legal two-lap races', () => {
+test('All 84 car, course and difficulty combinations finish legal two-lap races', () => {
   for (const c of circuits)
     for (const car of cars)
       for (let difficulty = 0; difficulty < 3; difficulty++) {
         const r = new Race({ track: c.id, car: car.body, difficulty })
         assert.equal(r.place, 6)
-        while (!r.finished && r.time < 180) {
+        while (!r.finished && r.time < Math.max(180, c.length / 22)) {
           r.step(pilot(r))
           assert.ok(r.nitro >= 0 && r.nitro <= 100)
           assert.ok(Math.abs(r.player.x) <= r.safety + 0.01)
@@ -192,8 +192,8 @@ test('Expert wins reward cornering, passes and boost on every course', () => {
   for (const c of circuits) {
     const solo = new Race({ track: c.id, difficulty: 2 })
     const skilled = new Race({ track: c.id, difficulty: 2 })
-    while (!solo.finished && solo.time < 180) solo.step({ throttle: true })
-    while (!skilled.finished && skilled.time < 180) skilled.step(pilot(skilled))
+    while (!solo.finished && solo.time < Math.max(180, c.length / 22)) solo.step({ throttle: true })
+    while (!skilled.finished && skilled.time < Math.max(180, c.length / 22)) skilled.step(pilot(skilled))
     assert.ok(skilled.finished && skilled.place === 1)
     assert.ok(solo.finished && solo.place > 1)
     assert.ok(solo.time > skilled.time * 1.28)
@@ -225,9 +225,9 @@ test('Timing display carries correctly and classic modulo works before the start
 
 test('Six classified finishers use simulated crossing times, with no change to the player finish frame', () => {
   for (const items of [true, false])
-    for (const track of [0, 1, 2, 3, 4]) {
+    for (const track of circuits.keys()) {
       const r = new Race({ track, items, seed: 1405, difficulty: 0, paint: 6 })
-      while (!r.finished && r.time < 210) r.step(pilot(r))
+      while (!r.finished && r.time < Math.max(210, r.course.length / 21)) r.step(pilot(r))
       assert.ok(r.finished)
       const snapshot = () =>
         JSON.stringify([r.time, r.lapTimes, r.drivers, r.events, r.pickups, r.routes, r.missiles])

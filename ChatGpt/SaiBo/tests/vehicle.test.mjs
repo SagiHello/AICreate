@@ -124,7 +124,7 @@ test('Distant rivals use a single cheap silhouette without changing the close in
   }
 })
 
-test('The five circuits space roadside posters across the lap seam and clear the lamp approaches', () => {
+test('All seven circuits space roadside posters across the lap seam and clear the lamp approaches', () => {
   for (const c of circuits) {
     const plan = planSigns(c)
     assert.equal(new Set(plan.signs.map((a) => a.id)).size, 11)

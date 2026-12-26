@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { launchDecks } from './launch-deck.js'
+import { frontierSky } from './frontiers.js'
 import { splitSurface, junctions, districtSky } from './junctions.js'
 import { Batch, plain, point, rgb, mixColor } from './geometry.js'
 import { mod, randomSource } from './circuits.js'
@@ -19,7 +21,9 @@ export function skyMesh(art, course) {
     new T.CylinderGeometry(695, 695, 850, 72, 1, true),
     new T.MeshBasicMaterial({
       side: T.BackSide,
-      map: art.skies[course.id] ?? districtSky(course.id === 3),
+      map:
+        art.skies[course.id] ??
+        (course.id >= 5 ? frontierSky(course.sky === 'skyport') : districtSky(course.id === 3)),
       fog: false,
       depthWrite: false,
       color: course.id === 0 ? 0xdfecff : 0xffffff,
@@ -27,7 +31,7 @@ export function skyMesh(art, course) {
   )
   sky.renderOrder = -10
   sky.frustumCulled = false
-  sky.rotation.y = [1.47, 2.22, 0.76, 1.36, 1.79][course.id]
+  sky.rotation.y = [1.47, 2.22, 0.76, 1.36, 1.79][course.id] ?? 0
   return sky
 }
 
@@ -68,6 +72,11 @@ function towers(parent, c, mat, rand, place, plan) {
         if (layer === 0 && (c.viaduct(s) || c.tunnel(s) || rand() < (c.id === 0 ? 0.09 : 0.31))) continue
         if ((c.id === 2 && rand() < 0.47) || (c.id === 1 && rand() < 0.34)) continue
         if (openQuay(c, s, side)) continue
+        if (
+          c.id >= 5 &&
+          (c.ramps.some((a) => s > a.start - 80 && s < a.lip + 215) || (c.sky === 'rift' && layer === 0))
+        )
+          continue
         if (c.id >= 3 && (rand() < 0.36 || (c.id === 3 && layer === 0 && rand() < 0.49))) continue
         const loc = c.sample(s + rand() * 19, distance * side)
         const x = loc.x,
@@ -195,7 +204,7 @@ function gate(group, c, materials, f) {
     solid.beam(f(0, x * 0.972, 0.25), f(0, x * 0.972, 6.55), 0.22, 0.92, co)
     solid.beam(f(0, x, 4.66), f(0, x * 0.73, 7.25), 0.67, 0.85, chrome, true)
     solid.beam(f(-0.24, x, 4.48), f(-0.24, x * 0.73, 7.09), 0.24, 0.41, c.accent)
-    billboard(sign, solid, f(-0.77, x * 1.14, 6.83), -c.at(0).dir, 2.8, 6.86, [12, 13, 14, 6, 4][c.id])
+    billboard(sign, solid, f(-0.77, x * 1.14, 6.83), -c.at(0).dir, 2.8, 6.86, [12, 13, 14, 6, 4, 7, 5][c.id])
     solid.beam(f(0, x * 1.36, -0.14), f(0, x * 1.36, 11.91), 0.14, 0.14, co)
     solid.beam(f(0, x * 1.13, -0.24), f(0, x * 1.13, 10.31), 0.74, 0.79, black, true)
     for (let i = 0; i < 3; i++) {
@@ -445,6 +454,7 @@ export function createCity(course, art, mirror) {
   const seed = randomSource(9123 + course.id * 237)
   towers(root, course, mats, seed, buildings, plan)
   gate(root, course, mats, f)
+  launchDecks(root, course, mats, f, sections)
   junctions(root, course, mats, f, sections)
   viaduct(course, extra, f)
   sections.push(...addLandmarks(root, course, mats.solid, f))
@@ -481,21 +491,57 @@ export function createCity(course, art, mirror) {
   }
   extra.put(root, mats.solid)
   fx.put(root, mats.fx)
+  // The skyport return crosses beneath the hangar straight. Keep both
+  // decks in the culling set while driving under or over this junction.
+  if (course.deckPair) {
+    const { upper: a, lower: b } = course.deckPair
+    for (const batch of sections) {
+      if (Math.abs(batch.s - a) < 107) batch.nearby = b
+      else if (Math.abs(batch.s - b) < 107) batch.nearby = a
+    }
+    const deck = new Batch()
+    for (let v = -42; v < 42; v += 3) {
+      const s = a + v
+      deck.quad(
+        f(s, -course.half, -1.3),
+        f(s, course.half, -1.3),
+        f(s + 3, course.half, -1.3),
+        f(s + 3, -course.half, -1.3),
+        iron
+      )
+      for (const side of sides) {
+        const x = side * course.half
+        deck.quad(f(s, x, -1.32), f(s, x, 0), f(s + 3, x, 0), f(s + 3, x, -1.32), concrete)
+        deck.beam(f(s, x, -1.2), f(s + 3, x, -1.2), 0.19, 0.14, course.color)
+      }
+      if (v % 6 === 0)
+        deck.beam(f(s, -course.half, -1.38), f(s, course.half, -1.38), 0.45, 0.2, v % 12 ? chrome : white)
+      if (Math.abs(v) === 21)
+        for (const sign of sides) deck.beam(f(s, sign * 7, -1.3), f(s, sign * 7, -57), 2.29, 2.1, iron, true)
+    }
+    deck.put(root, mats.solid)
+  }
   const water = new T.Mesh(
-    new T.PlaneGeometry(3300, 3300),
-    new T.MeshBasicMaterial({ color: course.id === 1 ? '#712750' : '#0b103b' })
+    new T.PlaneGeometry(4700, 4700),
+    new T.MeshBasicMaterial({
+      color:
+        course.id === 1 ? '#712750' : course.id === 5 ? '#425a99' : course.id === 6 ? '#741c28' : '#0b103b',
+    })
   )
   water.position.y = -30
   water.rotation.x = -Math.PI / 2
   root.add(water)
   const len = course.length
-  function focus(p, cam, quality) {
+  function focus(p, cam, quality, time, reduced) {
     sky.position.copy(cam.position)
-    sky.position.y += [149, 132, 136, 144, 144][course.id]
+    sky.position.y += [149, 132, 136][course.id] ?? 144
     const forward = quality === 0 ? 265 : 371
     for (const batch of sections) {
       const range = mod(batch.s - p.s + len * 0.5, len) - len * 0.5
-      batch.group.visible = range >= -103 && range <= forward
+      batch.group.visible =
+        (range >= -103 && range <= forward) ||
+        (batch.nearby !== undefined && Math.abs(mod(batch.nearby - p.s + len / 2, len) - len / 2) < forward)
+      batch.animate?.(batch.group, range, p, time, reduced)
     }
     for (const cell of buildings) {
       cell.group.visible =

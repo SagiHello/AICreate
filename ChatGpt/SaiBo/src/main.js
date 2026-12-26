@@ -21,6 +21,8 @@ import ember from '../assets/ember.webp'
 import ion from '../assets/ion.webp'
 import jade from '../assets/jade-card.webp'
 import sakura from '../assets/sakura-card.webp'
+import skyport from '../assets/skyport-card.webp'
+import rift from '../assets/rift-card.webp'
 
 const touch =
   matchMedia('(pointer:coarse)').matches ||
@@ -29,7 +31,7 @@ const profile = loadProfile(touch, matchMedia('(prefers-reduced-motion:reduce)')
 // Shareable race presets select the red Fiero and a district on opening.
 // Wait for a deliberate start tap so touch, gamepad and audio unlock normally.
 const selection = new URLSearchParams(location.search).get('race')
-const district = selection === 'jade' ? 3 : selection === 'sakura' ? 4 : null
+const district = circuits.find((c) => c.forks.length && c.sky === selection)?.id ?? null
 if (district !== null) {
   profile.track = district
   profile.car = 3
@@ -37,7 +39,7 @@ if (district !== null) {
   profile.mode = 0
   profile.items = true
 }
-const ui = new Panels(profile, [midnight, ember, ion, jade, sakura])
+const ui = new Panels(profile, [midnight, ember, ion, jade, sakura, skyport, rift])
 const mixer = new Mixer(profile, $('score'))
 const fx = new Effects()
 const hud = new Instruments(profile)
@@ -533,6 +535,18 @@ function handleEvent(event) {
       break
     case 'pass':
       if (event.value === 1 && race.player.shock < 0.12) hud.message(race, '领先车群', '', 1.05)
+      break
+    case 'land':
+      if (!profile.reduced && event.value > 0.36) controls.rumble(event.value * 0.42)
+      hud.message(
+        race,
+        '飞跃 ' +
+          Math.round(event.distance) +
+          ' m' +
+          (event.full ? ' · 氮气已满' : event.bonus ? ' · 氮气 +' + event.bonus : ''),
+        'energy',
+        1.24
+      )
       break
     case 'pad':
       hud.message(race, '加速带  +  氮气补给', 'energy', 0.92)

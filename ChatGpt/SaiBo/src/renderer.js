@@ -216,9 +216,30 @@ export class View {
   }
   _pose(model, course, driver, dt, time) {
     const n = course.sample(driver.s, driver.x)
-    model.group.position.set(...point(n, 0.014))
-    model.group.rotation.set(n.slope, -n.dir - (driver.yaw || 0) - spinAngle(driver), n.bank, 'YXZ')
-    if (model.detailed !== false) model.animate(driver, dt, time, course.id === 1 ? 1 : 0)
+    const lift = driver.lift || 0,
+      pitch = driver.rampAngle || 0
+    const yaw = -n.dir - (driver.yaw || 0) - spinAngle(driver)
+    model.group.position.set(...point(n, 0.014 + lift))
+    model.group.rotation.set(n.slope + pitch, yaw, n.bank, 'YXZ')
+    // Shadows and the tail-light pools stay on the road when a car takes off.
+    if (model.detailed !== false && model.ground && model.ground.children.length) {
+      const g = model.ground
+      if (driver.air) {
+        const inv = model.group.quaternion.clone().invert()
+        g.position.set(0, -lift, 0).applyQuaternion(inv)
+        g.quaternion.setFromEuler(new T.Euler(n.slope, yaw, n.bank, 'YXZ')).premultiply(inv)
+        g.scale.setScalar(1 + Math.min(0.5, lift * 0.055))
+        g.children[0].material.opacity = 0.98 / (1 + lift * 0.39)
+      } else {
+        g.position.set(0, 0, 0)
+        g.quaternion.identity()
+        g.scale.setScalar(1)
+        g.children[0].material.opacity = 0.98
+      }
+      for (let i = 1; i < g.children.length; i++) g.children[i].visible = !driver.air || lift < 0.75
+    }
+    if (model.detailed !== false)
+      model.animate(driver, dt, time, course.id === 1 ? 1 : course.id === 6 ? 0.56 : 0)
     return n
   }
   race(race, dt, time, settings) {
@@ -263,13 +284,20 @@ export class View {
     const surge = hit * p.hitForward
     const speed = clamp(p.speed / 86, 0, 1.1)
     const narrow = clamp(1.28 - cam.aspect, 0, 0.91)
-    const back = 7.64 + narrow * 3.99 + this.boost * 0.41
+    const altitude = p.lift,
+      pitch = p.rampAngle
+    const back = 7.64 + narrow * 3.99 + this.boost * 0.41 + (reduced ? 0 : altitude * 0.22)
     const height = 2.69 + narrow * 1.5 + speed * 0.23
     const aim = 12.7 + speed * 3
     let side = clamp(p.x * 0.947 - this.sway, -c.half + 1.28, c.half - 1.28)
     if (p.route) side = p.route * Math.max(1.28, side * p.route)
     const offset = pov ? 1.45 : -back
     cam.position.copy(WORLD(c, p.s + offset, pov ? p.x : side, pov ? 1.288 : height))
+    // Keep the landing zone in view without pointing the lens at the sky.
+    cam.position.y += altitude + (pov ? pitch * 1.45 : altitude * 0.11)
+    if (!reduced && p.compression)
+      cam.position.y -=
+        (0.155 * p.landingForce * Math.sin((0.26 - p.compression) * 23) * p.compression) / 0.26
     // Kick in the local road frame so the same impact reads from either
     // direction. A scrape adds a small high frequency vibration only.
     const jitter = Math.sin(time * 129) * (0.043 * hit + 0.012 * contact)
@@ -279,14 +307,16 @@ export class View {
     cam.position.z += dx * Math.sin(here.dir) - ds * Math.cos(here.dir)
     cam.position.y += (0.035 + Math.cos(time * 106) * 0.066) * hit + 0.008 * contact * Math.sin(time * 173)
     cam.up.copy(UP)
-    cam.lookAt(WORLD(c, p.s + aim, p.x * 0.895 + this.sway * 0.58, pov ? 0.5 : 0.41))
+    const target = WORLD(c, p.s + aim, p.x * 0.895 + this.sway * 0.58, pov ? 0.5 : 0.41)
+    target.y += altitude * (pov ? 0.76 : 0.82) + pitch * (pov ? 8 : 3) * (reduced ? 0.57 : 1)
+    cam.lookAt(target)
     cam.rotateZ(this.lean + here.bank * 0.45 + shove * 0.041 + 0.007 * hit * Math.cos(time * 87))
     cam.fov = (pov ? 70 : 54) + narrow * 8.4 + (reduced ? 3 : speed * 6.5 + this.boost * 6.4 - 3.7 * hit)
     if (narrow > 0.27 && !pov)
       cam.setViewOffset(this.w, this.h, 0, this.h * (narrow - 0.27) * 0.061, this.w, this.h)
     else if (cam.view?.enabled) cam.clearViewOffset()
     cam.updateProjectionMatrix()
-    this.env.focus(p, cam, this.quality)
+    this.env.focus(p, cam, this.quality, race.time, reduced)
     this.sparks.draw(c, p, dt, reduced)
     this.itemFX?.draw(race, settings)
     const normal = UP.clone().applyEuler(new T.Euler(here.slope, -here.dir, here.bank, 'YXZ'))
@@ -306,8 +336,8 @@ export class View {
     v.project(this.cam)
     return { x: (v.x + 1) * this.w * 0.5, y: (1 - v.y) * this.h * 0.5, show: v.z > 0 && v.z < 1 }
   }
-  roadAnchor(course, s, x, route) {
-    return this.project(vec(point(course.sample(s, x, route), 0.04)))
+  roadAnchor(course, s, x, route, height = 0) {
+    return this.project(vec(point(course.sample(s, x, route), 0.04 + height)))
   }
   playerAnchor(x, y, z) {
     return this.project(this.fleet[0].group.localToWorld(new T.Vector3(x, y, z)))

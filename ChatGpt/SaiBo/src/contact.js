@@ -26,7 +26,7 @@ export const barrierLimit = (course, car) => course.half - clearance(basis(car))
 export function manifold(a, b, course) {
   const ds = mod(b.s - a.s + course.length * 0.5, course.length) - course.length * 0.5
   const dx = b.x - a.x
-  if (Math.abs(ds) > 6.55 || Math.abs(dx) > 5.44) return null
+  if (Math.abs(ds) > 6.55 || Math.abs(dx) > 5.44 || Math.abs(a.lift - b.lift) > 1.39) return null
   if (a.x * b.x < 0 && course.forkAt(a.s) && course.forkAt(b.s)) return null
   const branch = course.branch(a.s + ds * 0.5, a.x)
   const bend = branch?.bend ?? course.at(a.s + ds * 0.5).bend
@@ -113,6 +113,7 @@ function recoil(d, side, forward, torque, power) {
 
 function feedback(r, kind, power, side, forward, x, s) {
   const p = r.player
+  if (p.air) p.air.fouled = true
   r.impacts++
   r.clean = 0
   r.draft = 0
@@ -184,6 +185,10 @@ function wall(r, d, dt) {
   }
   const side = d.x < lo ? -1 : 1
   d.x = side < 0 ? lo : hi
+  if (d.air && d.lift > 1.24) {
+    d.lateral = Math.min(0, d.lateral * side) * side
+    return
+  }
   const inner = d.route && side !== d.route
   const limit = barrierLimit(r.course, d)
   if (inner && Math.abs(d.x) < r.course.half - limit - 0.001) {

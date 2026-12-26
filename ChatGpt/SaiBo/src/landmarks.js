@@ -1,3 +1,4 @@
+import { vistas } from './frontiers.js'
 import { reactor, arcade } from './junctions.js'
 import { Batch, rgb } from './geometry.js'
 import { randomSource } from './circuits.js'
@@ -136,13 +137,14 @@ function temple(b, c, s, x) {
 
 export function addLandmarks(root, c, mat, f) {
   const groups = []
-  const build = (s, make) => {
+  const build = (s, make, animate) => {
     const b = new Batch()
     make(b)
     const mesh = b.put(root, mat)
-    if (mesh) groups.push({ s, group: mesh })
+    if (mesh) groups.push({ s, group: mesh, animate })
   }
-  if (c.id === 0) {
+  if (c.id >= 5) vistas(c, build)
+  else if (c.id === 0) {
     for (const [t, x] of [
       [0.025, 48],
       [0.391, -48],
@@ -170,13 +172,16 @@ export function addLandmarks(root, c, mat, f) {
         if (c.tunnel(mid) || c.viaduct(mid)) continue
         for (let i = k === 0 ? 33 : 12; i < to - from - 7; i += 29) {
           const s = from + i
-          if (!c.forks.some((fork) => s >= fork.start - 42 && s <= fork.end + 6))
+          if (
+            !c.ramps.some((a) => s > a.start - 15 && s < a.lip + 159) &&
+            !c.forks.some((fork) => s >= fork.start - 42 && s <= fork.end + 6)
+          )
             build(s, (b) => arcade(b, c, f, s, k + i))
         }
       }
     }
   } else {
-    for (const t of [0.016, 0.11, 0.285, 0.481, 0.611, 0.725, 0.92]) {
+    for (const t of [0.016, 0.11, 0.281, 0.481, 0.611, 0.725, 0.92]) {
       const s = c.length * t
       build(s, (b) => {
         for (let k = 0; k < 7; k++) halo(b, c, f, s + k * 9.5, k)

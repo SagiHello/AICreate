@@ -267,7 +267,7 @@ export class ItemEffects {
       const flank = Math.sign(m.x || 1) * arc * 2.1
       return new T.Vector3(
         lerp(a.x, b.x, u) + Math.cos(a.dir) * flank,
-        lerp(a.h, b.h, u) + 1.2 + arc * 3.3,
+        lerp(a.h + m.owner.lift, b.h + m.target.lift, u) + 1.2 + arc * 3.3,
         -lerp(a.y, b.y, u) + Math.sin(a.dir) * flank
       )
     }
@@ -289,7 +289,7 @@ export class ItemEffects {
     }
     if (m.owner === r.player && m.target.s - r.player.s < 185) {
       const ring = this.take('lock', () => markerRing('#ff5439'))
-      ring.position.set(...point(c.sample(m.target.s, m.target.x), 0.16))
+      ring.position.set(...point(c.sample(m.target.s, m.target.x), 0.16 + m.target.lift))
       ring.scale.setScalar(2.54 + Math.cos(t * 23) * 0.15)
     }
   }
@@ -309,6 +309,7 @@ export class ItemEffects {
     const k = 1 - b.left / b.duration
     const color = b.color ?? (b.type === 'blast' ? '#ff6524' : b.type === 'pulse' ? '#75ff80' : '#2cefff')
     const p = r.course.sample(b.s, b.x)
+    p.h += b.lift || 0
     if (b.type !== 'pickup' || !reduced) {
       const ring = this.take('burst', () => markerRing(white))
       ring.material.color.set(color)
@@ -355,6 +356,8 @@ export class ItemEffects {
       if (!d.shield || d.finished || Math.abs(delta(d.s)) > 110 || (d === r.player && settings.camera))
         continue
       const n = c.sample(d.s, d.x)
+      n.h += d.lift
+      n.slope += d.rampAngle
       const dome = this.take(
         'dome',
         () =>

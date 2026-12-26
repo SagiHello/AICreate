@@ -1,3 +1,4 @@
+import { circuits } from '../src/circuits.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -132,7 +133,7 @@ function fullProfile() {
   p.automatic = false
   p.music = 29
   p.colors[1] = 6
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < circuits.length; i++) {
     p.track = i
     for (let j = 0; j < 7; j++) {
       p.mode = +(j === 3)
@@ -148,11 +149,11 @@ function fullProfile() {
 
 test('A track reset removes exactly its seven times and its own ghost, then a new lap can be saved', () => {
   const p = fullProfile()
-  assert.deepEqual(recordInventory(p), Array(5).fill({ bests: 7, ghost: true }))
+  assert.deepEqual(recordInventory(p), Array(circuits.length).fill({ bests: 7, ghost: true }))
   const before = structuredClone(p)
   const otherGhost = data.get('neon-apex:ghost:v1:1')
   assert.ok(clearRecords(p, 0))
-  assert.equal(Object.keys(p.records).length, 28)
+  assert.equal(Object.keys(p.records).length, (circuits.length - 1) * 7)
   assert.deepEqual(loadProfile(), p)
   assert.equal(data.has('neon-apex:ghost:v1:0'), false)
   assert.equal(data.get('neon-apex:ghost:v1:1'), otherGhost)
@@ -173,7 +174,7 @@ test('Reset all keeps paints, control settings and unrelated storage. Stale tabs
   assert.deepEqual(loadProfile(), keep)
   assert.equal(data.get('other-game:save'), 'keep')
   assert.equal(data.get('neon-apex:ghost:v1:10'), 'keep')
-  assert.deepEqual(recordInventory(p), Array(5).fill({ bests: 0, ghost: false }))
+  assert.deepEqual(recordInventory(p), Array(circuits.length).fill({ bests: 0, ghost: false }))
   assert.equal(syncRecords(other, 'unrelated'), false)
   assert.equal(syncRecords(other, 'neon-apex:v1'), true)
   other.music = 67
@@ -184,7 +185,7 @@ test('No implicit reset scope. Interrupted deletion preserves scores and rolls b
   const p = fullProfile()
   const before = structuredClone(p),
     disk = new Map(data)
-  for (const scope of [null, undefined, '', -1, 5, '0', false, NaN])
+  for (const scope of [null, undefined, '', -1, circuits.length, '0', false, NaN])
     assert.equal(clearRecords(p, scope), false)
   assert.deepEqual(data, disk)
   const storage = globalThis.localStorage

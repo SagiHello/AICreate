@@ -90,8 +90,8 @@ test('A convertible rocket prompts for defence only while release would actually
   r.roll = roll
 })
 
-test('Route badge follows the actual divider decision on both laps, both sides and all seven forks', () => {
-  for (const track of [3, 4]) {
+test('Route badge follows the actual divider decision on both laps, both sides and all 19 forks', () => {
+  for (const track of [3, 4, 5, 6]) {
     const c = circuits[track]
     for (const f of c.forks)
       for (const lap of [1, 2])

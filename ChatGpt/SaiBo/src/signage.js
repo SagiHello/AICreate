@@ -16,6 +16,8 @@ export function planSigns(c) {
     const side = i % 16 === 3 ? -1 : i % 16 === 10 ? 1 : 0
     const s = i * step
     if (!side || c.tunnel(s + step / 2) || c.viaduct(s + step / 2) || openQuay(c, s, side)) continue
+    if (c.ramps.some((a) => s >= a.start - 26 && s < a.lip + (c.id >= 5 ? 143 : 23))) continue
+    if (c.deckPair && Math.abs(s - c.deckPair.lower) < 29) continue
     const sign = { i, s, side }
     bySegment.set(i, sign)
     signs.push(sign)
@@ -27,7 +29,7 @@ export function planSigns(c) {
       (id) =>
         !signs.some((other, j) => j < k && other.id === id && Math.min(k - j, signs.length - k + j) <= 5)
     )
-    const first = sign.side < 0 ? [1, 2, 1, 1, 0][c.id] : [0, 3, 3, 2, 3][c.id]
+    const first = sign.side < 0 ? [1, 2, 1, 1, 0, 2, 3][c.id] : [0, 3, 3, 2, 3, 0, 1][c.id]
     sign.id = sign.s < 55 && possible.includes(first) ? first : possible[Math.floor(rand() * possible.length)]
     sign.height = 3.25 + rand() * 3.1
     sign.tilt = 0.39 + rand() * 0.48
@@ -43,6 +45,8 @@ export function planSigns(c) {
       // the entire image. Reserve an approach, including across the lap line.
       // The climbing lane moves outward and rises under the camera. Its next
       // outside sign can line up with a lamp an entire light spacing earlier.
+      if (c.ramps.some((a) => s > a.start - 26 && s < a.lip + 190)) return false
+      if (c.deckPair && Math.abs(s - c.deckPair.lower) < 21) return false
       const climbing = c.forkAt(s)?.high === side || c.forkAt(s + 20)?.high === side
       const reserve = climbing ? 54 : 18
       return !signs.some((a) => a.side === side && mod(a.s - s + 5, c.length) < 5 + reserve)

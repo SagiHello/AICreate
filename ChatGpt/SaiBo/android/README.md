@@ -1,17 +1,18 @@
-# 霓虹疾速 · Android 离线版 2.4.0
+# 霓虹疾速 · Android 离线版 2.5.0
 
-**[下载 APK · 5.33 MB](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/Neon-Apex-2.4.0.apk)**　·　[安装说明](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/)　·　[GitHub 备用下载](https://github.com/SagiHello/AICreate/raw/refs/heads/main/ChatGpt/SaiBo/android/Neon-Apex-2.4.0.apk)　·　[校验文件](./Neon-Apex-2.4.0.apk.sha256)
+**[下载 APK · 5.44 MB](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/Neon-Apex-2.5.0.apk)**　·　[安装说明](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/)　·　[GitHub 备用下载](https://github.com/SagiHello/AICreate/raw/refs/heads/main/ChatGpt/SaiBo/android/Neon-Apex-2.5.0.apk)　·　[校验文件](./Neon-Apex-2.5.0.apk.sha256)
 
-<img src="./Neon-Apex-2.4.0-QR.png" width="212" height="212" alt="扫描二维码直接下载 APK">
+<img src="./Neon-Apex-2.5.0-QR.png" width="212" height="212" alt="扫描二维码直接下载 APK">
 
 使用安卓手机的浏览器下载安装包。下载完成后点开 APK，按系统提示安装。需要 Android 8.0 及以上、支持 OpenGL ES 3.0 的设备和支持 WebGL 2 的系统 WebView。
 
-v2.4.0 使用与 [v2.3.0](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/Neon-Apex-2.3.0.apk) 相同的包名与签名，可直接覆盖安装，保留原有成绩。新版让自动油门与触屏按键独立保存，并在专家难度下将来袭边缘预警提前至 0.88 秒。
+v2.5.0 使用与 [v2.4.0](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/Neon-Apex-2.4.0.apk) 相同的包名与签名，可直接覆盖安装，保留原有成绩。新增「天穹空港」和「日蚀峡谷」两条长赛道。七条赛道共设 16 处弧形跳板。
 
 ## 在手机上玩
 
-- 安装包内含四辆赛车、五条赛道、三种比赛模式和游戏资源。首次启动即可断网游玩。
+- 安装包内含四辆赛车、七条赛道、三种比赛模式和游戏资源。首次启动即可断网游玩。
 - 横竖屏随系统旋转设置切换。默认自动给油，左手转向，右手刹车、漂移或按住氮气。关闭自动油门后可手动给油。
+- 试跳可选「天穹空港」。沿起点直道对准路中央的黄色箭头，保持给油即可起飞。平稳落地可补充氮气，也可走跳板两侧的平路。
 - 「设置 → 成绩管理」可以清除一条或全部赛道的本地最佳成绩与影子车。确认前可查看数量或取消。清除后无法恢复，车辆、涂装和设置保留。
 - 道具竞速中点按已储存的道具释放。香蕉皮触碰后直接打滑。查看[全部玩法与车辆](../README.md)。
 - 比赛中按系统返回键可暂停，切到后台自动暂停。回到主菜单再返回可将游戏放入后台。
@@ -23,10 +24,10 @@ v2.4.0 使用与 [v2.3.0](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/and
 | 项目 | 当前版本 |
 | --- | --- |
 | 包名 | `io.github.sagihello.saibo` |
-| versionName / versionCode | `2.4.0` / `2040001` |
+| versionName / versionCode | `2.5.0` / `2050001` |
 | minSdk / targetSdk | 26 / 34 |
-| APK 大小 | 5,326,171 字节 |
-| APK SHA-256 | `2b4ce95150e0e4ce57c08f2399c6165dc6b8f2b4f74dcab31d684cb341af5c57` |
+| APK 大小 | 5,436,763 字节 |
+| APK SHA-256 | `873f291e54ba01e7c29537f5a51aff868426e9742432b1aee53ed4dde2926df6` |
 | 签名证书 SHA-256 | `2146cdd20b07e9e393db3cb959c24a923c3e791597ea92c1a6d34809484b6104` |
 
 安装包启用硬件加速，未声明网络或其他 Android 权限。[RaceActivity](./src/RaceActivity.java) 只为包内游戏文件响应本地 HTTPS 来源的请求，禁止 WebView 加载网络内容、访问本机文件路径和跳转至外部页面。网页侧没有 Java 对象接口。系统返回键、暂停和异形屏边距由 [Android 入口](./web/entry.js) 处理。

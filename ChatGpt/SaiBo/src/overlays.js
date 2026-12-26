@@ -10,6 +10,7 @@ import {
   warningWindow,
   urgentWindow,
 } from './items.js'
+import { nextRamp } from './jumps.js'
 import { ghostDelta } from './race.js'
 import { drawMap } from './maps.js'
 import { recordKey } from './profile.js'
@@ -67,7 +68,13 @@ export class Effects {
     const lift = clamp(h / 630, 0.72, 1.65)
     c.save()
     for (const sign of [-1, 1]) {
-      const at = view.roadAnchor(race.course, p.s + length, p.x + sign * half, p.route || Math.sign(p.x))
+      const at = view.roadAnchor(
+        race.course,
+        p.s + length,
+        p.x + sign * half,
+        p.route || Math.sign(p.x),
+        Math.max(0, p.lift + length * p.rampAngle)
+      )
       const x = clamp(at.x, 0.12 * w, 0.88 * w)
       const y = clamp(at.y, h * 0.605, h * 0.81)
       c.save()
@@ -131,22 +138,38 @@ export class Effects {
       }
       c.globalAlpha = 1
       if (race.course.id >= 3 && !race.course.tunnel(p.s)) {
-        const petals = race.course.id === 4
+        const petals = race.course.id === 4,
+          ice = race.course.sky === 'skyport'
         for (let i = 0; i < 49; i++) {
           const [a, b, q, v] = this.specks[i]
           const u = mod(b + t * (0.16 + v * 0.3 + p.speed * 0.0026), 1)
           const x = w * (0.5 + (a - 0.5) * (0.54 + u * 1.17)) + 18 * Math.sin(q * TAU + u * 8)
           const y = h * (petals ? u : 1 - u)
           c.globalAlpha = Math.min(1, u * 8, (1 - u) * 8) * q * 0.92
-          c.fillStyle = petals ? (i % 2 ? '#ff87b6' : '#ffd3f0') : i % 3 ? '#ffae28' : '#ffed91'
+          c.fillStyle = petals
+            ? i % 2
+              ? '#ff87b6'
+              : '#ffd3f0'
+            : ice
+              ? '#c3faff'
+              : i % 3
+                ? '#ffae28'
+                : '#ffed91'
           c.beginPath()
           c.ellipse(x, y, 1 + u * (petals ? 3.8 : 1.7), 0.64 + q * 1.19, 7 * q + u * 10, 0, TAU)
           c.fill()
         }
         c.globalAlpha = 1
       }
-      if (dt > 0 && !settings.camera && p.speed > 8 && (p.slide > 0.19 || wet || p.spin)) {
-        const damp = p.slide > 0.19 || p.spin
+      const landing = p.compression > 0.155 && p.landingForce > 0.36
+      if (
+        dt > 0 &&
+        !p.air &&
+        !settings.camera &&
+        p.speed > 8 &&
+        (p.slide > 0.19 || wet || p.spin || landing)
+      ) {
+        const damp = p.slide > 0.19 || p.spin || landing
         const level = p.spin || p.jam ? 0 : driftLevel(race.driftTime)
         for (const side of [-1, 1]) {
           const anchor = view.playerAnchor(
@@ -154,13 +177,13 @@ export class Effects {
             0.091,
             chassis[p.car].axles[1] + 0.3
           )
-          const life = damp ? 0.42 : 0.24
+          const life = landing ? 0.21 : damp ? 0.42 : 0.24
           if ((damp || Math.random() < 0.43) && this.particles.length < 92)
             this.particles.push({
               anchor,
               time: life,
               life,
-              dx: side * (30 + Math.random() * 116) - p.lateral * 12,
+              dx: side * (landing ? 164 + Math.random() * 87 : 30 + Math.random() * 116) - p.lateral * 12,
               dy: Math.random() * 113 + (level ? 122 : 55),
               level,
               alpha: Math.min(1.25, dt * 60) * (level ? 0.34 : damp ? 0.33 : 0.17),
@@ -560,7 +583,24 @@ export class Instruments {
       this.lastMap = r.time
     }
     this.call(count > 0 ? String(Math.ceil(count)) : r.time < 0.72 ? 'GO!' : '')
-    if (r.time >= this.messageUntil) {
+    const ramp = nextRamp(r)
+    const cue =
+      p.air && p.speed > 22
+        ? '腾空  ' + Math.round(p.s - p.air.s) + ' m'
+        : ramp && p.speed > 7
+          ? ramp.left > 0
+            ? (ramp.aligned ? '跳板' : ramp.ramp.x > p.x ? '跳板 ↗' : '↖ 跳板') +
+              '  ' +
+              Math.ceil(ramp.left) +
+              ' m'
+            : ramp.aligned
+              ? '准备起飞'
+              : ''
+          : ''
+    if (cue && r.time >= this.priorityUntil) {
+      this.text('race-note', cue)
+      $('race-note').dataset.tone = 'jump'
+    } else if (r.time >= this.messageUntil || $('race-note').dataset.tone === 'jump') {
       const msg =
         r.driftTime || this.released ? '' : p.boosting ? '氮气加速' : r.draft > 0.46 ? '尾流蓄能' : ''
       this.text('race-note', msg)

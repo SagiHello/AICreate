@@ -1,5 +1,6 @@
 import { armDriver, initItems, tickItems, checkItems, disabledMotion, seekItem } from './items.js'
 import { contacts, settle } from './contact.js'
+import { poseBits, replayPose, updateJump } from './jumps.js'
 import { chassis } from './chassis.js'
 import { driftBoost, driftLevel } from './drift.js'
 import { circuits, cars, clamp, lerp, damp, mod, opponents, wrapAngle } from './circuits.js'
@@ -15,7 +16,12 @@ export function ghostAt(points, time) {
     i = Math.floor(f) * 4
   if (!points || i + 7 >= points.length) return null
   const v = (j) => lerp(points[i + j], points[i + 4 + j], f % 1)
-  return { s: v(0) / 100, x: v(1) / 100, yaw: v(2) / 1000, boosting: !!points[i + 3] }
+  return {
+    s: v(0) / 100,
+    x: v(1) / 100,
+    yaw: v(2) / 1000,
+    ...replayPose(points[i + 3], points[i + 7], f % 1),
+  }
 }
 
 // Compare against the best run at the same point on the road, even when
@@ -62,6 +68,12 @@ function vehicle(s, x, id) {
     id,
     speed: 0,
     route: 0,
+    lift: 0,
+    rampAngle: 0,
+    air: null,
+    jumps: 0,
+    compression: 0,
+    landingForce: 0,
     ...armDriver(),
     yaw: 0,
     steer: 0,
@@ -138,6 +150,7 @@ export class Race {
     this.driftTime = 0
     this.driftSide = 0
     this.pads = 0
+    this.longestJump = 0
     this.impacts = 0
     this.events = []
     this.ghost = mode ? ghost : null
@@ -152,12 +165,7 @@ export class Race {
     const p = this.player
     const frame = Math.floor(this.time * GHOST_HZ + 1e-6)
     if (!this.mode || this.lastTrace === frame || this.time > 600) return
-    this.trace.push(
-      Math.round(p.s * 100),
-      Math.round(p.x * 100),
-      Math.round(p.yaw * 1000),
-      p.boosting ? 1 : 0
-    )
+    this.trace.push(Math.round(p.s * 100), Math.round(p.x * 100), Math.round(p.yaw * 1000), poseBits(p))
     this.lastTrace = frame
   }
   get gear() {
@@ -190,7 +198,8 @@ export class Race {
     this.clean += dt
     this.kick = Math.max(0, this.kick - dt)
     p.steer = damp(p.steer, steering, steering ? 10 : 13, dt)
-    const drift = input.drift && Math.abs(p.steer) > 0.21 && p.speed > 16 && p.hit <= 0 && !input.brake
+    const drift =
+      !p.air && input.drift && Math.abs(p.steer) > 0.21 && p.speed > 16 && p.hit <= 0 && !input.brake
     p.slide = damp(p.slide, drift ? 1 : 0, drift ? 5.8 : 7, dt)
     if (drift) {
       this.driftTime += dt
@@ -226,6 +235,7 @@ export class Race {
     // Slipstream charge is earned behind a moving opponent. Contact or braking
     // breaks the chain, making an early lane change worthwhile before passing.
     const drafting =
+      !p.air &&
       p.speed > 14 &&
       !p.braking &&
       !p.hit &&
@@ -233,6 +243,7 @@ export class Race {
         const gap = other.s - p.s
         return (
           !other.finished &&
+          !other.air &&
           !(other.route && p.route && other.route !== p.route) &&
           gap > 5.1 &&
           gap < 27 &&
@@ -244,7 +255,9 @@ export class Race {
     const top = car.max / 3.6
     const powered = boost || (this.kick > 0 && !p.jam)
     const limit = top + (boost ? 20 * car.boost : this.kick > 0 ? 10 : 0)
-    if (input.brake) p.speed -= dt * (25 + p.speed * 0.13)
+    // Airborne wheels have no traction. The thrusters still work.
+    if (p.air) p.speed += dt * (boost ? 10 : -1.25)
+    else if (input.brake) p.speed -= dt * (25 + p.speed * 0.13)
     else if (powered) p.speed += dt * (boost ? 26 : 19)
     else if (throttle) p.speed += dt * car.accel * (1 - 0.78 * clamp(p.speed / top, 0, 1) ** 2)
     else p.speed -= dt * (3.7 + p.speed * 0.061)
@@ -260,7 +273,9 @@ export class Race {
     const push = clamp((p.speed * p.speed * bend * 0.223 * assist) / car.grip, -22, 22)
     const escape = push * (1 - 0.33 * p.slide)
     const requested = p.steer * steerSpeed * (1 + 0.09 * p.slide) * moving - escape
-    p.lateral = damp(p.lateral, requested, 6.9 - 3.4 * p.slide, dt)
+    p.lateral = p.air
+      ? damp(p.lateral, requested * 0.36, 2.1, dt)
+      : damp(p.lateral, requested, 6.9 - 3.4 * p.slide, dt)
     p.x += p.lateral * dt
     p.yaw = damp(
       p.yaw,
@@ -275,7 +290,7 @@ export class Race {
     const len = this.course.length
     for (const pad of this.course.pads) {
       const line = pad.s + Math.floor(p.s / len) * len
-      if (prev < line && p.s >= line && Math.abs(p.x - pad.x) < pad.w * 0.5 + 0.55) {
+      if (!p.air && prev < line && p.s >= line && Math.abs(p.x - pad.x) < pad.w * 0.5 + 0.55) {
         this.nitro = Math.min(100, this.nitro + 24)
         this.kick = 1.05
         this.pads++
@@ -320,8 +335,23 @@ export class Race {
     if (ai.route)
       desired = ai.route * (course.half * 0.5 + Math.sin(ai.s / 48 + i) * 1.7) + clamp(bend * 97, -1.6, 1.6)
     if (this.items) desired = seekItem(this, ai, desired)
+    // Some drivers aim for the deck, others keep the outside lane.
+    const along = mod(ai.s, course.length)
+    for (const ramp of course.ramps) {
+      const lead = ramp.start - along
+      if (lead > 105 || along > ramp.lip || ai.blind) continue
+      const jump = (i + this.lap + course.id) % 3 !== 0
+      const chosen = jump ? ramp.x + (i % 2 ? 1.48 : -1.48) : (ramp.x > 0 ? -1 : 1) * (course.half - 2.05)
+      desired = lerp(desired, chosen, clamp((105 - lead) / 48, 0, 1))
+    }
     for (const other of [...this.rivals, this.player]) {
-      if (other === ai || other.finished || (other.route && ai.route && other.route !== ai.route)) continue
+      if (
+        other === ai ||
+        Math.abs(ai.lift - other.lift) > 1.45 ||
+        other.finished ||
+        (other.route && ai.route && other.route !== ai.route)
+      )
+        continue
       const dx = other.x - ai.x,
         ahead = other.s - ai.s
       if (ahead > 0 && ahead < 17 && Math.abs(dx) < 2.65) {
@@ -348,7 +378,7 @@ export class Race {
         (1 - 0.5 * Math.min(1, ai.speed / speedBase) ** 2)
       ai.speed += clamp(goal - ai.speed, -dt * 17, dv * dt)
     }
-    ai.lateral = damp(ai.lateral, clamp((desired - ai.x) * 1.95, -7, 7), 5, dt)
+    ai.lateral = damp(ai.lateral, clamp((desired - ai.x) * 1.95, -7, 7), ai.air ? 1.15 : 5, dt)
     ai.x += ai.lateral * dt
     ai.yaw = damp(ai.yaw, clamp(ai.lateral * 0.027, -0.17, 0.17) + bend * 5 + ai.twist, 6, dt)
     settle(ai, dt)
@@ -363,7 +393,12 @@ export class Race {
     }
   }
   _field(dt) {
-    for (const ai of this.rivals) if (!this.player.finished || !ai.finished) this._ai(ai, dt)
+    for (const ai of this.rivals)
+      if (!this.player.finished || !ai.finished) {
+        const old = ai.s
+        this._ai(ai, dt)
+        updateJump(this, ai, old, dt)
+      }
     contacts(this, dt)
     if (this.items) checkItems(this)
   }
@@ -418,6 +453,7 @@ export class Race {
     this.time += dt
     if (this.items) tickItems(this, dt)
     this._drive(input, dt)
+    updateJump(this, this.player, old, dt)
     this._field(dt)
     this._trace()
     const p = this.player,

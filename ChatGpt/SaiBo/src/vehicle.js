@@ -149,17 +149,19 @@ export function createVehicle(model, paint, maps, { ghost = false, simple = fals
       }
     }
   }
+  const ground = new T.Group()
   const tails = [],
     jets = []
   if (!ghost) {
-    glowPlane(group, maps.shadow, 0, 0.038, 0, 3.34, 5.99, '#00000b', 0.98, true)
-    glowPlane(group, maps.shine, 0, 0.056, 0.46, 3.86, 7.3, accent, 0.28)
+    group.add(ground)
+    glowPlane(ground, maps.shadow, 0, 0.038, 0, 3.34, 5.99, '#00000b', 0.98, true)
+    glowPlane(ground, maps.shine, 0, 0.056, 0.46, 3.86, 7.3, accent, 0.28)
     for (const s of sides) {
       tails.push(flare(body, maps.shine, s * 0.636, 0.693, shape.rear + 0.115, 1.249, 0.369, '#ff0028', 0.76))
       if (!simple) {
-        const reflected = glowPlane(group, maps.shine, s * 0.663, 0.047, 2.69, 1.03, 3.95, '#ff0832', 0.65)
+        const reflected = glowPlane(ground, maps.shine, s * 0.663, 0.047, 2.69, 1.03, 3.95, '#ff0832', 0.65)
         tails.push(reflected)
-        glowPlane(group, maps.shine, s * 0.59, 0.041, -4.18, 2.8, 6.9, '#a0cdff', 0.34)
+        glowPlane(ground, maps.shine, s * 0.59, 0.041, -4.18, 2.8, 6.9, '#a0cdff', 0.34)
         flare(
           body,
           maps.shine,
@@ -236,6 +238,10 @@ export function createVehicle(model, paint, maps, { ghost = false, simple = fals
     }
     pitch = damp(pitch, obj.braking && speed > 3 ? -0.018 : obj.boosting ? 0.01 : 0, 12, dt)
     roll = damp(roll, s * 0.028 * clamp(speed / 35, 0, 1), 10, dt)
+    const compression = obj.compression || 0
+    body.position.y = compression
+      ? (-(obj.landingForce || 0) * 0.106 * Math.sin((0.26 - compression) * 25) * compression) / 0.26
+      : 0
     body.rotation.z = roll + (obj.impactRoll || 0)
     body.rotation.x = pitch + (obj.impactPitch || 0)
     if (airbrake) {
@@ -277,7 +283,7 @@ export function createVehicle(model, paint, maps, { ghost = false, simple = fals
       envelope.push(new T.Vector3(sign * 0.64, [1.355, 1.239, 1.377, 1.251][model], 0.22))
       envelope.push(new T.Vector3(sign * 1.119, [1.443, 1.197, 1.276, 0.961][model], shape.rear - 0.1))
     }
-  return { group, body, wheels, envelope, animate }
+  return { group, ground, body, wheels, envelope, animate }
 }
 
 // A single inexpensive mesh for distant traffic and the low-resolution

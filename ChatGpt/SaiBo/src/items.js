@@ -92,6 +92,7 @@ export function placeItems(course) {
       if (candidate < 100 || candidate > length - 60 || (out.length && candidate - out.at(-1).s < 95))
         continue
       if (course.pads.some((a) => Math.abs(a.s - candidate) < 31)) continue
+      if (course.ramps.some((a) => candidate >= a.start - 22 && candidate <= a.lip + 46)) continue
       if (course.forks.some((a) => Math.abs(a.start - candidate) < 38 || Math.abs(a.end - candidate) < 29))
         continue
       const cost = Math.abs(j) + Math.abs(course.at(candidate).bend) * 221 + (f ? 0 : 0.12)
@@ -164,8 +165,9 @@ const alert = (r, type, driver, text, tone = 'energy') => {
   if (driver === r.player) r.events.push({ type, text, tone })
 }
 const flash = (r, d, type, duration = 0.66, color) =>
-  r.bursts.push({ type, s: d.s, x: d.x, left: duration, duration, driver: d, color })
+  r.bursts.push({ type, s: d.s, x: d.x, lift: d.lift, left: duration, duration, driver: d, color })
 function interrupt(r, d, clearSteering = false) {
+  if (d.air) d.air.fouled = true
   if (d === r.player) {
     r.kick = 0
     r.driftTime = 0
@@ -490,6 +492,7 @@ export function checkItems(r) {
       s = d.s - lap * c.length
     for (const i of r.pickups) {
       if (
+        d.lift > (i.type === 'peel' ? 0.14 : 1.12) ||
         i.s <= d.oldS - lap * c.length ||
         i.s > s ||
         Math.abs(i.x - d.x) > (i.type === 'peel' ? 1.53 : 1.97) ||
@@ -502,6 +505,7 @@ export function checkItems(r) {
     for (const cloud of r.clouds) {
       if (
         d === cloud.owner ||
+        d.lift > 4.6 ||
         cloud.hit & (1 << (d.id + 1)) ||
         d.s - cloud.s > 6 ||
         d.s - cloud.s < -11 ||

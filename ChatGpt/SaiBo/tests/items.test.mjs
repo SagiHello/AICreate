@@ -37,7 +37,7 @@ function activate(r, type, d = r.player) {
   assert.equal(d.held, null)
 }
 
-test('Only item races populate the five tracks, with reusable stations and time trials always clean', () => {
+test('Only item races populate all tracks, with reusable stations and time trials always clean', () => {
   for (const track of circuits) {
     const race = new Race({ track: track.id, items: true })
     assert.deepEqual(new Set(race.pickups.map((i) => i.type)), new Set(Object.keys(catalogue)))
@@ -383,15 +383,15 @@ test('A single station cannot launch an AI salvo and allies cannot eat a player 
   assert.equal(available(item, r.player, 0), false)
 })
 
-test('Seven junctions have two continuous physical decks, a shorter cut and a longer raised boost line', () => {
+test('All 19 junctions have two continuous physical decks, a shorter cut and a longer raised boost line', () => {
   const tracks = circuits.filter((c) => c.forks.length)
   assert.deepEqual(
     tracks.map((c) => c.forks.length),
-    [3, 4]
+    [3, 4, 5, 7]
   )
   assert.deepEqual(
     tracks.map((c) => c.blocks.length - 1),
-    [16, 18]
+    [16, 18, 24, 32]
   )
   for (const c of tracks)
     for (const f of c.forks) {
@@ -416,7 +416,7 @@ test('Seven junctions have two continuous physical decks, a shorter cut and a lo
         p.s = f.start - 3
         p.x = x
         p.speed = 50
-        while (p.s < f.end + 2 && r.time < 17) {
+        while (p.s < f.end + 2 && r.time < Math.max(17, f.span / 24)) {
           // Try hard to cross the centre barrier at speed.
           const steer = p.s < f.start + 36 ? 0 : -sign
           r.step({ throttle: true, steer })
@@ -448,7 +448,7 @@ test('Seven junctions have two continuous physical decks, a shorter cut and a lo
     }
 })
 
-test('60 item races with drivers on both decks reach the podium with bounded car motion', () => {
+test('84 item races with drivers on both decks reach the podium with bounded car motion', () => {
   for (const c of circuits)
     for (const car of cars)
       for (const difficulty of [0, 1, 2]) {
@@ -460,7 +460,7 @@ test('60 item races with drivers on both decks reach the podium with bounded car
           seed: 1383 + c.id * 5 + car.body,
         })
         const p = r.player
-        while (!r.finished && r.time < 230) {
+        while (!r.finished && r.time < Math.max(230, c.length / 20)) {
           const look = p.s + p.speed * 0.15
           const k = c.branch(look, p.x)?.bend ?? c.at(look).bend
           const f = c.forkAt(p.s),

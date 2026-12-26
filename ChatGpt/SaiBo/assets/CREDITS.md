@@ -50,6 +50,10 @@ BOTTOM RIGHT square: mysterious white futuristic street racer helmet tilted forw
 Four separate quadrants, exactly equal size, solid colors extending to edges, no writing.
 ```
 
+## 长赛道与弧形跳板
+
+天穹空港的晨曦、塔台和飞行器，以及日蚀峡谷的暗日、岩壁和光环，均由游戏代码生成。跳板的网格和车辆使用同一条抛物线计算高度。[空港卡面](./skyport-card.webp)和[峡谷卡面](./rift-card.webp)取自游戏画面。
+
 ## 声音
 
 [Afterburn](./afterburn.mp3) 是用 Sound 生成的 96 秒原创无歌词配乐。导出为 MP3 时加入了开头 3 毫秒和结尾 5 毫秒的淡化，浏览器循环播放。引擎、换挡、轮胎、风声、碰撞、道具和界面提示音由 `src/audio.js` 中的 Web Audio 节点实时合成。

@@ -39,6 +39,7 @@ const layouts = [
     accent: '#ff268f',
     fog: '#1648a0',
     sky: 'midnight',
+    jumps: [[null, 1158, 0, 18, 1.1]],
     half: 9.6,
     // The first node is the timing gantry. Approach and departure are straight.
     pts: [
@@ -87,6 +88,10 @@ const layouts = [
     accent: '#25ecf4',
     fog: '#ca6173',
     sky: 'ember',
+    jumps: [
+      [null, 884, -1.4, 19, 1.16],
+      [null, 2352, 1.5, 19, 1.47],
+    ],
     half: 9,
     pts: [
       [0, 0, 10],
@@ -139,6 +144,7 @@ const layouts = [
     accent: '#17ffd1',
     fog: '#482692',
     sky: 'ion',
+    jumps: [[null, 1092, 0, 19, 1.21]],
     half: 8.6,
     pts: [
       [0, 0, 8],
@@ -278,11 +284,32 @@ function makeCircuit(layout, id) {
     }
   }
   const at = (s) => nodes[Math.floor(mod(s / step, count))]
+  // The upper deck runs west and the approach below it runs north.
+  // Keep the two decks independent for timing, collisions and scene visibility.
+  let deckPair = null
+  if (layout.crossing) {
+    const [top, bottom] = layout.crossing.map((i) => layout.streets[i])
+    const a = sample(top.from),
+      b = sample(bottom.to)
+    deckPair = { upper: top.from + a.x - b.x, lower: bottom.to - (b.y - a.y) }
+  }
   const inRange = (s, [start, end]) => {
     const u = mod(s, length) / length
     return u >= start && u <= end
   }
+  const ramps = layout.jumps.map(([street, offset, x, len, rise]) => {
+    const start = (street === null ? 0 : layout.streets[street].from) + offset
+    return { start, lip: start + len, x, len, rise, half: 4.9 }
+  })
+  // Leave an unobstructed run-up and room to touch down. Keep displaced
+  // acceleration strips on the approach so players can use them to jump.
   const pads = layout.strips.map(([t, x]) => ({ s: t * length, x, w: 4.25, len: 11 }))
+  for (const ramp of ramps)
+    for (const pad of pads)
+      if (pad.s > ramp.start - 18 && pad.s < ramp.lip + 19 + (770 * ramp.rise * 2) / ramp.len) {
+        pad.s = ramp.start - 24
+        pad.x = ramp.x
+      }
   const path = nodes.filter((v, i) => i % 6 === 0)
   const envelope = forks.length ? [] : path
   if (forks.length) {
@@ -307,6 +334,8 @@ function makeCircuit(layout, id) {
     sample,
     at,
     pads,
+    ramps,
+    deckPair,
     bounds,
     path,
     tunnel: (s) => layout.tunnels.some((range) => inRange(s, range)),
