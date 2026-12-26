@@ -1144,18 +1144,25 @@ kbd:last-of-type {
   border: 0;
 }
 .guide {
-  width: min(92vw, 58rem);
+  width: min(92vw, 60rem);
+  padding-block: 1.35rem;
+}
+.guide header {
+  margin-bottom: 1rem;
+}
+.guide .dialog-foot {
+  margin-top: 1rem;
 }
 .guide-content {
   display: grid;
   grid-template-columns: 1.05fr 1fr;
-  gap: 2.25rem;
+  gap: 1.65rem;
 }
 .controls-table > div {
   display: grid;
   align-items: center;
   grid-template-columns: 1fr 1.51fr 0.69fr;
-  min-height: 3rem;
+  min-height: 2.48rem;
   border-bottom: 1px solid #7e9bca35;
   font-weight: 600;
   text-align: left;
@@ -1189,9 +1196,9 @@ kbd:last-of-type {
 }
 .tips p {
   font-size: 0.91rem;
-  line-height: 1.68;
+  line-height: 1.51;
   color: #c0cfe5;
-  margin-top: 0.8rem;
+  margin-top: 0.53rem;
 }
 .tips p b {
   color: white;
@@ -2202,8 +2209,8 @@ kbd:last-of-type {
   gap: 0.26em;
 }
 .guide-items {
-  margin-top: 1.27rem;
-  padding: 1rem 0 0;
+  margin-top: 0.98rem;
+  padding: 0.84rem 0 0;
   border-top: 1px solid #8bbdf447;
 }
 .guide-items h3 {
@@ -2873,7 +2880,7 @@ button {
   font-size: 1.11em;
 }
 .other-input {
-  margin-top: 1.05rem;
+  margin-top: 0.32rem;
   color: var(--secondary);
   font-size: 0.94rem;
 }
@@ -2882,11 +2889,277 @@ button {
   padding: 0.5em 0;
   min-height: 36px;
 }
-@media (orientation: portrait) {
+.on-phone .guide-items {
+  margin-top: 0;
+}
+.on-phone .tips {
+  padding: 0;
+  border: none;
+}
+@media (orientation: landscape) {
   .guide-content.on-phone {
+    display: grid;
+    grid-template-columns: minmax(15rem, 0.92fr) minmax(19rem, 1.31fr);
+    grid-template-rows: auto 1fr;
+    gap: 0.5rem 1.15rem;
+  }
+  .on-phone .guide-items {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    border: 0;
+    padding: 0;
+  }
+  .on-phone .phone-tip {
+    padding: 0.72rem 0.9rem;
+    line-height: 1.42;
+    gap: 0.47em;
+  }
+  .on-phone .guide-items > div {
+    grid-template-columns: 1.42em 4.4em 1fr;
+    font-size: 0.91rem;
+    line-height: 1.36;
+    gap: 0.41em;
+    margin-top: 0.48em;
+  }
+  .extra-guides {
+    min-width: 0;
+  }
+  .other-input .controls-table > div {
+    grid-template-columns: 1.1fr 1.5fr 0.7fr;
+    font-size: 0.8rem;
+  }
+  .other-input .controls-table kbd {
+    font-size: 0.82rem;
+  }
+}
+@media (orientation: portrait), (max-width: 615px) {
+  .guide-content.on-phone {
+    display: flex;
+    flex-direction: column;
     gap: 0.72rem;
   }
   .guide-items > div {
     align-items: start;
+  }
+}
+
+/* One inventory control. Anchor it to the speedometer so even a manual
+   throttle and an inset for the camera cutout leave the car unobstructed. */
+.guide-items p {
+  margin: -0.15em 0 0.8em;
+  color: #c7dcf4;
+  font-size: 0.91em;
+  line-height: 1.55;
+}
+#use-item {
+  --item: #adc2d9;
+  --item-bg: #081127;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 1.24rem);
+  pointer-events: auto;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: var(--chinese);
+  isolation: isolate;
+  display: flex;
+  flex: none;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.69em;
+  width: 14.6em;
+  max-width: none;
+  height: 4em;
+  padding: 0.4em 0.92em 0.4em 0.76em;
+  background: linear-gradient(105deg, var(--item), #dbffff61);
+  color: var(--item);
+  border: 0;
+  border-radius: 0;
+  opacity: 1;
+  font-size: clamp(14px, 1rem, 24px);
+  line-height: 1.14;
+  letter-spacing: 0;
+  clip-path: var(--cut);
+  text-shadow: none;
+  white-space: nowrap;
+  touch-action: none;
+  backdrop-filter: none;
+}
+#use-item::before,
+#use-item::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  clip-path: var(--cut);
+  z-index: -1;
+}
+#use-item::before {
+  background: var(--item-bg);
+}
+#use-item::after {
+  background: linear-gradient(110deg, currentColor, transparent 56%);
+  opacity: 0.24;
+}
+#use-item:disabled {
+  color: #b8c5db;
+  background: #a8c8ef6e;
+  opacity: 0.82;
+}
+#use-item:disabled::after {
+  opacity: 0.08;
+}
+#use-item .slot-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.45em;
+  height: 2.45em;
+}
+#use-item .slot-icon svg {
+  color: inherit;
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.45;
+  filter: drop-shadow(0 0 0.34em currentColor);
+}
+#use-item:enabled .slot-icon {
+  animation: slot-in 0.38s ease-out;
+}
+@keyframes slot-in {
+  0% {
+    transform: scale(0.57) translateY(16%);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.14);
+  }
+}
+.slot-info {
+  display: grid;
+  gap: 0.28em;
+  text-align: left;
+}
+.slot-info strong {
+  font-weight: 900;
+  font-size: 1.06em;
+  letter-spacing: 0.055em;
+}
+.slot-info small {
+  font: 650 0.85em/1.12 var(--type);
+  color: #e0ecff;
+}
+.slot-key {
+  margin-left: auto;
+  border-left: 1px solid #d4e7ff46;
+  padding-left: 0.77em;
+  display: flex;
+  align-items: center;
+  font-weight: 800;
+  font-size: 0.87em;
+}
+.slot-key kbd {
+  margin-right: 0.38em;
+  background: var(--item);
+  color: #091227;
+  border: none;
+  font-size: 1.22em;
+}
+#use-item:active:enabled {
+  filter: brightness(1.45);
+}
+.touch-on #use-item {
+  bottom: calc(100% + 0.93rem);
+  height: clamp(54px, 7.3vw, 84px);
+  width: clamp(106px, 13.9vw, 174px);
+  gap: 0.39em;
+  justify-content: center;
+  font-size: clamp(13px, 1.42vw, 19px);
+  padding: 0.14em;
+  --cut: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+}
+.touch-on .slot-key {
+  display: none;
+}
+.touch-on #use-item .slot-icon {
+  width: 1.81em;
+  height: 1.81em;
+}
+.touch-on .slot-info strong {
+  font-size: 1em;
+  letter-spacing: 0;
+}
+.touch-on .slot-info small {
+  font-size: 0.84em;
+}
+@media (orientation: landscape) and (max-height: 570px) {
+  #drive:not(.touch-on) #use-item {
+    font-size: 12px;
+    bottom: calc(100% + 0.75rem);
+  }
+  .touch-on #use-item {
+    height: clamp(48px, 15.1vh, 74px);
+    width: clamp(98px, 14.1vw, 142px);
+    font-size: clamp(13px, 3.47dvh, 16px);
+  }
+  .touch-on.item-race:not(.auto) #start-hint {
+    bottom: calc(var(--floor) + clamp(61px, 19.5dvh, 96px) + 0.7rem);
+  }
+}
+@media (max-aspect-ratio: 13/20) {
+  .touch-on.item-race #map {
+    font-size: clamp(7.65px, 2.4vw, 18px);
+  }
+  .touch-on.item-race .dashboard {
+    font-size: clamp(7.32px, 2.24vw, 18px);
+  }
+  .touch-on #use-item {
+    position: fixed;
+    bottom: calc(var(--floor) + clamp(58px, 16.8vw, 104px) + 1.03rem);
+    left: 45.7%;
+    right: auto;
+    translate: -50%;
+    width: clamp(62px, 20.4vw, 124px);
+    height: clamp(62px, 18.45vw, 112px);
+    flex-direction: column;
+    gap: 0.25em;
+    font-size: clamp(12px, 3.42vw, 18px);
+  }
+  .touch-on .slot-info {
+    gap: 0.17em;
+    text-align: center;
+  }
+  .touch-on #use-item .slot-icon {
+    width: 1.77em;
+    height: 1.77em;
+  }
+  .touch-on.item-race .dashboard,
+  .touch-on.item-race #map {
+    bottom: calc(var(--floor) + clamp(58px, 16.8vw, 104px) + 1.03rem);
+  }
+}
+@media (max-width: 880px) {
+  .shortcuts {
+    gap: 0.76rem;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 725px) {
+  .guide .phone-tip {
+    padding: 0.66em 0.95em;
+    gap: 0.4em;
+    line-height: 1.42;
+  }
+  .guide .guide-items > div {
+    line-height: 1.36;
+    margin-top: 0.37em;
+  }
+  .guide .dialog-foot {
+    margin-top: 0.58rem;
+  }
+  .guide .guide-items {
+    padding-top: 0.58rem;
+  }
+  .guide-content.on-phone {
+    gap: 0.5rem;
   }
 }

@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#060a17">
   <meta name="description" content="霓虹疾速 NEON APEX，五条未来都市赛道、四款原创赛车，道具竞速、街头竞速与幽灵计时挑战。支持触屏操作。">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=2.0.0">
+  <link rel="stylesheet" href="style.css?v=2.1.0">
   <title>霓虹疾速 · NEON APEX</title>
 </head>
 <body>
@@ -91,7 +91,7 @@
         <svg class="go"><use href="#i-right"/></svg>
       </span>
     </button>
-    <div class="shortcuts"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 驾驶</span><span><kbd>SPACE</kbd> 漂移</span><span><kbd>SHIFT</kbd> 氮气</span></div>
+    <div class="shortcuts"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 驾驶</span><span><kbd>SPACE</kbd> 漂移</span><span><kbd>SHIFT</kbd> 氮气</span><span id="item-shortcut"><kbd>E</kbd> 释放道具</span></div>
   </section>
   <canvas id="world" aria-hidden="true" hidden></canvas>
   <canvas id="motion" aria-hidden="true" hidden></canvas>
@@ -149,6 +149,11 @@
       <div id="effect-state" hidden><i></i><span></span></div>
       <canvas id="map" aria-label="路线与车辆位置"></canvas>
       <div class="dashboard">
+        <button id="use-item" type="button" aria-label="释放道具" aria-keyshortcuts="E" hidden disabled>
+          <span class="slot-icon" id="item-symbol" aria-hidden="true"></span>
+          <span class="slot-info"><strong id="item-name"></strong><small id="item-tip"></small></span>
+          <span class="slot-key"><kbd id="item-key">E</kbd>释放</span>
+        </button>
         <div class="digits"><span id="gear">1</span><strong id="speed">000</strong><span class="unit">KM/H</span></div>
         <div class="rpm"><div id="rpm"></div></div>
         <div class="nos"><svg><use href="#i-bolt"/></svg><span>N₂O</span><i><b id="charge"></b></i></div>
@@ -176,6 +181,6 @@
 </main>
 <audio id="score" src="assets/afterburn.mp3" preload="none" loop></audio>
 <noscript>请启用 JavaScript 后重新打开游戏。</noscript>
-<script src="game.js?v=2.0.0" defer></script>
+<script src="game.js?v=2.1.0" defer></script>
 </body>
 </html>
