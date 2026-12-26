@@ -53,7 +53,7 @@ test('Holding a turn into either guardrail produces sustained contact, then rele
   }
 })
 test('Rotated body reaches the rail before a parallel car, for each wheelbase', () => {
-  for (let car = 0; car < 3; car++) {
+  for (let car = 0; car < chassis.length; car++) {
     const r = new Race({ mode: 1, car }),
       p = r.player
     const straight = barrierLimit(r.course, p)
@@ -131,7 +131,7 @@ test('The two-body solve is symmetric across random poses, including narrow sect
   let samples = 0
   for (let i = 0; i < 3500; i++) {
     Object.assign(p, {
-      car: i % 3,
+      car: i % chassis.length,
       s: rand() * r.course.length,
       x: (rand() - 0.5) * 10,
       yaw: rand() - 0.5,
@@ -139,7 +139,7 @@ test('The two-body solve is symmetric across random poses, including narrow sect
       lateral: 0,
     })
     Object.assign(b, {
-      car: (i + 1) % 3,
+      car: (i + 1) % chassis.length,
       s: p.s + rand() * 10 - 5,
       x: p.x + rand() * 5 - 2.5,
       yaw: rand() - 0.5,

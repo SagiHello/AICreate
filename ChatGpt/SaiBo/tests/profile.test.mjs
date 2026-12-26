@@ -25,7 +25,7 @@ test('Safe defaults and validation reject invalid saved settings', () => {
   assert.equal(p.touch, false)
   assert.equal(p.music, 52)
   assert.equal(p.car, 0)
-  assert.deepEqual(p.colors, [0, 4, 2])
+  assert.deepEqual(p.colors, [0, 4, 2, 6])
 })
 test('Records split by track and race type, and a slower finish never overwrites a replay', () => {
   data.clear()
@@ -66,4 +66,38 @@ test('A full or disabled storage area is non-fatal', () => {
   assert.equal(saveResult(p, result).saved, false)
   assert.equal(p.records[recordKey(p)].time, result.time)
   globalThis.localStorage = old
+})
+
+test('An old street PB survives the item-mode upgrade, with a separate score and new red paint', () => {
+  data.clear()
+  data.set(
+    'neon-apex:v1',
+    JSON.stringify({
+      difficulty: 1,
+      mode: 0,
+      track: 0,
+      colors: [2, 5, 1],
+      records: { '0-1': { car: 2, time: 71, rank: 2 } },
+    })
+  )
+  const p = loadProfile(true)
+  assert.deepEqual(p.colors, [2, 5, 1, 6])
+  assert.equal(p.items, true)
+  assert.equal(recordKey(p), '0-5')
+  assert.ok(saveResult(p, { ...result, car: 3, mode: 0, time: 64.1 }).pb)
+  p.items = false
+  assert.equal(p.records[recordKey(p)].time, 71)
+  p.track = 4
+  p.car = 3
+  p.difficulty = 2
+  p.items = true
+  saveResult(p, { ...result, mode: 0, time: 145.3, car: 3, place: 4 })
+  const restored = loadProfile()
+  assert.equal(recordKey(restored), '4-6')
+  assert.equal(restored.records['0-5'].time, 64.1)
+  assert.equal(restored.records['0-1'].time, 71)
+  assert.equal(restored.records['4-6'].car, 3)
+  assert.equal(restored.colors[restored.car], 6)
+  restored.mode = 1
+  assert.equal(recordKey(restored), '4-3')
 })

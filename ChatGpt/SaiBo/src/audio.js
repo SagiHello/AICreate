@@ -160,6 +160,39 @@ export class Mixer {
         this.hiss(420, 5900, 0.58, 0.38)
         this.tone(212, 1332, 0.44, 0.11)
         break
+      case 'shield':
+      case 'block':
+        this.tone(381, 1680, 0.24, 0.15, 'triangle')
+        this.hiss(3600, 1410, 0.33, 0.16)
+        break
+      case 'pulse':
+      case 'jam':
+        this.tone(2360, 135, 0.42, 0.09, 'sawtooth')
+        this.hiss(740, 80, 0.51, 0.37)
+        break
+      case 'smoke':
+      case 'blind':
+        this.hiss(5200, 186, 0.83, 0.53)
+        break
+      case 'peel':
+        this.tone(913, 154, 0.78, 0.17, 'triangle')
+        this.hiss(900, 2300, 0.78, 0.37)
+        break
+      case 'rocket':
+        this.hiss(334, 4300, 0.5, 0.41)
+        this.tone(159, 1950, 0.41, 0.11)
+        break
+      case 'lock':
+        this.tone(940, 1120, 0.37, 0.08, 'square')
+        break
+      case 'strike':
+      case 'blast':
+      case 'nearBlast': {
+        const amp = name === 'nearBlast' ? 0.29 : 1
+        this.hiss(1650, 79, 0.77, 0.92 * amp)
+        this.tone(245, 41, 0.6, 0.55 * amp)
+        break
+      }
       case 'boost':
         this.hiss(90, 2450, 0.93, 0.69)
         this.tone(743, 172, 0.35, 0.09, 'triangle')

@@ -16,7 +16,7 @@ const args = ['--disable-background-networking', '--enable-unsafe-swiftshader']
 const browser = await chromium.launch(
   process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH, headless: true, args }
-    : { channel: 'chrome', headless: true, args },
+    : { channel: 'chrome', headless: true, args }
 )
 const errors = []
 async function open(touch = false) {
@@ -66,6 +66,7 @@ try {
   await shot('home')
   await act('guide')
   await check('#modal.guide')
+  assert.equal(await p.locator('.guide-items>div').count(), 5)
   await p.keyboard.press('Escape')
   await act('settings')
   await act('quality', 1)
@@ -92,6 +93,8 @@ try {
   await check('#inspector', false)
   await act('drive')
   await act('events')
+  assert.equal(await p.locator('button.track-card').count(), 5)
+  assert.equal(await p.locator('[data-action="mode"][aria-pressed=true]').getAttribute('data-value'), '2')
   await act('track', 1)
   await act('difficulty', 2)
   await act('acceptRace')
@@ -114,7 +117,7 @@ try {
   assert.equal(await p.locator('#timer').textContent(), frozen)
   await act('resume')
   await p.waitForFunction(
-    () => !document.querySelector('audio').paused && document.querySelector('audio').currentTime > 0.25,
+    () => !document.querySelector('audio').paused && document.querySelector('audio').currentTime > 0.25
   )
   await act('pause')
   await act('home')
@@ -165,8 +168,24 @@ try {
   await p.close()
 
   const phone = await open(true)
+  const handheld = phone.p
+  const preset = async (key, title) => {
+    const direct = new URL(url)
+    direct.searchParams.set('race', key)
+    const res = await handheld.goto(direct.href, { timeout: 60000 })
+    if (online) assert.equal(res.status(), 200)
+    await handheld.waitForFunction(
+      (title) => document.getElementById('now-course').textContent === title,
+      title
+    )
+    assert.match(await handheld.textContent('#now-info'), /道具竞速/)
+  }
+  await preset('jade', '翡翠熔炉')
   await phone.act('garage')
   await phone.p.waitForSelector('#garage:visible')
+  assert.equal(await handheld.textContent('#car-name'), '赤焰')
+  assert.equal(await handheld.textContent('#color-name'), '竞速红')
+  assert.equal(await handheld.locator('#paints button').count(), 7)
   await phone.shot('mobile-garage')
   await phone.act('inspect')
   await phone.act('inspectAngle', 3)
@@ -182,10 +201,35 @@ try {
   await phone.act('returnGarage')
   await phone.act('home')
   await phone.act('events')
-  await phone.act('track', 2)
+  await phone.act('track', 4)
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [844, 390],
+    [667, 375],
+    [768, 1024],
+    [390, 844],
+  ]) {
+    await handheld.setViewportSize({ width, height })
+    await handheld.waitForTimeout(260)
+    assert.equal(await handheld.locator('.track-card[aria-pressed=true]').getAttribute('data-value'), '4')
+    const hidden = await handheld.evaluate(() => {
+      const list = [...document.querySelectorAll('#modal button')]
+      return list
+        .filter((b) => {
+          const q = b.getBoundingClientRect()
+          return !b.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2))
+        })
+        .map((b) => b.dataset.action + ' ' + b.dataset.value)
+    })
+    assert.deepEqual(hidden, [], width + 'px race selection')
+  }
+  await phone.shot('mobile-select')
   await phone.act('acceptRace')
   await phone.beforeRace()
   await phone.check('[data-hold=gas]', false)
+  await phone.check('#junction')
+  assert.match(await handheld.textContent('#junction'), /加速.*捷径/)
   await phone.shot('mobile-race')
   const session = await phone.p.context().newCDPSession(phone.p)
   const touchPoints = []
@@ -196,17 +240,50 @@ try {
   await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints })
   await phone.p.waitForTimeout(460)
   assert.equal(await phone.p.locator('.pressed').count(), 3)
+  const left = await handheld.locator('[data-hold=left]').boundingBox()
+  touchPoints[0] = { x: left.x + left.width / 2, y: left.y + left.height / 2, id: 1 }
+  await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints })
+  await handheld.waitForSelector('[data-hold=left].pressed')
+  assert.equal(await handheld.locator('.pressed').count(), 3)
+  assert.equal(await handheld.locator('[data-hold=right].pressed').count(), 0)
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   assert.equal(await phone.p.locator('.pressed').count(), 0)
   await phone.p.setViewportSize({ width: 844, height: 390 })
   await phone.shot('mobile-wide')
   await phone.act('pause')
+  await phone.act('settings')
+  await phone.act('toggle', 'automatic')
+  await phone.act('close')
+  await phone.act('resume')
+  await phone.check('[data-hold=gas]')
+  const gas = await handheld.locator('[data-hold=gas]').boundingBox()
+  const manual = [{ x: gas.x + gas.width / 2, y: gas.y + gas.height / 2, id: 1 }]
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: manual })
+  await handheld.waitForSelector('[data-hold=gas].pressed')
+  await session.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+  assert.equal(await handheld.locator('.pressed').count(), 0)
+  await phone.act('pause')
   await phone.act('home')
+  await preset('sakura', '绯樱回廊')
+  await phone.act('settings')
+  await phone.act('toggle', 'automatic')
+  await phone.act('close')
+  await phone.act('events')
+  await phone.act('track', 3)
+  await phone.act('acceptRace')
+  await phone.beforeRace()
+  await phone.check('#junction')
+  await phone.shot('mobile-jade')
+  await phone.act('pause')
+  await phone.act('home')
+  console.log(
+    'Both preset URLs, six viewports, touch steering, multitouch, manual throttle and cancellation passed'
+  )
   await phone.p.close()
   assert.deepEqual(errors, [])
   console.log(
     'All browser checks passed.',
-    online ? 'Only resources from this Pages site were requested.' : 'No external asset requests.',
+    online ? 'Only resources from this Pages site were requested.' : 'No external asset requests.'
   )
 } finally {
   await browser.close()

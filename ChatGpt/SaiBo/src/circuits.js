@@ -1,3 +1,5 @@
+import { districts, survey, branchGeometry } from './districts.js'
+
 // Track coordinates are in metres. x points east, y north, h up.
 // The renderer maps (x, y, h) to (x, h, -y).
 export const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n))
@@ -204,9 +206,15 @@ function spline(points, i, t) {
   )
 }
 function makeCircuit(layout, id) {
-  const raw = []
-  let length = 0
-  for (let i = 0; i < layout.pts.length; i++) {
+  const plan = layout.blocks ? survey(layout) : null
+  const raw = plan?.points ?? []
+  const forks = plan?.forks ?? []
+  let length = plan?.length ?? 0
+  if (plan) {
+    const { tunnels, bridge, strips, bridges, streets } = plan
+    layout = { ...layout, tunnels, bridge, strips, bridges, streets }
+  }
+  for (let i = 0; i < (layout.pts?.length || 0); i++) {
     for (let j = 0; j <= 128; j++) {
       if (j === 0 && i) continue
       const [x, y, h] = spline(layout.pts, i, j / 128),
@@ -238,22 +246,35 @@ function makeCircuit(layout, id) {
     n.bend = wrapAngle(get(i + 7).dir - get(i - 7).dir) / (14 * step)
     n.bank = clamp(-n.bend * 4.3, -0.075, 0.075)
   })
-  function sample(s, side = 0) {
+  const forkAt = (s) => {
+    if (!forks.length) return null
+    const d = mod(s, length)
+    for (const f of forks) if (d >= f.start && d < f.end) return f
+    return null
+  }
+  const branch = (s, side) => {
+    const f = side && forkAt(s)
+    return f ? branchGeometry(f, mod(s, length), Math.sign(side)) : null
+  }
+  function sample(s, side = 0, route = side) {
     const q = mod(s / step, count),
       i = Math.floor(q),
       a = nodes[i],
       b = nodes[(i + 1) % count],
       t = q - i
     const dir = a.dir + t * wrapAngle(b.dir - a.dir)
-    const bank = lerp(a.bank, b.bank, t)
+    const alt = branch(s, route)
+    const bank = alt?.bank ?? lerp(a.bank, b.bank, t)
+    const shift = side + (alt?.offset || 0)
+    const edge = alt ? side - Math.sign(route) * layout.half * 0.5 : side
     return {
-      x: lerp(a.x, b.x, t) + side * Math.cos(dir),
-      y: lerp(a.y, b.y, t) - side * Math.sin(dir),
-      h: lerp(a.h, b.h, t) + side * bank,
-      dir,
+      x: lerp(a.x, b.x, t) + shift * Math.cos(dir),
+      y: lerp(a.y, b.y, t) - shift * Math.sin(dir),
+      h: lerp(a.h, b.h, t) + edge * bank + (alt?.lift || 0),
+      dir: dir + (alt?.angle || 0),
       bank,
-      slope: lerp(a.slope, b.slope, t),
-      bend: lerp(a.bend, b.bend, t),
+      slope: alt?.slope ?? lerp(a.slope, b.slope, t),
+      bend: alt?.bend ?? lerp(a.bend, b.bend, t),
     }
   }
   const at = (s) => nodes[Math.floor(mod(s / step, count))]
@@ -263,8 +284,15 @@ function makeCircuit(layout, id) {
   }
   const pads = layout.strips.map(([t, x]) => ({ s: t * length, x, w: 4.25, len: 11 }))
   const path = nodes.filter((v, i) => i % 6 === 0)
-  const xs = path.map((p) => p.x),
-    ys = path.map((p) => p.y)
+  const envelope = forks.length ? [] : path
+  if (forks.length) {
+    for (let s = 0; s < length; s += 5) {
+      if (forkAt(s)) for (const side of [-1, 1]) envelope.push(sample(s, side * layout.half * 0.5))
+      else envelope.push(sample(s))
+    }
+  }
+  const xs = envelope.map((p) => p.x),
+    ys = envelope.map((p) => p.y)
   const bounds = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   return {
     ...layout,
@@ -272,6 +300,10 @@ function makeCircuit(layout, id) {
     length,
     step,
     nodes,
+    forks,
+    forkAt,
+    branch,
+    envelope,
     sample,
     at,
     pads,
@@ -281,7 +313,7 @@ function makeCircuit(layout, id) {
     viaduct: (s) => inRange(s, layout.bridge),
   }
 }
-export const circuits = layouts.map(makeCircuit)
+export const circuits = [...layouts, ...districts].map(makeCircuit)
 export const cars = [
   {
     name: '弧光',
@@ -316,6 +348,17 @@ export const cars = [
     body: 2,
     stats: [72, 94, 98],
   },
+  {
+    name: '赤焰',
+    model: 'FIERO V12',
+    type: '爆发型',
+    max: 292,
+    accel: 16.6,
+    grip: 0.95,
+    boost: 1.08,
+    body: 3,
+    stats: [92, 90, 76],
+  },
 ]
 export const paints = [
   ['极地白', '#f1f4ff', '#e4ff16'],
@@ -324,6 +367,7 @@ export const paints = [
   ['熔岩橙', '#ff5619', '#fff29d'],
   ['脉冲粉', '#ff3183', '#ffda16'],
   ['暗夜黑', '#252d48', '#69faff'],
+  ['竞速红', '#ef1830', '#ffc320'],
 ]
 export const difficulties = ['休闲', '标准', '专家']
 export const modes = ['街头竞速', '计时挑战']

@@ -1,5 +1,6 @@
+import { armDriver, initItems, tickItems, checkItems, disabledMotion, seekItem } from './items.js'
 import { contacts, settle } from './contact.js'
-import {chassis} from './chassis.js'
+import { chassis } from './chassis.js'
 import { circuits, cars, clamp, lerp, damp, mod, opponents, wrapAngle } from './circuits.js'
 
 export const STEP = 1 / 120
@@ -41,6 +42,8 @@ function vehicle(s, x, id) {
     x,
     id,
     speed: 0,
+    route: 0,
+    ...armDriver(),
     yaw: 0,
     steer: 0,
     lateral: 0,
@@ -48,16 +51,35 @@ function vehicle(s, x, id) {
     boosting: false,
     braking: false,
     hit: 0,
-    shock: 0, hitSide: 0, hitForward: 0,
-    wallSide: 0, wallTouch: -1, lastSpark: -1,
-    scrape: 0, scrapeSide: 0, twist: 0, contacts: [],
-    impactRoll: 0, impactPitch: 0, rollRate: 0, pitchRate: 0,
+    shock: 0,
+    hitSide: 0,
+    hitForward: 0,
+    wallSide: 0,
+    wallTouch: -1,
+    lastSpark: -1,
+    scrape: 0,
+    scrapeSide: 0,
+    twist: 0,
+    contacts: [],
+    impactRoll: 0,
+    impactPitch: 0,
+    rollRate: 0,
+    pitchRate: 0,
     finished: 0,
   }
 }
 
 export class Race {
-  constructor({ track = 0, car = 0, mode = 0, difficulty = 1, ghost = null, paint = 0 } = {}) {
+  constructor({
+    track = 0,
+    car = 0,
+    mode = 0,
+    difficulty = 1,
+    ghost = null,
+    paint = 0,
+    items = false,
+    seed = Math.floor(Math.random() * 4294967296),
+  } = {}) {
     this.course = circuits[track]
     this.spec = cars[car]
     this.car = car
@@ -73,10 +95,13 @@ export class Race {
       : opponents.map((name, i) => ({
           ...vehicle(-3 - i * 5.15, i % 2 ? 2.65 : -2.65, i),
           name,
-          car: (i + 1) % 3,
-          paint: [4, 1, 3, 2, 5][i],
+          car: (i + 1) % cars.length,
+          paint: [4, 1, 6, 2, 5][i],
           lane: (i % 2 ? 1 : -1) * (2.2 + i * 0.54),
         }))
+    this.routes = []
+    this.items = !!items && !mode
+    initItems(this, seed)
     this.time = 0
     this.lap = 1
     this.split = 0
@@ -104,7 +129,12 @@ export class Race {
     const p = this.player
     const frame = Math.floor(this.time * GHOST_HZ + 1e-6)
     if (!this.mode || this.lastTrace === frame || this.time > 600) return
-    this.trace.push(Math.round(p.s * 100), Math.round(p.x * 100), Math.round(p.yaw * 1000), p.boosting ? 1 : 0)
+    this.trace.push(
+      Math.round(p.s * 100),
+      Math.round(p.x * 100),
+      Math.round(p.yaw * 1000),
+      p.boosting ? 1 : 0
+    )
     this.lastTrace = frame
   }
   get gear() {
@@ -114,7 +144,7 @@ export class Race {
     return clamp(this.player.s / this.target, 0, 1)
   }
   get safety() {
-    return this.course.half - chassis[this.car].width - .018
+    return this.course.half - chassis[this.car].width - 0.018
   }
   emit(type, value = 0) {
     this.events.push({ type, value })
@@ -128,10 +158,12 @@ export class Race {
     const p = this.player,
       car = this.spec
     const steering = clamp(input.steer || 0, -1, 1)
-    const bend = this.course.at(p.s).bend
+    const branch = this.course.branch(p.s, p.x)
+    const bend = branch?.bend ?? this.course.at(p.s).bend
     const moving = clamp(p.speed / 15, 0, 1)
     const throttle = input.throttle && !input.brake
-    settle(p,dt)
+    settle(p, dt)
+    if (disabledMotion(p, dt, this.course)) return
     this.clean += dt
     this.kick = Math.max(0, this.kick - dt)
     p.steer = damp(p.steer, steering, steering ? 10 : 13, dt)
@@ -143,14 +175,22 @@ export class Race {
       this.driftSide = Math.sign(p.steer)
       this.nitro += dt * 17.5
     } else if (this.driftTime > 0) {
-      if (this.driftTime > 0.35 && p.hit <= 0 && !input.brake) {
+      if (!p.jam && this.driftTime > 0.35 && p.hit <= 0 && !input.brake) {
         this.kick = Math.max(this.kick, Math.min(0.93, 0.2 + this.driftTime * 0.23))
         this.emit('drift', this.driftTime)
       }
       this.driftTime = 0
     }
     if (!input.boost) this.burnLocked = false
-    const boost = !!(input.boost && p.hit < .24 && !this.burnLocked && !input.brake && p.speed > 5 && this.nitro > 0)
+    const boost = !!(
+      !p.jam &&
+      input.boost &&
+      p.hit < 0.24 &&
+      !this.burnLocked &&
+      !input.brake &&
+      p.speed > 5 &&
+      this.nitro > 0
+    )
     if (boost && !p.boosting) this.emit('boost')
     p.boosting = boost
     p.braking = !!input.brake
@@ -167,17 +207,24 @@ export class Race {
       !p.hit &&
       this.rivals.some((other) => {
         const gap = other.s - p.s
-        return !other.finished && gap > 5.1 && gap < 27 && Math.abs(other.x - p.x) < 1.73
+        return (
+          !other.finished &&
+          !(other.route && p.route && other.route !== p.route) &&
+          gap > 5.1 &&
+          gap < 27 &&
+          Math.abs(other.x - p.x) < 1.73
+        )
       })
     this.draft = clamp(this.draft + dt * (drafting ? 1 : -3), 0, 1)
     if (this.draft > 0.46 && !boost) this.nitro = Math.min(100, this.nitro + dt * 10)
     const top = car.max / 3.6
-    const powered = boost || this.kick > 0
+    const powered = boost || (this.kick > 0 && !p.jam)
     const limit = top + (boost ? 20 * car.boost : this.kick > 0 ? 10 : 0)
     if (input.brake) p.speed -= dt * (25 + p.speed * 0.13)
     else if (powered) p.speed += dt * (boost ? 26 : 19)
     else if (throttle) p.speed += dt * car.accel * (1 - 0.78 * clamp(p.speed / top, 0, 1) ** 2)
     else p.speed -= dt * (3.7 + p.speed * 0.061)
+    if (p.recovery > 0 && (throttle || boost) && p.speed < top * 0.82) p.speed += dt * 16
     p.speed -= dt * (p.slide * 4.8 + Math.abs(p.steer) * 0.96 + Math.abs(bend) * p.speed * p.speed * 0.03)
     if (p.speed > limit) p.speed = Math.max(limit, p.speed - dt * 20)
     p.speed = clamp(p.speed, 0, top + 20 * car.boost)
@@ -193,13 +240,13 @@ export class Race {
     p.x += p.lateral * dt
     p.yaw = damp(
       p.yaw,
-      (p.steer * 0.139 + this.driftSide * p.slide * 0.39) * moving + clamp(bend * 2.6, -0.04, 0.04)+p.twist,
+      (p.steer * 0.139 + this.driftSide * p.slide * 0.39) * moving + clamp(bend * 2.6, -0.04, 0.04) + p.twist,
       9,
       dt
     )
     const prev = p.s
     // Taking a tighter line shortens the path, sliding too far costs time.
-    p.s += (p.speed * dt * (1 - 0.063 * p.slide)) / clamp(1 - p.x * bend, 0.84, 1.16)
+    p.s += (p.speed * dt * (1 - 0.063 * p.slide)) / (branch?.stretch ?? clamp(1 - p.x * bend, 0.84, 1.16))
     this.speedMax = Math.max(this.speedMax, p.speed * 3.6)
     const len = this.course.length
     for (const pad of this.course.pads) {
@@ -216,7 +263,16 @@ export class Race {
   _ai(ai, dt) {
     const course = this.course,
       i = ai.id,
-      bend = course.at(ai.s + 17).bend
+      branch = course.branch(ai.s, ai.x),
+      bend = course.branch(ai.s + 17, ai.x)?.bend ?? course.at(ai.s + 17).bend
+    const previous = ai.s
+    if (disabledMotion(ai, dt, course)) {
+      settle(ai, dt)
+      if (!ai.finished && ai.s >= this.target)
+        ai.finished =
+          this.time - dt + dt * clamp((this.target - previous) / Math.max(0.001, ai.s - previous), 0, 1)
+      return
+    }
     const aggression = [0.94, 1.125, 1.335][this.difficulty]
     const line = ai.lane + Math.sin(ai.s / 68 + i * 2.13) * 1.15 + clamp(bend * 150, -2.3, 2.3)
     const speedBase = (67.6 - i * 1.86) * aggression
@@ -227,44 +283,66 @@ export class Race {
       Math.abs(course.at(ai.s).bend) * 0.8
     )
     let goal = clamp(speedBase * (1 - curve * 13) + change * 3.9, 34, speedBase + 4.1)
+    // A clean high line on the steep split is worth an extra acceleration
+    // zone for rivals too. The shorter low road trades this for distance.
+    if (
+      branch?.high &&
+      branch.t > 0.36 &&
+      branch.t < 0.66 &&
+      Math.abs(ai.x * ai.route - course.half / 2) < 2.7
+    )
+      goal += 8
     let desired = line
+    if (ai.route)
+      desired = ai.route * (course.half * 0.5 + Math.sin(ai.s / 48 + i) * 1.7) + clamp(bend * 97, -1.6, 1.6)
+    if (this.items) desired = seekItem(this, ai, desired)
     for (const other of [...this.rivals, this.player]) {
-      if (other === ai || other.finished) continue
+      if (other === ai || other.finished || (other.route && ai.route && other.route !== ai.route)) continue
       const dx = other.x - ai.x,
         ahead = other.s - ai.s
       if (ahead > 0 && ahead < 17 && Math.abs(dx) < 2.65) {
         const side = other.x > 0.35 ? -1 : other.x < -0.35 ? 1 : i % 2 ? -1 : 1
-        desired = other.x + side * 3.3
+        desired = ai.route
+          ? other.x + (Math.abs(other.x) > course.half / 2 ? -1 : 1) * ai.route * 3.3
+          : other.x + side * 3.3
         if (ahead < 6.5) goal = Math.min(goal, Math.max(0, other.speed - 3))
       }
     }
-    ai.boosting = change > 0.72 && curve < 0.004 && ai.speed > 45
+    if (ai.route) desired = ai.route * clamp(desired * ai.route, 1.65, course.half - 1.7)
+    if (ai.blind > 0) goal *= 0.64
+    ai.boosting = !ai.blind && !ai.jam && change > 0.72 && curve < 0.004 && ai.speed > 45
     if (ai.boosting) goal += 6
     ai.braking = goal < ai.speed - 3
     if (this.time > 0.15 + i * 0.042) {
-      const dv = (11.6 + 0.28 * i) * aggression * (1 - 0.5 * Math.min(1, ai.speed / speedBase) ** 2)
+      const dv =
+        (11.6 + 0.28 * i + (ai.recovery > 0 ? 16 : 0)) *
+        aggression *
+        (1 - 0.5 * Math.min(1, ai.speed / speedBase) ** 2)
       ai.speed += clamp(goal - ai.speed, -dt * 17, dv * dt)
     }
     ai.lateral = damp(ai.lateral, clamp((desired - ai.x) * 1.95, -7, 7), 5, dt)
-    ai.x += ai.lateral*dt
+    ai.x += ai.lateral * dt
     ai.yaw = damp(ai.yaw, clamp(ai.lateral * 0.027, -0.17, 0.17) + bend * 5 + ai.twist, 6, dt)
-    settle(ai,dt)
+    settle(ai, dt)
     if (!ai.finished) {
       const prev = ai.s
-      ai.s += ai.speed * dt
-      if (ai.s >= this.target) ai.finished = this.time - dt + (this.target - prev) / Math.max(0.001, ai.speed)
+      ai.s += (ai.speed * dt) / (branch?.stretch ?? 1)
+      if (ai.s >= this.target)
+        ai.finished = this.time - dt + dt * clamp((this.target - prev) / Math.max(0.001, ai.s - prev), 0, 1)
     } else {
       ai.speed = damp(ai.speed, 26, 1.3, dt)
-      ai.s += ai.speed * dt
+      ai.s += (ai.speed * dt) / (branch?.stretch ?? 1)
     }
   }
   step(input = EMPTY_INPUT, dt = STEP) {
     if (this.finished) return
     const old = this.player.s
     this.time += dt
+    if (this.items) tickItems(this, dt)
     this._drive(input, dt)
     for (const ai of this.rivals) this._ai(ai, dt)
-    contacts(this,dt)
+    contacts(this, dt)
+    if (this.items) checkItems(this)
     this._trace()
     const p = this.player,
       finish = this.course.length * this.lap
@@ -281,10 +359,26 @@ export class Race {
         this.finished = true
         this.emit('finish', this.place)
       } else {
+        this.routes = []
         this.lap++
         this.emit('lap', this.lap)
       }
     }
+  }
+  nextFork() {
+    const c = this.course,
+      s = mod(this.player.s, c.length)
+    for (const f of c.forks) {
+      const distance = mod(f.start - s, c.length)
+      if (distance < 171 && this.player.s + distance < this.target) {
+        const turn = this.nextTurn()
+        // Do not obscure a closer ninety-degree turn. Near its exit the
+        // junction becomes the next instruction while lanes are still open.
+        if (turn?.hard && turn.distance + 12 < distance) return null
+        return { ...f, distance }
+      }
+    }
+    return null
   }
   nextTurn() {
     const c = this.course

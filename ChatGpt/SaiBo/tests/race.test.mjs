@@ -141,16 +141,26 @@ test('Slipstream only charges inside the wake of an opponent', () => {
   assert.equal(r.draft, 0)
 })
 function pilot(r) {
-  const p = r.player,
-    k = r.course.at(p.s + p.speed * 0.17).bend
+  const p = r.player
+  const look = p.s + p.speed * 0.17
+  const k = r.course.branch(look, p.x)?.bend ?? r.course.at(look).bend
+  // Anticipate the fast deck and hold the selected lane until the merge.
+  const fork = r.course.forkAt(p.s)
+  const upcoming = fork ? null : r.nextFork()
+  const side = fork ? Math.sign(p.x) : upcoming && upcoming.distance < 100 ? upcoming.high : 0
+  const lane = side * r.course.half * 0.5
   return {
     throttle: true,
-    steer: clamp((k * p.speed ** 2 * 0.22 - (p.x + p.lateral * 0.12) * 2.5) / (8 + p.speed * 0.091), -1, 1),
+    steer: clamp(
+      (k * p.speed ** 2 * 0.22 - (p.x - lane + p.lateral * 0.12) * 2.5) / (8 + p.speed * 0.091),
+      -1,
+      1
+    ),
     drift: Math.abs(k) > 0.007,
     boost: Math.abs(k) < 0.004 && (r.nitro > 25 || p.boosting),
   }
 }
-test('All 27 car, course and difficulty combinations finish legal two-lap races', () => {
+test('All 60 car, course and difficulty combinations finish legal two-lap races', () => {
   for (const c of circuits)
     for (const car of cars)
       for (let difficulty = 0; difficulty < 3; difficulty++) {
@@ -168,7 +178,7 @@ test('All 27 car, course and difficulty combinations finish legal two-lap races'
         assert.ok(r.finished && r.time > 35 && r.progress === 1)
         close(
           r.lapTimes.reduce((a, b) => a + b),
-          r.time,
+          r.time
         )
         assert.equal(r.events.filter((e) => e.type === 'lap').length, 1)
         assert.equal(r.events.filter((e) => e.type === 'finish').length, 1)

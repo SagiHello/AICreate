@@ -9,6 +9,15 @@ export class Effects {
     const rand = randomSource(0xf00d)
     this.specks = Array.from({ length: 172 }, () => [rand(), rand(), rand(), rand()])
     this.particles = []
+    this.smoke = document.createElement('canvas')
+    this.smoke.width = this.smoke.height = 192
+    const fog = this.smoke.getContext('2d')
+    const gradient = fog.createRadialGradient(96, 96, 0, 96, 96, 96)
+    gradient.addColorStop(0, '#b295cced')
+    gradient.addColorStop(0.48, '#806298bd')
+    gradient.addColorStop(1, '#51406b00')
+    fog.fillStyle = gradient
+    fog.fillRect(0, 0, 192, 192)
     this.c = $('motion').getContext('2d')
     this.rain = $('weather').getContext('2d')
   }
@@ -68,8 +77,23 @@ export class Effects {
         c.stroke()
       }
       c.globalAlpha = 1
-      if (!settings.camera && p.speed > 8 && (p.slide > 0.19 || wet)) {
-        const damp = p.slide > 0.19
+      if (race.course.id >= 3 && !race.course.tunnel(p.s)) {
+        const petals = race.course.id === 4
+        for (let i = 0; i < 49; i++) {
+          const [a, b, q, v] = this.specks[i]
+          const u = mod(b + t * (0.16 + v * 0.3 + p.speed * 0.0026), 1)
+          const x = w * (0.5 + (a - 0.5) * (0.54 + u * 1.17)) + 18 * Math.sin(q * TAU + u * 8)
+          const y = h * (petals ? u : 1 - u)
+          c.globalAlpha = Math.min(1, u * 8, (1 - u) * 8) * q * 0.92
+          c.fillStyle = petals ? (i % 2 ? '#ff87b6' : '#ffd3f0') : i % 3 ? '#ffae28' : '#ffed91'
+          c.beginPath()
+          c.ellipse(x, y, 1 + u * (petals ? 3.8 : 1.7), 0.64 + q * 1.19, 7 * q + u * 10, 0, TAU)
+          c.fill()
+        }
+        c.globalAlpha = 1
+      }
+      if (!settings.camera && p.speed > 8 && (p.slide > 0.19 || wet || p.spin)) {
+        const damp = p.slide > 0.19 || p.spin
         for (const side of [-1, 1]) {
           const anchor = view.playerAnchor(side * 0.979, 0.091, 1.71)
           const life = damp ? 0.42 : 0.24
@@ -102,6 +126,30 @@ export class Effects {
       this.particles = this.particles.filter((o) => o.time > 0)
     }
     c.globalAlpha = 1
+    // The smoke sits behind the instruments, so steering hints and buttons
+    // remain readable even while the road and rival labels disappear.
+    if (p.blind > 0) {
+      const fade = clamp(Math.min((1.45 - p.blind) * 7, p.blind * 1.9), 0, 1)
+      const time = settings.reduced ? 0 : 1.45 - p.blind
+      for (let i = 0; i < 11; i++) {
+        const [a, b, q, v] = this.specks[i]
+        const x = w * (0.5 + (a - 0.5) * 1.18 + Math.sin(time * 2 + v * 6) * 0.107)
+        const y = h * (0.43 + (b - 0.5) * 0.49 - time * 0.076)
+        const radius = Math.min(w, h) * (0.45 + 0.36 * q + 0.1 * time)
+        c.globalAlpha = fade * 0.47
+        c.drawImage(this.smoke, x - radius, y - radius, 2 * radius, 2 * radius)
+      }
+      c.globalAlpha = fade * 0.41
+      c.drawImage(this.smoke, -w * 0.19, -h * 0.14, w * 1.38, h * 1.16)
+      c.globalAlpha = 1
+      if (fade > 0.25) return
+    }
+    if (p.jam) {
+      c.fillStyle = '#66ff98'
+      c.globalAlpha = 0.13 * Math.min(1, p.jam * 3)
+      for (let i = 0; i < 6; i++) c.fillRect(0, mod(i * 71 + (settings.reduced ? 0 : t * 120), h), w, i + 1)
+      c.globalAlpha = 1
+    }
     // Small, uncluttered call signs only on racers near enough to overtake.
     if (race.ghost && view.ghost?.group.visible) {
       const v = view.project(view.ghost.group.position, 2.23)
@@ -164,6 +212,9 @@ export class Instruments {
     this.labels = {}
     this.lastMap = -1
     this.messageUntil = 0
+    this.priorityUntil = 0
+    $('junction').hidden = true
+    $('effect-state').hidden = true
     $('drive').classList.toggle('trial', !!r.mode)
     document.querySelector('.place-block').hidden = !!r.mode
     $('lap-title').textContent = r.mode ? '计时挑战' : '圈数'
@@ -177,7 +228,9 @@ export class Instruments {
     $('drive').classList.toggle('touch-on', this.p.touch)
     $('drive').classList.toggle('auto', this.p.automatic)
   }
-  message(r, text, tone = '', duration = 1.14) {
+  message(r, text, tone = '', duration = 1.14, item = false) {
+    if (!item && r.time < this.priorityUntil) return
+    if (item) this.priorityUntil = r.time + duration - 0.16
     $('race-note').textContent = text
     $('race-note').dataset.tone = tone
     this.messageUntil = r.time + duration
@@ -219,7 +272,7 @@ export class Instruments {
         ? record
           ? '最佳  ' + timeText(record)
           : r.course.name
-        : (diff > 0 ? '落后  +' : '领先  −') + Math.abs(diff).toFixed(2) + ' s',
+        : (diff > 0 ? '落后  +' : '领先  −') + Math.abs(diff).toFixed(2) + ' s'
     )
     $('record').className = at == null ? '' : diff > 0 ? 'behind' : 'live'
     this.text('speed', String(speed).padStart(3, '0'))
@@ -230,12 +283,51 @@ export class Instruments {
     if (r.time - this.lastMap > 0.045 || this.lastMap < 0) {
       drawMap($('map'), r.course, r, true)
       const turn = r.nextTurn()
-      this.nav.hidden = !turn || count > 0
+      const fork = r.nextFork(),
+        split = $('junction')
+      split.hidden = !fork || count > 0
+      if (!split.hidden) {
+        const [a, meters, b] = split.children
+        a.textContent = fork.high < 0 ? '↖ 加速' : '↖ 捷径'
+        b.textContent = fork.high > 0 ? '加速 ↗' : '捷径 ↗'
+        a.className = fork.high < 0 ? 'high' : 'low'
+        b.className = fork.high > 0 ? 'high' : 'low'
+        meters.textContent = fork.distance < 8 ? '选路' : Math.ceil(fork.distance) + ' m'
+      }
+      this.nav.hidden = !turn || count > 0 || !!fork
+      const state = $('effect-state')
+      const target = r.missiles.find((m) => m.target === p)
+      const effect = p.stun
+        ? ['引擎重启', p.stun, 0.73, '#ff8056']
+        : p.spin
+          ? ['打滑', p.spin, 0.94, '#ffdf34']
+          : target
+            ? ['火箭来袭', target.left, target.duration, '#ff6847']
+            : p.blind
+              ? ['烟幕', p.blind, 1.44, '#db9cff']
+              : p.jam
+                ? ['干扰', p.jam, 1.35, '#89ff82']
+                : p.shield
+                  ? ['护盾', p.shield, 8, '#38ffff']
+                  : null
+      state.hidden = !effect
+      if (effect) {
+        const [name, left, total, color] = effect
+        state.style.color = color
+        state.firstElementChild.style.transform = 'scaleX(' + clamp(left / total, 0, 1) + ')'
+        state.lastElementChild.textContent = name + ' ' + left.toFixed(1) + 's'
+      }
       if (turn) {
         this.nav.classList.toggle('leftward', turn.side < 0)
         this.nav.classList.toggle('hard', turn.hard)
         this.navi.textContent =
-          turn.distance <= 20 ? (turn.hard ? '急弯' : '入弯') : Math.round(turn.distance / 10) * 10 + ' m'
+          turn.distance <= 20
+            ? turn.hard
+              ? r.course.forks.length
+                ? '90°'
+                : '急弯'
+              : '入弯'
+            : Math.round(turn.distance / 10) * 10 + ' m'
       }
       this.lastMap = r.time
     }
@@ -250,7 +342,7 @@ export class Instruments {
             ? '氮气加速'
             : r.draft > 0.46
               ? '尾流蓄能'
-              : '',
+              : ''
       )
       $('race-note').dataset.tone = drift ? '' : 'energy'
       if (!drift && !p.boosting && r.draft <= 0.46 && $('race-note').textContent)
@@ -261,7 +353,7 @@ export class Instruments {
       : this.p.touch
         ? '按住油门起步'
         : '按住 <kbd>W</kbd> 或 <kbd>↑</kbd> 加速'
-    const tip = count > 0 || (!speed && !this.p.automatic && r.time > 1) ? hint : ''
+    const tip = count > 0 || (!speed && !this.p.automatic && r.time > 1 && !p.stun && !p.recovery) ? hint : ''
     if (tip !== this.labels.tip) {
       $('start-hint').innerHTML = tip
       this.labels.tip = tip

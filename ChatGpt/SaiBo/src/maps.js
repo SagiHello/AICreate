@@ -21,7 +21,12 @@ export function drawMap(canvas, c, race = null, hud = false) {
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   ctx.beginPath()
-  for (const n of c.path) ctx.lineTo(x(n.x), y(n.y))
+  if (!c.forks.length) for (const n of c.path) ctx.lineTo(x(n.x), y(n.y))
+  else
+    for (let i = 0; i < c.length; i += 5) {
+      const n = c.sample(i, 0, c.forkAt(i) ? -1 : 0)
+      ctx.lineTo(x(n.x), y(n.y))
+    }
   ctx.closePath()
   ctx.lineWidth = line + 2.3
   ctx.strokeStyle = '#040d21bd'
@@ -29,6 +34,18 @@ export function drawMap(canvas, c, race = null, hud = false) {
   ctx.strokeStyle = hud ? '#e5f3ffdd' : '#e7f6ff'
   ctx.lineWidth = line
   ctx.stroke()
+  // Trace both physical decks on the route card and in the cockpit.
+  for (const fork of c.forks)
+    for (const side of [-1, 1]) {
+      ctx.beginPath()
+      for (let i = 0; i <= 48; i++) {
+        const n = c.sample(fork.start + (fork.span * i) / 48, 0, side)
+        ctx.lineTo(x(n.x), y(n.y))
+      }
+      ctx.lineWidth = Math.max(1.4, line * 0.74)
+      ctx.strokeStyle = side === fork.high ? '#33f9ff' : '#ffcb51'
+      ctx.stroke()
+    }
   const dot = (n, r, color) => {
     ctx.fillStyle = color
     ctx.strokeStyle = '#051129'
@@ -45,16 +62,17 @@ export function drawMap(canvas, c, race = null, hud = false) {
     ctx.beginPath()
     ctx.lineWidth = line
     for (let i = 0; i < mod(s, c.length); i += 5) {
-      const n = c.at(i)
+      const f = c.forkAt(i)
+      const n = f ? c.sample(i, 0, race.routes[f.index] || 1) : c.at(i)
       ctx.lineTo(x(n.x), y(n.y))
     }
     ctx.strokeStyle = '#ddff20'
     ctx.stroke()
   }
-  for (const p of race.rivals) dot(c.at(p.s), Math.max(3.1, line * 1.05), paints[p.paint][1])
+  for (const p of race.rivals) dot(c.sample(p.s, p.x), Math.max(3.1, line * 1.05), paints[p.paint][1])
   const ghost = ghostAt(race.ghost?.trace, race.time)
-  if (ghost) dot(c.at(ghost.s), Math.max(4, line * 1.43), '#41ffff')
-  const a = c.sample(s)
+  if (ghost) dot(c.sample(ghost.s, ghost.x), Math.max(4, line * 1.43), '#41ffff')
+  const a = c.sample(s, race.player.x)
   ctx.save()
   ctx.translate(x(a.x), y(a.y))
   ctx.rotate(a.dir + race.player.yaw)

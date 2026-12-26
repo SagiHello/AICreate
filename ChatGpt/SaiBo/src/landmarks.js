@@ -1,3 +1,4 @@
+import { reactor, arcade } from './junctions.js'
 import { Batch, rgb } from './geometry.js'
 import { randomSource } from './circuits.js'
 
@@ -155,6 +156,24 @@ export function addLandmarks(root, c, mat, f) {
     for (const t of [0.033, 0.071, 0.248, 0.28, 0.398, 0.435, 0.493, 0.856, 0.894, 0.936]) {
       const s = c.length * t
       build(s, (b) => gantry(b, c, s, t < 0.4, rand))
+    }
+  } else if (c.id === 3 || c.id === 4) {
+    for (const [k, street] of c.streets.entries()) {
+      const { from, to } = street
+      const mid = (from + to) / 2
+      if (c.id === 3) {
+        const side = k % 2 ? -1 : 1
+        build(mid, (b) => reactor(b, c, mid, side, k))
+        if (to - from > 235) build(mid - 72, (b) => reactor(b, c, mid - 72, -side, k + 1))
+      } else {
+        if (k % 2 === 0) build(mid, (b) => temple(b, c, mid, k % 4 === 0 ? -38 : 38))
+        if (c.tunnel(mid) || c.viaduct(mid)) continue
+        for (let i = k === 0 ? 33 : 12; i < to - from - 7; i += 29) {
+          const s = from + i
+          if (!c.forks.some((fork) => s >= fork.start - 42 && s <= fork.end + 6))
+            build(s, (b) => arcade(b, c, f, s, k + i))
+        }
+      }
     }
   } else {
     for (const t of [0.016, 0.11, 0.285, 0.481, 0.611, 0.725, 0.92]) {

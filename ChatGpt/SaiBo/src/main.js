@@ -10,10 +10,25 @@ import { Effects, Instruments } from './overlays.js'
 import midnight from '../assets/midnight.webp'
 import ember from '../assets/ember.webp'
 import ion from '../assets/ion.webp'
+import jade from '../assets/jade-card.webp'
+import sakura from '../assets/sakura-card.webp'
 
-const touch = matchMedia('(pointer:coarse)').matches
+const touch =
+  matchMedia('(pointer:coarse)').matches ||
+  (navigator.maxTouchPoints > 0 && matchMedia('(hover:none)').matches)
 const profile = loadProfile(touch, matchMedia('(prefers-reduced-motion:reduce)').matches)
-const ui = new Panels(profile, [midnight, ember, ion])
+// Shareable race presets select the red Fiero and a district on opening.
+// Wait for a deliberate start tap so touch, gamepad and audio unlock normally.
+const selection = new URLSearchParams(location.search).get('race')
+const district = selection === 'jade' ? 3 : selection === 'sakura' ? 4 : null
+if (district !== null) {
+  profile.track = district
+  profile.car = 3
+  profile.colors[3] = 6
+  profile.mode = 0
+  profile.items = true
+}
+const ui = new Panels(profile, [midnight, ember, ion, jade, sakura])
 const mixer = new Mixer(profile, $('score'))
 const fx = new Effects()
 const hud = new Instruments(profile)
@@ -71,24 +86,26 @@ function resize() {
   if (view) view.resize(w, h, profile.quality)
   if (screen === 'home') ui.home()
   if (ui.kind === 'events') ui.events()
+  if (screen === 'garage' && view) view.showCar(0, t, profile.reduced)
   if (screen === 'drive') {
     hud.lastMap = -1
     if (phase === 'paused' || phase === 'results') draw(0)
   }
 }
-function applyProfile() {
+function applyProfile(persist = true) {
   document.documentElement.classList.toggle('no-motion', profile.reduced)
   if (profile.reduced) fx.menu(null)
   mixer.apply()
   ui.home()
   hud.apply()
   if (view && lastQuality !== profile.quality) {
+    view.eco = false
     view.scale = 1
     view.resize(innerWidth, innerHeight, profile.quality)
     if (screen === 'drive') draw(0)
   }
   lastQuality = profile.quality
-  saveProfile(profile)
+  if (persist) saveProfile(profile)
 }
 async function loading(text, ready) {
   if (screen === 'loader') return
@@ -220,7 +237,7 @@ function act(action, param) {
         ? 'back'
         : ['start', 'drive', 'acceptRace'].includes(action)
           ? 'select'
-          : 'click',
+          : 'click'
     )
   switch (action) {
     case 'start':
@@ -269,6 +286,10 @@ function act(action, param) {
       close()
       break
     case 'mode':
+      ui.draft.mode = n === 1 ? 1 : 0
+      ui.draft.items = n === 2
+      ui.events()
+      break
     case 'track':
     case 'difficulty':
       ui.draft[action] = n
@@ -431,6 +452,12 @@ function handleEvent(event) {
     mixer.impact(event)
     if (!profile.reduced) controls.rumble(event.value)
   } else if (event.type !== 'finish') mixer.cue(event.type)
+  if (event.text) {
+    if (!profile.reduced && ['blast', 'peel', 'jam'].includes(event.type))
+      controls.rumble(event.type === 'blast' ? 0.93 : 0.38)
+    hud.message(race, event.text, event.tone, 1.46, true)
+    return
+  }
   switch (event.type) {
     case 'hit':
       if (event.value > 0.21) {
@@ -492,6 +519,12 @@ function qualityFrame(dt) {
   const fps = frames / perfTime
   perfTime = frames = 0
   const scale = view.scale
+  // On a sustained slow touch device, save a second scene pass before losing
+  // more resolution. This changes the current renderer, never the saved preset.
+  if (profile.touch && profile.quality === 1 && !view.eco && fps < 27 && scale < 0.75) {
+    view.eco = true
+    view.resize(innerWidth, innerHeight, profile.quality)
+  }
   if (fps < 43 && scale > 0.65) {
     view.scale = Math.max(0.64, scale - 0.13)
     smooth = 0
@@ -571,7 +604,17 @@ function wake() {
 }
 window.addEventListener('pointerdown', wake, { capture: true })
 window.addEventListener('keydown', wake, { capture: true })
-window.addEventListener('resize', resize)
+let resizeId
+function scheduleResize() {
+  cancelAnimationFrame(resizeId)
+  resizeId = requestAnimationFrame(resize)
+}
+window.addEventListener('resize', scheduleResize)
+window.visualViewport?.addEventListener('resize', scheduleResize)
+window.addEventListener('orientationchange', () => {
+  controls.clear()
+  scheduleResize()
+})
 $('world').addEventListener('webglcontextlost', (e) => {
   e.preventDefault()
   pause()
@@ -583,6 +626,6 @@ $('world').addEventListener('webglcontextrestored', () => {
   viewInit = null
 })
 display('home')
-applyProfile()
+applyProfile(false)
 resize()
 requestAnimationFrame(frame)

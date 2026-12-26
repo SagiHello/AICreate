@@ -160,6 +160,8 @@ export class Pipeline {
       // Reflect the chase camera in the local tangent plane. The UV projection
       // accounts for banking and elevation instead of flipping screen pixels.
       const m = this.mirrorCam
+      m.layers.set(0)
+      m.layers.enable(this.quality === 2 ? 1 : 2)
       const pos = cam.position.clone().sub(ground).reflect(normal).add(ground)
       const fwd = cam.getWorldDirection(new T.Vector3()).reflect(normal)
       m.position.copy(pos)

@@ -20,7 +20,7 @@ export function rim(side, shape, simple) {
       (t, item) => {
         const id = bands.indexOf(item)
         return cols[id] || cols.at(-1)
-      },
+      }
     )
   }
   ring(
@@ -35,7 +35,7 @@ export function rim(side, shape, simple) {
       [0.358, 0.119],
       [0.365, 0.095],
     ],
-    [carbon, bright, metal, black, '#11121a', '#191c26', '#10131b', '#20212b', '#111217'],
+    [carbon, bright, metal, black, '#11121a', '#191c26', '#10131b', '#20212b', '#111217']
   )
   if (simple)
     ring(
@@ -45,7 +45,7 @@ export function rim(side, shape, simple) {
         [0.331, -0.135],
         [0.252, -0.136],
       ],
-      [black, black, carbon, black],
+      [black, black, carbon, black]
     )
   else {
     const grooves = [
@@ -69,7 +69,7 @@ export function rim(side, shape, simple) {
     ]
     ring(
       grooves,
-      grooves.map(([r]) => (r === 0.358 || r === 0.359 ? black : '#15151a')),
+      grooves.map(([r]) => (r === 0.358 || r === 0.359 ? black : '#15151a'))
     )
     for (let j = 0; j < 50; j++) {
       const t = (j / 50) * TAU
@@ -78,7 +78,7 @@ export function rim(side, shape, simple) {
         pt(t + 0.028, 0.364, 0.111),
         pt(t + 0.071, 0.366, 0.07),
         pt(t + 0.059, 0.366, 0.07),
-        '#080914',
+        '#080914'
       )
     }
     ring(
@@ -88,14 +88,14 @@ export function rim(side, shape, simple) {
         [0.29, 0.155],
         [0.292, 0.154],
       ],
-      ['#141519', '#353748', '#272734', '#15151f'],
+      ['#141519', '#353748', '#272734', '#15151f']
     )
     ring(
       [
         [0.329, 0.155],
         [0.333, 0.153],
       ],
-      ['#373844', black],
+      ['#373844', black]
     )
     for (let i = 0; i < 2; i++)
       for (let j = 0; j < 11; j++) {
@@ -105,7 +105,7 @@ export function rim(side, shape, simple) {
           pt(t + 0.026, 0.303, 0.158),
           pt(t + 0.029, 0.319, 0.156),
           pt(t + 0.009, 0.319, 0.156),
-          j > 7 ? '#e5ff61' : metal,
+          j > 7 ? '#e5ff61' : metal
         )
       }
   }
@@ -117,7 +117,7 @@ export function rim(side, shape, simple) {
       [0.261, 0.149],
       [0.267, 0.151],
     ],
-    [black, '#141625', carbon, bright, graphite],
+    [black, '#141625', carbon, bright, graphite]
   )
   // Vented rotor, with two offset circles of drilled holes.
   ring(
@@ -129,7 +129,7 @@ export function rim(side, shape, simple) {
       [0.236, 0.045],
       [0.257, 0.013],
     ],
-    ['#2b2f43', '#495160', '#848b98', '#4d5565', black, black],
+    ['#2b2f43', '#495160', '#848b98', '#4d5565', black, black]
   )
   ring(
     [
@@ -138,7 +138,7 @@ export function rim(side, shape, simple) {
       [0.125, 0.075],
       [0.127, 0.072],
     ],
-    [carbon, graphite, carbon, black],
+    [carbon, graphite, carbon, black]
   )
   if (!simple) {
     for (let j = 0; j < 26; j++)
@@ -149,7 +149,7 @@ export function rim(side, shape, simple) {
           pt(t + 0.033, r - 0.006, 0.071),
           pt(t + 0.033, r + 0.005, 0.071),
           pt(t - 0.031, r + 0.005, 0.071),
-          black,
+          black
         )
       }
     ring(
@@ -157,28 +157,41 @@ export function rim(side, shape, simple) {
         [0.154, 0.071],
         [0.156, 0.071],
       ],
-      [metal, graphite],
+      [metal, graphite]
     )
     ring(
       [
         [0.222, 0.07],
         [0.224, 0.07],
       ],
-      [metal, graphite],
+      [metal, graphite]
     )
   }
   // A deep forged Y, a directional turbine, and five broad swept blades.
-  const count = [5, 9, 5][k]
+  const count = [5, 9, 6, 5][k]
   for (let i = 0; i < count; i++) {
     const t = (TAU * i) / count
-    const pieces = k === 0 ? [-1, 1] : [1]
+    const pieces = k === 0 || k === 3 ? [-1, 1] : [1]
     for (const j of pieces) {
       const radii = k === 0 ? [0.046, 0.09, 0.146, 0.198, 0.255, 0.267] : [0.045, 0.083, 0.145, 0.233, 0.267]
       const blade = (u, r, offset = 0) => {
         const d = (r - 0.045) / 0.222
-        const v = k === 0 ? j * (0.052 + 0.205 * d * d) : k === 1 ? -0.46 * d ** 1.55 * side : 0.31 * d * side
+        const v =
+          k === 3
+            ? j * (0.035 + 0.185 * d ** 1.6) + side * 0.19 * d
+            : k === 0
+              ? j * (0.052 + 0.205 * d * d)
+              : k === 1
+                ? -0.46 * d ** 1.55 * side
+                : 0.31 * d * side
         const width =
-          k === 0 ? 0.012 + 0.011 * (1 - d) ** 4 : k === 1 ? 0.019 + 0.019 * d * d : 0.033 + 0.006 * d * d
+          k === 3
+            ? 0.02 + 0.012 * (1 - d)
+            : k === 0
+              ? 0.012 + 0.011 * (1 - d) ** 4
+              : k === 1
+                ? 0.019 + 0.019 * d * d
+                : 0.033 + 0.006 * d * d
         const thick = 0.158 - 0.055 * Math.sin((d + 0.109) * 2.75) + 0.012 * (1 - d) + offset
         return pt(t + v + (u * width) / r, r, thick + 0.008 * (1 - Math.abs(u)))
       }
@@ -193,7 +206,7 @@ export function rim(side, shape, simple) {
               ? carbon
               : u === 0.85
                 ? metal
-                : black,
+                : black
       )
       for (const l of sides) grid(b, [0, -0.021], radii, (u, r) => blade(l, r, u), carbon)
       if (!simple && k !== 0)
@@ -210,7 +223,7 @@ export function rim(side, shape, simple) {
       [0.074, 0.159],
       [0.082, 0.144],
     ],
-    [carbon, black, metal, graphite, black, graphite, black],
+    [carbon, black, metal, graphite, black, graphite, black]
   )
   ring(
     [
@@ -219,7 +232,7 @@ export function rim(side, shape, simple) {
       [0.032, 0.182],
     ],
     [metal, bright, carbon],
-    steps(6, 0, TAU),
+    steps(6, 0, TAU)
   )
   if (!simple)
     for (let i = 0; i < 5; i++) {
@@ -229,7 +242,7 @@ export function rim(side, shape, simple) {
         pt(t + 0.084, 0.056, 0.17),
         pt(t + 0.079, 0.067, 0.17),
         pt(t - 0.079, 0.067, 0.17),
-        bright,
+        bright
       )
     }
   return b.geometry(true)
@@ -245,7 +258,7 @@ export function caliper(side, shape, color) {
     angle,
     [0.149, 0.172, 0.231, 0.248],
     (t, x) => v(t, x, 0.084),
-    (_, x) => (x > 0.243 ? '#641725' : c),
+    (_, x) => (x > 0.243 ? '#641725' : c)
   )
   for (const rad of [0.15, 0.247]) grid(b, angle, [0.058, 0.084], (t, y) => v(t, rad, y), rgb(c, 0.59))
   for (let i = 0; i < 4; i++)

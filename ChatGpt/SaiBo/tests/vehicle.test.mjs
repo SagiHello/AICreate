@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Texture, Vector3 } from 'three'
-import { createVehicle } from '../src/vehicle.js'
+import { createVehicle, raceLod } from '../src/vehicle.js'
 import { contour } from '../src/coachwork.js'
 import { chassis } from '../src/chassis.js'
 import { disposeTree } from '../src/geometry.js'
@@ -32,7 +32,7 @@ function inspect(v) {
 }
 
 test('Vehicle batches remain finite with valid indices and a lighter traffic mesh', () => {
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < chassis.length; k++) {
     const v = build(k),
       traffic = build(k, true)
     const hero = inspect(v),
@@ -57,7 +57,7 @@ test('Vehicle batches remain finite with valid indices and a lighter traffic mes
   }
 })
 test('Wheels clear their arches, spin about their own axis and steer at the front only', () => {
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < chassis.length; k++) {
     const v = build(k),
       cfg = contour(k)
     assert.equal(v.wheels.length, 4)
@@ -107,4 +107,18 @@ test('Impact particle pool is bounded, ages out, and respects reduced motion', (
   assert.equal(fx.particles.length, 0)
   assert.ok(!fx.mesh.visible && !fx.flash.visible)
   disposeTree(v.group)
+})
+
+test('Distant rivals use a single cheap silhouette without changing the close inspection model', () => {
+  for (let k = 0; k < chassis.length; k++) {
+    const v = build(k, true)
+    const base = inspect(v)
+    raceLod(v, k, k)
+    assert.ok(inspect(v) - base < 500)
+    const [high, low] = v.group.children
+    assert.ok(v.distance(12, 1) && high.visible && low.layers.isEnabled(2) && !low.layers.isEnabled(0))
+    assert.ok(!v.distance(82, 1) && !high.visible && low.layers.isEnabled(0))
+    assert.ok(v.distance(82, 2) && high.visible)
+    disposeTree(v.group)
+  }
 })

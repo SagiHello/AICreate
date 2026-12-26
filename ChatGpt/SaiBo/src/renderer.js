@@ -1,9 +1,11 @@
 import * as T from 'three'
 import { createArt } from './art.js'
+import { ItemEffects } from './item-fx.js'
+import { spinAngle } from './items.js'
 import { ContactFX } from './impact.js'
 import { Pipeline, wetRoad } from './pipeline.js'
 import { createCity, skyMesh } from './city.js'
-import { createVehicle } from './vehicle.js'
+import { createVehicle, raceLod } from './vehicle.js'
 import { circuits, clamp, damp, mod, TAU } from './circuits.js'
 import { Batch, plain, point, vec, disposeTree } from './geometry.js'
 import { ghostAt } from './race.js'
@@ -61,6 +63,7 @@ export class View {
     this.pipeline = new Pipeline(canvas)
     this.scene = new T.Scene()
     this.cam = new T.PerspectiveCamera(55, 16 / 9, 0.09, 1070)
+    this.cam.layers.enable(1)
     this.scene.background = new T.Color('#0b1232')
     this.scene.fog = new T.Fog('#1e488d', 25, 375)
     this.vehicles = new T.Group()
@@ -80,8 +83,8 @@ export class View {
   resize(width, height, quality) {
     this.w = width
     this.h = height
-    this.quality = quality
-    this.pipeline.setSize(width, height, quality, this.scale)
+    this.quality = this.eco && quality === 1 ? 0 : quality
+    this.pipeline.setSize(width, height, this.quality, this.scale)
     this.cam.aspect = width / height
     this.cam.updateProjectionMatrix()
   }
@@ -103,6 +106,7 @@ export class View {
     this._build('pit')
     if (this.active !== 'pit') this.drag = 0.76
     this.active = 'pit'
+    this.sparks = this.ghost = this.fleet = this.itemFX = null
     disposeTree(this.vehicles, this.art.keep)
     this.car = createVehicle(car, paint, this.art)
     this.vehicles.add(this.car.group)
@@ -151,7 +155,7 @@ export class View {
           (x * this.w * 0.5 * this.zoom) / factor,
           ((-y * this.zoom) / factor + 0.024) * h * 0.5,
           this.w,
-          h,
+          h
         )
       } else {
         cam.fov = (2 * Math.atan((0.5 * framing) / (radius * this.zoom)) * 180) / Math.PI
@@ -173,7 +177,7 @@ export class View {
         portrait ? 0 : -0.166 * this.w,
         portrait ? h * 0.155 : h * 0.026,
         this.w,
-        h,
+        h
       )
     }
     this.env.sky.position.copy(cam.position)
@@ -189,6 +193,7 @@ export class View {
   setRace(race) {
     this.cam.clearViewOffset()
     this.active = 'race'
+    this.car = null
     this._build(race.course.id)
     disposeTree(this.vehicles, this.art.keep)
     this.fleet = [race.player, ...race.rivals].map((data, index) => {
@@ -196,8 +201,9 @@ export class View {
         simple: index !== 0,
       })
       this.vehicles.add(car.group)
-      return car
+      return raceLod(car, data.car ?? race.car, data.paint ?? race.paint)
     })
+    this.itemFX = race.items ? new ItemEffects(this.vehicles, this.art.shine) : null
     this.sparks = new ContactFX(this.vehicles, this.art.shine)
     this.ghost = null
     if (race.ghost) {
@@ -211,8 +217,8 @@ export class View {
   _pose(model, course, driver, dt, time) {
     const n = course.sample(driver.s, driver.x)
     model.group.position.set(...point(n, 0.014))
-    model.group.rotation.set(n.slope, -n.dir - (driver.yaw || 0), n.bank, 'YXZ')
-    model.animate(driver, dt, time, course.id === 1 ? 1 : 0)
+    model.group.rotation.set(n.slope, -n.dir - (driver.yaw || 0) - spinAngle(driver), n.bank, 'YXZ')
+    if (model.detailed !== false) model.animate(driver, dt, time, course.id === 1 ? 1 : 0)
     return n
   }
   race(race, dt, time, settings) {
@@ -228,7 +234,10 @@ export class View {
         ai = race.rivals[i]
       const gap = mod(ai.s - p.s + c.length / 2, c.length) - c.length / 2
       car.group.visible = gap > -5.05 && gap < 248 && (gap > -2.65 || Math.abs(ai.x - p.x) > 1.6)
-      if (car.group.visible) this._pose(car, c, ai, dt, time)
+      if (car.group.visible) {
+        car.detailed = car.distance(gap, this.quality)
+        this._pose(car, c, ai, dt, time)
+      }
       this.positions.push({ gap, id: i, world: car.group.position })
     }
     if (this.ghost) {
@@ -245,7 +254,7 @@ export class View {
       this.lean,
       reduced ? 0 : clamp(-p.steer * 0.026 - here.bend * p.speed * 0.026, -0.054, 0.054),
       5,
-      dt,
+      dt
     )
     this.sway = damp(this.sway, clamp(p.lateral * 0.051, -0.61, 0.61), 8, dt)
     const hit = reduced ? 0 : p.shock
@@ -257,7 +266,8 @@ export class View {
     const back = 7.64 + narrow * 3.99 + this.boost * 0.41
     const height = 2.69 + narrow * 1.5 + speed * 0.23
     const aim = 12.7 + speed * 3
-    const side = clamp(p.x * 0.947 - this.sway, -c.half + 1.28, c.half - 1.28)
+    let side = clamp(p.x * 0.947 - this.sway, -c.half + 1.28, c.half - 1.28)
+    if (p.route) side = p.route * Math.max(1.28, side * p.route)
     const offset = pov ? 1.45 : -back
     cam.position.copy(WORLD(c, p.s + offset, pov ? p.x : side, pov ? 1.288 : height))
     // Kick in the local road frame so the same impact reads from either
@@ -278,6 +288,7 @@ export class View {
     cam.updateProjectionMatrix()
     this.env.focus(p, cam, this.quality)
     this.sparks.draw(c, p, dt, reduced)
+    this.itemFX?.draw(race, settings)
     const normal = UP.clone().applyEuler(new T.Euler(here.slope, -here.dir, here.bank, 'YXZ'))
     this.pipeline.render(this.scene, cam, this.env.surface, vec(point(here)), normal, {
       boost: reduced ? 0 : this.boost,

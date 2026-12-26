@@ -32,7 +32,8 @@ await build({
 if (process.argv.includes('--portable')) {
   const dir = '.artifacts'
   await mkdir(dir, { recursive: true })
-  const encoding = async (name, mime) => 'data:' + mime + ';base64,' + (await readFile(name)).toString('base64')
+  const encoding = async (name, mime) =>
+    'data:' + mime + ';base64,' + (await readFile(name)).toString('base64')
   let css = await readFile('style.css', 'utf8')
   let html = await readFile('index.html', 'utf8')
   for (const [file, mime] of [
@@ -52,9 +53,17 @@ if (process.argv.includes('--portable')) {
     ['three-LICENSE.txt', 'Rajdhani-LICENSE.txt'].map((f) => readFile('assets/' + f, 'utf8'))
   )
   html = html
-    .replace(/<link rel="stylesheet" href="style\.css"\s*\/?\s*>/, () => '<style>' + css + '</style>')
-    .replace('<script src="game.js" defer></script>', () => '<script>' + script + '</script>')
+    .replace(
+      /<link rel="stylesheet" href="style\.css(?:\?v=[\d.]+)?"\s*\/?\s*>/,
+      () => '<style>' + css + '</style>'
+    )
+    .replace(
+      /<script src="game\.js(?:\?v=[\d.]+)?" defer><\/script>/,
+      () => '<script>' + script + '</script>'
+    )
     .replace('</html>', () => '<!--\n' + licenses.join('\n') + '\n-->\n</html>')
+  if (/src="game\.js|href="style\.css|(?:url\(['"]|src=")assets\//.test(html))
+    throw new Error('Incomplete portable build')
   await writeFile(dir + '/Neon-Apex.html', html)
   console.log('Portable copy: ' + dir + '/Neon-Apex.html')
 }

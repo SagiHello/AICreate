@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { splitSurface, junctions, districtSky } from './junctions.js'
 import { Batch, plain, point, rgb, mixColor } from './geometry.js'
 import { mod, randomSource } from './circuits.js'
 import { tile, gateTexture } from './art.js'
@@ -17,7 +18,7 @@ export function skyMesh(art, course) {
     new T.CylinderGeometry(695, 695, 850, 72, 1, true),
     new T.MeshBasicMaterial({
       side: T.BackSide,
-      map: art.skies[course.id],
+      map: art.skies[course.id] ?? districtSky(course.id === 3),
       fog: false,
       depthWrite: false,
       color: course.id === 0 ? 0xdfecff : 0xffffff,
@@ -25,7 +26,7 @@ export function skyMesh(art, course) {
   )
   sky.renderOrder = -10
   sky.frustumCulled = false
-  sky.rotation.y = [1.47, 2.22, 0.76][course.id]
+  sky.rotation.y = [1.47, 2.22, 0.76, 1.36, 1.79][course.id]
   return sky
 }
 
@@ -50,7 +51,7 @@ function billboard(sign, base, center, ang, w, h, id, reverse = false) {
 
 // Place buildings outside a sampled road envelope. Group by city block for culling.
 function towers(parent, c, mat, rand, place) {
-  const safe = (x, z, r) => !c.path.some((n) => (x - n.x) ** 2 + (z + n.y) ** 2 < (c.half + r + 4) ** 2)
+  const safe = (x, z, r) => !c.envelope.some((n) => (x - n.x) ** 2 + (z + n.y) ** 2 < (c.half + r + 4) ** 2)
   const placed = [],
     cells = new Map()
   const get = (x, z) => {
@@ -66,6 +67,7 @@ function towers(parent, c, mat, rand, place) {
         if (layer === 0 && (c.viaduct(s) || c.tunnel(s) || rand() < (c.id === 0 ? 0.09 : 0.31))) continue
         if ((c.id === 2 && rand() < 0.47) || (c.id === 1 && rand() < 0.34)) continue
         if (openQuay(c, s, side)) continue
+        if (c.id >= 3 && (rand() < 0.36 || (c.id === 3 && layer === 0 && rand() < 0.49))) continue
         const loc = c.sample(s + rand() * 19, distance * side)
         const x = loc.x,
           z = -loc.y
@@ -85,10 +87,22 @@ function towers(parent, c, mat, rand, place) {
         const q = (a, b, k) => [x + a * co + k * si, b, z - a * si + k * co]
         const start = -34
         const height =
-          loc.h + (7 + rand() ** 1.65 * (layer === 0 ? 75 : 128)) * (c.id === 0 ? 1 : c.id === 1 ? 0.57 : 0.51)
+          loc.h +
+          (7 + rand() ** 1.65 * (layer === 0 ? 75 : 128)) * (c.id === 0 ? 1 : c.id === 1 ? 0.57 : 0.51)
         const near = layer === 0
         const v = Math.floor(rand() * 8)
-        const tone = rgb(c.id === 1 ? '#ffb9a9' : c.id === 2 ? '#b8a3ff' : '#adc7ff', 0.72 + rand() * 0.28)
+        const tone = rgb(
+          c.id === 1
+            ? '#ffb9a9'
+            : c.id === 2
+              ? '#b8a3ff'
+              : c.id === 3
+                ? '#77ffcf'
+                : c.id === 4
+                  ? '#ff9cdf'
+                  : '#adc7ff',
+          0.72 + rand() * 0.28
+        )
         const shine = rand() < 0.46 ? c.color : rand() < 0.7 ? c.accent : '#6895ff'
         const pts = [
           [-w * 0.5, d * 0.5],
@@ -180,7 +194,7 @@ function gate(group, c, materials, f) {
     solid.beam(f(0, x * 0.972, 0.25), f(0, x * 0.972, 6.55), 0.22, 0.92, co)
     solid.beam(f(0, x, 4.66), f(0, x * 0.73, 7.25), 0.67, 0.85, chrome, true)
     solid.beam(f(-0.24, x, 4.48), f(-0.24, x * 0.73, 7.09), 0.24, 0.41, c.accent)
-    billboard(sign, solid, f(-0.77, x * 1.14, 6.83), -c.at(0).dir, 2.8, 6.86, 12 + c.id)
+    billboard(sign, solid, f(-0.77, x * 1.14, 6.83), -c.at(0).dir, 2.8, 6.86, [12, 13, 14, 6, 4][c.id])
     solid.beam(f(0, x * 1.36, -0.14), f(0, x * 1.36, 11.91), 0.14, 0.14, co)
     solid.beam(f(0, x * 1.13, -0.24), f(0, x * 1.13, 10.31), 0.74, 0.79, black, true)
     for (let i = 0; i < 3; i++) {
@@ -324,12 +338,13 @@ function roadside(c, f, road, mats, root, partition) {
       fx = new Batch()
       partition.push({ group: g, s: mod((i + packet / 2) * ds, c.length) })
     }
-    road.quad(f(s, -half), f(s, half), f(t, half), f(t, -half), white, [
-      0,
-      ((i + 1) * count) / n,
-      1,
-      (i * count) / n,
-    ])
+    if (!splitSurface(c, road, b, s, t, (i * count) / n, ((i + 1) * count) / n))
+      road.quad(f(s, -half), f(s, half), f(t, half), f(t, -half), white, [
+        0,
+        ((i + 1) * count) / n,
+        1,
+        (i * count) / n,
+      ])
     const tunnel = c.tunnel(mid)
     const bridge = c.viaduct(mid)
     const bend = c.at(mid + 6).bend
@@ -381,7 +396,7 @@ function roadside(c, f, road, mats, root, partition) {
       if (!tunnel && !bridge && !openQuay(c, s, side) && i % 16 === (side < 0 ? 3 : 10)) {
         const idx = Math.floor(rand() * 16)
         let id = idx > 11 ? spec % 4 : idx >= 8 && idx <= 9 ? 10 : idx
-        if (s < 55) id = side < 0 ? [1, 2, 1][c.id] : [0, 3, 3][c.id]
+        if (s < 55) id = side < 0 ? [1, 2, 1, 1, 0][c.id] : [0, 3, 3, 2, 3][c.id]
         if (s > c.length - 65) id = side < 0 ? 5 : 7
         const h = id < 4 ? 10.8 : id < 8 ? 14.2 : 7.41,
           w = id < 4 ? 10.8 : id < 8 ? 6.68 : 11.4
@@ -428,6 +443,7 @@ export function createCity(course, art, mirror) {
   const seed = randomSource(9123 + course.id * 237)
   towers(root, course, mats, seed, buildings)
   gate(root, course, mats, f)
+  junctions(root, course, mats, f, sections)
   viaduct(course, extra, f)
   sections.push(...addLandmarks(root, course, mats.solid, f))
   const bridges = [
@@ -435,7 +451,8 @@ export function createCity(course, art, mirror) {
     [0.078, 0.26, 0.648, 0.947],
     [0.063, 0.153, 0.511, 0.667, 0.885],
   ]
-  for (const fraction of bridges[course.id]) overpass(course, extra, fraction * course.length, f)
+  for (const fraction of course.bridges ?? bridges[course.id])
+    overpass(course, extra, fraction * course.length, f)
   for (const pad of course.pads) padMesh(extra, fx, f, pad)
   const w = course.half * 1.82,
     n = 36
@@ -472,7 +489,7 @@ export function createCity(course, art, mirror) {
   const len = course.length
   function focus(p, cam, quality) {
     sky.position.copy(cam.position)
-    sky.position.y += [149, 132, 136][course.id]
+    sky.position.y += [149, 132, 136, 144, 144][course.id]
     const forward = quality === 0 ? 265 : 371
     for (const batch of sections) {
       const range = mod(batch.s - p.s + len * 0.5, len) - len * 0.5

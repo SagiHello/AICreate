@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#060a17">
-  <meta name="description" content="霓虹疾速 NEON APEX，三条未来都市赛道、六车街头赛与个人幽灵计时挑战。">
+  <meta name="description" content="霓虹疾速 NEON APEX，五条未来都市赛道、四款原创赛车，道具竞速、街头竞速与幽灵计时挑战。支持触屏操作。">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2.0.0">
   <title>霓虹疾速 · NEON APEX</title>
 </head>
 <body>
@@ -82,7 +85,7 @@
       </div>
     </div>
     <button id="current" class="current" data-action="events" aria-label="选择赛道与比赛模式">
-      <span class="course-line"><svg><use href="#i-track"/></svg>赛事选择 <small id="course-no">01 / 03</small></span>
+      <span class="course-line"><svg><use href="#i-track"/></svg>赛事选择 <small id="course-no">01 / 05</small></span>
       <span class="course-body"><canvas id="mini-course" aria-hidden="true"></canvas>
         <span><strong id="now-course"></strong><span id="now-info"></span></span>
         <svg class="go"><use href="#i-right"/></svg>
@@ -103,7 +106,7 @@
     <button class="back" data-action="home"><svg><use href="#i-back"/></svg> 返回</button>
     <div id="rotate-area" aria-label="拖动旋转赛车"></div>
     <div class="garage-text">
-      <div class="eyebrow">车库 <span>/</span> GARAGE</div>
+      <div class="eyebrow">车库 <span>/</span> GARAGE <small id="car-index"></small></div>
       <div class="car-name">
         <button class="icon" data-action="prevCar" aria-label="上一辆车"><svg><use href="#i-left"/></svg></button>
         <div><h2 id="car-name"></h2><p id="car-model"></p></div>
@@ -142,6 +145,8 @@
         <button class="icon" data-action="pause" aria-label="暂停" title="暂停 (Esc)"><svg><use href="#i-pause"/></svg></button>
       </div>
       <div id="navigator" hidden><svg><use href="#i-turn"/></svg><span></span></div>
+      <div id="junction" hidden><b></b><span></span><b></b></div>
+      <div id="effect-state" hidden><i></i><span></span></div>
       <canvas id="map" aria-label="路线与车辆位置"></canvas>
       <div class="dashboard">
         <div class="digits"><span id="gear">1</span><strong id="speed">000</strong><span class="unit">KM/H</span></div>
@@ -171,6 +176,6 @@
 </main>
 <audio id="score" src="assets/afterburn.mp3" preload="none" loop></audio>
 <noscript>请启用 JavaScript 后重新打开游戏。</noscript>
-<script src="game.js" defer></script>
+<script src="game.js?v=2.0.0" defer></script>
 </body>
 </html>

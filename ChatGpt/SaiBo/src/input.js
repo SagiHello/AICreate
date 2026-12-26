@@ -44,6 +44,19 @@ export class Controls {
       this.pointers.set(e.pointerId, btn.dataset.hold)
       this.highlight()
     })
+    // Pointer capture keeps the pedal under one thumb held while the other
+    // glides across steering or switches pedals, including in mobile Safari.
+    touch.addEventListener('pointermove', (e) => {
+      const old = this.pointers.get(e.pointerId)
+      if (!old || !actions.racing()) return
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-hold]')
+      const next = el?.dataset.hold
+      if (!next || old === next) return
+      const isSteering = (x) => x === 'left' || x === 'right'
+      if (isSteering(old) !== isSteering(next)) return
+      this.pointers.set(e.pointerId, next)
+      this.highlight()
+    })
     const release = (e) => {
       if (this.pointers.delete(e.pointerId)) this.highlight()
     }
@@ -82,7 +95,7 @@ export class Controls {
         e.preventDefault()
         actions.zoom(Math.exp(-e.deltaY * 0.0013))
       },
-      { passive: false },
+      { passive: false }
     )
   }
   highlight() {

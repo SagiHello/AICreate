@@ -27,7 +27,7 @@ export function loadProfile(touch = false, reduced = false) {
   const bool = (name, base = false) => (typeof prev[name] === 'boolean' ? prev[name] : base)
   const saved = {}
   for (let t = 0; t < circuits.length; t++)
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < 7; k++) {
       const id = t + '-' + k
       const r = prev.records?.[id]
       if (!isTime(r?.time) || !cars[r?.car]) continue
@@ -36,9 +36,10 @@ export function loadProfile(touch = false, reduced = false) {
   return {
     track: num('track', circuits.length - 1),
     mode: num('mode', 1),
+    items: bool('items', true),
     difficulty: num('difficulty', 2, 1),
     car: numCar(prev.car),
-    colors: cars.map((c, i) => safeInt(prev.colors?.[i], 0, paints.length - 1, [0, 4, 1][i])),
+    colors: cars.map((c, i) => safeInt(prev.colors?.[i], 0, paints.length - 1, [0, 4, 1, 6][i])),
     quality: num('quality', 2, touch ? 1 : 2),
     camera: num('camera', 1),
     music: num('music', 100, 52),
@@ -56,7 +57,7 @@ function numCar(n) {
 }
 export const saveProfile = (profile) => store(KEY, profile)
 export const recordKey = (profile, track = profile.track) =>
-  track + '-' + (profile.mode ? 3 : profile.difficulty)
+  track + '-' + (profile.mode ? 3 : profile.difficulty + (profile.items ? 4 : 0))
 export function loadGhost(profile) {
   if (!profile.mode || !profile.showGhost) return null
   const g = read(REPLAY_TAG + profile.track)
@@ -70,7 +71,12 @@ export function loadGhost(profile) {
     g.time !== profile.records[recordKey(profile)]?.time
   )
     return null
-  return { car: numCar(g.car), paint: safeInt(g.paint, 0, paints.length - 1, 0), trace: g.trace, time: g.time }
+  return {
+    car: numCar(g.car),
+    paint: safeInt(g.paint, 0, paints.length - 1, 0),
+    trace: g.trace,
+    time: g.time,
+  }
 }
 export function saveResult(profile, race) {
   const key = recordKey(profile)

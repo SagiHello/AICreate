@@ -1,10 +1,11 @@
+import { spinAngle } from './items.js'
 import { chassis } from './chassis.js'
 import { clamp, mod } from './circuits.js'
 
 // Rounded oriented rectangles in the road's tangent plane. Coordinates are
 // lateral displacement x and forward distance s. Positive yaw turns right.
 const shapeOf = (driver) => chassis[driver.car]
-const basis = (body, angle = body.yaw) => {
+const basis = (body, angle = body.yaw + spinAngle(body)) => {
   const { width, rear, shoulder, mass } = shapeOf(body)
   return {
     u: Math.cos(angle),
@@ -26,12 +27,14 @@ export function manifold(a, b, course) {
   const ds = mod(b.s - a.s + course.length * 0.5, course.length) - course.length * 0.5
   const dx = b.x - a.x
   if (Math.abs(ds) > 6.55 || Math.abs(dx) > 5.44) return null
-  const bend = course.at(a.s + ds * 0.5).bend
-  const scale = clamp(1 - 0.5 * (a.x + b.x) * bend, 0.82, 1.18)
+  if (a.x * b.x < 0 && course.forkAt(a.s) && course.forkAt(b.s)) return null
+  const branch = course.branch(a.s + ds * 0.5, a.x)
+  const bend = branch?.bend ?? course.at(a.s + ds * 0.5).bend
+  const scale = branch?.stretch ?? clamp(1 - 0.5 * (a.x + b.x) * bend, 0.82, 1.18)
   const gap = ds * scale
   if (dx * dx + gap * gap > 29.7) return null
-  const A = basis(a, a.yaw - 0.5 * ds * bend),
-    B = basis(b, b.yaw + 0.5 * ds * bend)
+  const A = basis(a, a.yaw + spinAngle(a) - 0.5 * ds * bend),
+    B = basis(b, b.yaw + spinAngle(b) + 0.5 * ds * bend)
   let depth = Infinity,
     nx = 0,
     ns = 0
@@ -138,11 +141,33 @@ function grind(r, side, strength, x, s) {
   }
 }
 
+// Shared limits for both tyre/rail and car/car penetration correction.
+// A short tapered nose gives a straddling car time to follow its chosen road.
+export function roadBounds(course, d) {
+  const outer = barrierLimit(course, d)
+  const f = course.forkAt(d.s)
+  if (!f) return [-outer, outer]
+  const s = mod(d.s, course.length)
+  const inner = Math.max(0.001, (course.half - outer) * Math.min(1, (s - f.start) / 10, (f.end - s) / 10))
+  return (d.route || Math.sign(d.x) || 1) > 0 ? [inner, outer] : [-outer, -inner]
+}
 function wall(r, d, dt) {
+  const f = r.course.forkAt(d.s)
+  if (!f) d.route = 0
+  else if (!d.route) {
+    d.route = Math.sign(d.x) || Math.sign(d.lateral) || 1
+    if (d === r.player) r.routes[f.index] = d.route
+  }
+  const [lo, hi] = roadBounds(r.course, d)
+  if (d.x >= lo && d.x <= hi) return
+  const side = d.x < lo ? -1 : 1
+  d.x = side < 0 ? lo : hi
+  const inner = d.route && side !== d.route
   const limit = barrierLimit(r.course, d)
-  if (Math.abs(d.x) <= limit) return
-  const side = Math.sign(d.x)
-  d.x = limit * side
+  if (inner && Math.abs(d.x) < r.course.half - limit - 0.001) {
+    d.lateral = d.route * Math.max(0, d.route * d.lateral)
+    return
+  }
   const closing = Math.max(0, d.lateral * side)
   const end = clamp(side * d.yaw * 14, -1, 1) * 1.77
   const fresh = d.wallSide !== side || r.time - d.wallTouch > 0.194
@@ -175,10 +200,10 @@ function pair(r, a, b, m) {
   // Remove interpenetration along the minimum separating axis. If a car
   // is pinned against a wall the other car takes the remaining correction.
   const amount = depth + 0.0015
-  const al = barrierLimit(r.course, a),
-    bl = barrierLimit(r.course, b)
+  const [ao, al] = roadBounds(r.course, a),
+    [bo, bl] = roadBounds(r.course, b)
   const separation = dx + amount * nx
-  a.x = clamp(a.x - amount * wa * nx, Math.max(-al, -bl - separation), Math.min(al, bl - separation))
+  a.x = clamp(a.x - amount * wa * nx, Math.max(ao, bo - separation), Math.min(al, bl - separation))
   b.x = a.x + separation
   a.s -= (amount * wa * ns) / scale
   b.s += (amount * wb * ns) / scale

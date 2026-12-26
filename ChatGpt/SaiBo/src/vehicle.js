@@ -156,12 +156,12 @@ export function createVehicle(model, paint, maps, { ghost = false, simple = fals
           body,
           maps.shine,
           s * 0.772,
-          [0.781, 0.704, 0.531][model],
-          shape.front + [0.24, 0.399, 0.061][model],
+          [0.781, 0.704, 0.55, 0.663][model],
+          shape.front + [0.24, 0.399, 0.061, 0.284][model],
           0.76,
           0.272,
           '#8afaff',
-          0.93,
+          0.93
         )
       }
       const x = s * port[0]
@@ -182,7 +182,7 @@ export function createVehicle(model, paint, maps, { ghost = false, simple = fals
             opacity: op,
             depthWrite: false,
             blending: T.AdditiveBlending,
-          }),
+          })
         )
         mesh.rotation.x = Math.PI / 2
         mesh.position.z = length / 2
@@ -266,8 +266,70 @@ export function createVehicle(model, paint, maps, { ghost = false, simple = fals
         envelope.push(new T.Vector3(sign * x, 0.075, shape.front - 0.142 + 0.24 * x ** 3))
         envelope.push(new T.Vector3(sign * x, 0.075, shape.rear + 0.19 - 0.22 * x ** 3))
       }
-      envelope.push(new T.Vector3(sign * 0.64, [1.355, 1.239, 1.377][model], 0.22))
-      envelope.push(new T.Vector3(sign * 1.119, [1.443, 1.197, 1.037][model], shape.rear - 0.1))
+      envelope.push(new T.Vector3(sign * 0.64, [1.355, 1.239, 1.377, 1.251][model], 0.22))
+      envelope.push(new T.Vector3(sign * 1.119, [1.443, 1.197, 1.276, 0.961][model], shape.rear - 0.1))
     }
   return { group, body, wheels, envelope, animate }
+}
+
+// A single inexpensive mesh for distant traffic and the low-resolution
+// reflection pass. The body and glass still follow the selected chassis.
+// Camera layer 0 is shared, 1 for detail, 2 for balanced-quality mirrors.
+export function raceLod(car, model, paint) {
+  const b = new Batch(),
+    shape = contour(model)
+  const colour = paints[paint][1],
+    frame = '#111728',
+    glass = '#233454'
+  const row = (z) => {
+    const a = shape.at(z),
+      w = a.w
+    const p = [
+      [-w, 0.134, a.around(w)],
+      a.top(-w),
+      a.top(-w * 0.76),
+      a.top(0),
+      a.top(w * 0.76),
+      a.top(w),
+      [w, 0.134, a.around(w)],
+    ]
+    return p
+  }
+  const sweep = (fn, start, end, n, tones) => {
+    let last = fn(start)
+    for (let j = 1; j <= n; j++) {
+      const line = fn(start + ((end - start) * j) / n)
+      for (let i = 0; i < line.length - 1; i++) b.quad(last[i], last[i + 1], line[i + 1], line[i], tones[i])
+      last = line
+    }
+  }
+  sweep(row, shape.front, shape.rear, 11, Array(6).fill(colour))
+  for (const z of [shape.front, shape.rear]) b.polygon(row(z), colour)
+  const canopy = (z) => {
+    const a = shape.glassAt(-1, z),
+      d = shape.glassAt(1, z)
+    return [a.window(1), a.panel(0.92), d.panel(0.92), d.window(1)]
+  }
+  sweep(canopy, shape.z0, shape.z1, 7, [glass, glass, glass])
+  b.box(0, 0.149, 0, 1.95, 0.142, shape.rear * 1.85, frame)
+  b.box(0, 0.663, shape.rear, 1.72, 0.178, 0.062, frame)
+  for (const side of [-1, 1]) {
+    b.box(side * 0.602, 0.681, shape.rear + 0.038, 0.482, 0.079, 0.053, '#ff1334')
+    b.box(side * 0.711, 0.553, shape.front, 0.412, 0.069, 0.036, '#bdeeff')
+    for (const z of shape.axles) b.box(side * (shape.width - 0.126), 0.311, z, 0.289, 0.626, 0.555, frame)
+  }
+  if (model !== 3) b.box(0, [1.324, 1.195, 1.226][model], shape.rear - 0.09, 2.012, 0.073, 0.23, frame)
+  const high = new T.Group()
+  for (const obj of [...car.group.children]) high.add(obj)
+  high.traverse((o) => o.layers.set(1))
+  car.group.add(high)
+  const low = b.put(car.group, plain())
+  low.layers.set(2)
+  car.distance = (gap, quality) => {
+    const remote = gap > [40, 62, 96][quality]
+    high.visible = !remote
+    low.layers.set(remote ? 0 : 2)
+    return !remote
+  }
+  return car
 }

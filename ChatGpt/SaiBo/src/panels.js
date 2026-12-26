@@ -1,6 +1,15 @@
 import { cars, circuits, paints, difficulties, modes, timeText, pad2 } from './circuits.js'
 import { recordKey } from './profile.js'
 import { drawMap } from './maps.js'
+import { catalogue } from './items.js'
+import { symbols } from './item-fx.js'
+const raceName = (p) => (p.items && !p.mode ? '道具竞速' : modes[p.mode])
+const itemIcon = (key) =>
+  '<svg class="item-symbol" style="color:' +
+  catalogue[key].color +
+  '" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="' +
+  symbols[key] +
+  '"/></svg>'
 
 export const $ = (id) => document.getElementById(id)
 export const icon = (id, cls = '') =>
@@ -81,6 +90,11 @@ const keycaps = (text) =>
     .join('')
 const choiceLabel = (t, v) => '<div class="setting"><span>' + t + '</span>' + v + '</div>'
 function guide(touch) {
+  const props = Object.entries(catalogue)
+    .map(
+      ([key, item]) => '<div>' + itemIcon(key) + '<b>' + item.name + '</b><span>' + item.tip + '</span></div>'
+    )
+    .join('')
   const keys = guideRows
     .map(
       ([name, a, b, g]) =>
@@ -96,19 +110,35 @@ function guide(touch) {
     .join('')
   return (
     heading('操作指南', 'HOW TO RACE') +
-    '<div class="guide-content"><div class="controls-table"><div><strong>动作</strong><span>键盘</span><span>手柄</span></div>' +
-    keys +
-    '</div>' +
+    '<div class="guide-content' +
+    (touch ? ' on-phone' : '') +
+    '">' +
+    (touch
+      ? '<div class="phone-tip"><b>双手触控</b><span>左手按住方向键，左右滑动换向。右手可同时按漂移或氮气。</span><span>默认自动加速。关闭设置中的自动油门后，按住右下角油门起步。</span></div>'
+      : '<div class="controls-table"><div><strong>动作</strong><span>键盘</span><span>手柄</span></div>' +
+        keys +
+        '</div>') +
     '<div class="tips"><h3>' +
     icon('wheel') +
     ' 驾驶技巧</h3>' +
     '<p><b>入弯</b> 跟随路边箭头转向，急弯前松油或轻刹。撞上护栏会损失速度。</p>' +
     '<p><b>漂移</b> 时速超过 58 km/h 后，转向时按住漂移键蓄能。持续 0.35 秒再松开，可短暂提速。</p>' +
     '<p><b>氮气</b> 驶过青色加速带或跟在对手车尾都能蓄能。直道按住氮气键冲刺。</p>' +
-    '<p><b>触屏</b> 在设置中' +
-    (touch ? '可单独调整自动油门。' : '打开触屏按键和自动油门。') +
-    '左侧转向，右侧操作踏板。</p></div></div>' +
-    '<div class="dialog-foot"><small>F 全屏　 M 静音　 R 重新比赛</small>' +
+    (touch
+      ? ''
+      : '<p><b>触屏</b> 在设置中打开触屏按键和自动油门。左手按住方向键可滑动换向，右手控制踏板。</p>') +
+    '<p><b>分岔</b> 提前靠左或靠右选路。青色高架有加速带，金色捷径更短。</p></div></div>' +
+    '<section class="guide-items"><h3>道具竞速 <small>驶过自动触发，留意路面图标</small></h3>' +
+    props +
+    '</section>' +
+    (touch
+      ? '<details class="other-input"><summary>键盘与手柄操作</summary><div class="controls-table"><div><strong>动作</strong><span>键盘</span><span>手柄</span></div>' +
+        keys +
+        '</div></details>'
+      : '') +
+    '<div class="dialog-foot"><small>' +
+    (touch ? '支持横屏和竖屏' : 'F 全屏　 M 静音　 R 重新比赛') +
+    '</small>' +
     press('close', '知道了', 'tick', 'primary') +
     '</div>'
   )
@@ -154,9 +184,9 @@ export class Panels {
   home() {
     const p = this.p,
       t = circuits[p.track]
-    $('course-no').textContent = pad2(p.track + 1) + ' / 03'
+    $('course-no').textContent = pad2(p.track + 1) + ' / ' + pad2(circuits.length)
     $('now-course').textContent = t.name
-    $('now-info').textContent = modes[p.mode] + '  ·  ' + (p.mode ? '1 圈' : '2 圈')
+    $('now-info').textContent = raceName(p) + '  ·  ' + (p.mode ? '1 圈' : '2 圈')
     drawMap($('mini-course'), t)
     $('audio-icon').setAttribute('href', p.mute ? '#i-mute' : '#i-sound')
     const sound = $('audio-icon').closest('button')
@@ -167,6 +197,7 @@ export class Panels {
     const c = cars[car]
     $('car-name').textContent = c.name
     $('car-model').textContent = c.model + '   /   ' + c.type
+    $('car-index').textContent = pad2(car + 1) + ' / ' + pad2(cars.length)
     $('color-name').textContent = paints[paint][0]
     $('car-stats').innerHTML = ['极速', '加速', '操控']
       .map(
@@ -198,7 +229,13 @@ export class Panels {
       .join('')
   }
   events(reset = false) {
-    if (reset) this.draft = { track: this.p.track, mode: this.p.mode, difficulty: this.p.difficulty }
+    if (reset)
+      this.draft = {
+        track: this.p.track,
+        mode: this.p.mode,
+        difficulty: this.p.difficulty,
+        items: this.p.items,
+      }
     const d = this.draft
     const selected = circuits[d.track]
     const cards = circuits
@@ -222,7 +259,7 @@ export class Panels {
           t.level +
           '</span></div>' +
           '<div class="course-meta">' +
-          t.light +
+          (t.forks.length ? t.forks.length + ' 处分岔' : t.light) +
           ' <em>/</em> ' +
           (t.length / 1000).toFixed(2) +
           ' km <em>/</em> ' +
@@ -243,13 +280,28 @@ export class Panels {
       'events',
       heading('赛事选择', 'RACE SELECT') +
         '<div class="event-mode">' +
-        options([icon('flag') + '街头竞速', icon('clock') + '计时挑战'], d.mode, 'mode') +
+        '<div class="seg">' +
+        btn('mode', 2, icon('bolt') + '道具竞速', !d.mode && d.items) +
+        btn('mode', 0, icon('flag') + '街头竞速', !d.mode && !d.items) +
+        btn('mode', 1, icon('clock') + '计时挑战', !!d.mode) +
+        '</div>' +
         '<p>' +
-        (d.mode ? '独自跑完一圈，挑战自己的最快纪录。' : '与 5 名对手竞速，两圈后率先冲线获胜。') +
+        (d.mode
+          ? '独自跑完一圈，挑战自己的最快纪录。'
+          : d.items
+            ? '驶过即触发道具，小心香蕉皮。'
+            : '六车两圈，仅保留氮气加速带。') +
         '</p></div>' +
         '<div class="course-set">' +
         cards +
         '</div>' +
+        (d.items && !d.mode
+          ? '<div class="item-ribbon">' +
+            Object.entries(catalogue)
+              .map(([key, a]) => '<span>' + itemIcon(key) + a.name + '</span>')
+              .join('') +
+            '</div>'
+          : '') +
         '<div class="event-foot">' +
         choose +
         press('acceptRace', '确认选择', 'tick', 'primary') +
@@ -288,7 +340,7 @@ export class Panels {
         '<div class="resume-info">' +
         circuits[p.track].name +
         '　 /　' +
-        modes[p.mode] +
+        raceName(p) +
         (p.mode ? '' : '　 /　' + difficulties[p.difficulty]) +
         '</div>' +
         '<div class="stack">' +
@@ -305,7 +357,7 @@ export class Panels {
   finish(r, result) {
     const trial = r.mode,
       win = trial ? r.time < (result.old?.time || Infinity) : r.place === 1
-    const subtitle = trial ? 'TIME TRIAL' : 'STREET RACE'
+    const subtitle = trial ? 'TIME TRIAL' : r.items ? 'ITEM RACE' : 'STREET RACE'
     const head = trial ? (result.pb ? '个人最佳' : '计时完成') : win ? '冠军！' : '第 ' + r.place + ' 名'
     const times =
       '<div class="final-times"><b>' +
@@ -320,7 +372,11 @@ export class Panels {
         : r.lapTimes.map((v, i) => detail('第 ' + (i + 1) + ' 圈', timeText(v))).join('')) +
       detail('最高时速', Math.round(r.speedMax) + ' km/h') +
       detail('漂移距离', Math.round(r.totalSlide) + ' m') +
-      detail('加速带', r.pads + ' 次')
+      detail('加速带', r.pads + ' 次') +
+      (r.items
+        ? detail('道具使用 / 命中', r.player.uses + ' / ' + r.player.strikes) +
+          detail('护盾抵挡 / 打滑', r.player.blocks + ' / ' + r.player.slips)
+        : '')
     const note = !result.saved
       ? '当前浏览器没有保存成绩，纪录仅在本次打开期间有效。'
       : result.storedGhost

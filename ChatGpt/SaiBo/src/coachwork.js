@@ -41,7 +41,7 @@ export function spline(keys) {
       const m = a ? (v - a[k]) / (p[0] - a[0]) : 0
       const n = b ? (b[k] - v) / (b[0] - p[0]) : 0
       return !a ? n : !b ? m : m * n > 0 ? (2 * m * n) / (m + n) : 0
-    }),
+    })
   )
   return (val) => {
     const z = clamp(val, keys[0][0], keys.at(-1)[0])
@@ -53,11 +53,11 @@ export function spline(keys) {
       u = (z - p[0]) / h
     const t = u * u * (3 - 2 * u)
     return p.map(
-      (v, k) => lerp(v, q[k], t) + h * u * (1 - u) * ((1 - u) * tangent[i][k] - u * tangent[i + 1][k]),
+      (v, k) => lerp(v, q[k], t) + h * u * (1 - u) * ((1 - u) * tangent[i][k] - u * tangent[i + 1][k])
     )
   }
 }
-// Different sections for the three chassis. Each row defines z, shoulder
+// Different sections for the four chassis. Each row defines z, shoulder
 // width, centreline elevation, fender crown and the lower shoulder break.
 const decks = [
   [
@@ -95,19 +95,39 @@ const decks = [
     [2.45, 0.996, 0.827, 0.832, 0.594],
   ],
   [
-    [-2.21, 0.916, 0.604, 0.618, 0.507],
-    [-2.03, 0.961, 0.66, 0.7, 0.563],
-    [-1.76, 0.994, 0.714, 0.782, 0.634],
-    [-1.28, 1.009, 0.765, 0.835, 0.716],
+    [-2.21, 0.942, 0.648, 0.665, 0.545],
+    [-2.03, 0.994, 0.688, 0.729, 0.593],
+    [-1.76, 1.009, 0.723, 0.809, 0.661],
+    [-1.28, 1.023, 0.771, 0.861, 0.766],
     [-0.98, 0.992, 0.792, 0.829, 0.692],
     [-0.75, 0.963, 0.818, 0.815, 0.669],
     [-0.1, 0.925, 0.825, 0.815, 0.66],
     [0.53, 0.957, 0.856, 0.863, 0.692],
     [0.95, 1.008, 0.898, 0.922, 0.737],
-    [1.27, 1.035, 0.925, 0.958, 0.779],
+    [1.27, 1.05, 0.925, 0.978, 0.812],
     [1.67, 1.012, 0.933, 0.951, 0.754],
-    [2.04, 0.98, 0.934, 0.932, 0.687],
-    [2.21, 0.917, 0.886, 0.88, 0.625],
+    [2.04, 1.018, 0.939, 0.963, 0.737],
+    [2.21, 0.959, 0.9, 0.91, 0.689],
+  ],
+  // Fiero: long low nose, forward glass, pinched doors and a broad rear haunch.
+  [
+    [-2.36, 0.939, 0.455, 0.534, 0.417],
+    [-2.19, 0.994, 0.506, 0.656, 0.487],
+    [-1.98, 1.021, 0.565, 0.772, 0.606],
+    [-1.67, 1.048, 0.62, 0.857, 0.699],
+    [-1.39, 1.055, 0.669, 0.888, 0.728],
+    [-1.17, 1.042, 0.682, 0.876, 0.7],
+    [-0.94, 1.013, 0.707, 0.833, 0.659],
+    [-0.56, 0.971, 0.738, 0.781, 0.616],
+    [-0.12, 0.952, 0.732, 0.753, 0.571],
+    [0.28, 0.97, 0.725, 0.788, 0.623],
+    [0.54, 1.015, 0.753, 0.864, 0.68],
+    [0.94, 1.062, 0.779, 0.945, 0.775],
+    [1.34, 1.082, 0.799, 0.991, 0.821],
+    [1.68, 1.073, 0.825, 0.965, 0.778],
+    [1.94, 1.05, 0.837, 0.89, 0.722],
+    [2.14, 1.02, 0.846, 0.868, 0.681],
+    [2.36, 0.963, 0.801, 0.829, 0.604],
   ],
 ]
 // z, upper half-width, highest point on the glasshouse
@@ -147,6 +167,19 @@ const cabins = [
     [1.41, 0.737, 1.013],
     [1.63, 0.782, 0.916],
   ],
+  [
+    [-1.263, 0.734, 0.657],
+    [-1.087, 0.696, 0.783],
+    [-0.73, 0.61, 1.016],
+    [-0.414, 0.562, 1.178],
+    [-0.182, 0.548, 1.238],
+    [0.027, 0.572, 1.251],
+    [0.297, 0.594, 1.225],
+    [0.503, 0.622, 1.164],
+    [0.72, 0.634, 1.015],
+    [0.863, 0.679, 0.871],
+    [1.04, 0.698, 0.765],
+  ],
 ]
 
 export function contour(model) {
@@ -160,7 +193,9 @@ export function contour(model) {
     // The front plan view and rear bumper both wrap around the body.
     const around = (x) =>
       z +
-      (0.267 * (model === 1 ? 1.21 : 1) * clamp(1 - (z - front) / 0.47, 0, 1) ** 2 -
+      (0.267 *
+        (model === 1 ? 1.21 : model === 3 ? 1.35 : model === 2 ? 0.79 : 1) *
+        clamp(1 - (z - front) / 0.47, 0, 1) ** 2 -
         0.233 * clamp(1 - (rear - z) / 0.45, 0, 1) ** 2) *
         Math.abs(x / w) ** 3.35
     const a = Math.min(...axles.map((pos) => Math.abs(pos - z)))
@@ -179,7 +214,7 @@ export function contour(model) {
     }
     const flank = (side, t) => {
       const h = lerp(roll, foot, t)
-      const waist = model === 1 ? 0.074 : model === 2 ? 0.041 : 0.048
+      const waist = model === 1 ? 0.074 : model === 2 ? 0.031 : model === 3 ? 0.09 : 0.048
       const q = (1 - arch) * waist * Math.sin(t * 2.56)
       const outer = w - q + arch * 0.012 * t + (1 - arch) * (0.041 * t ** 7 - 0.037 * t)
       return [side * outer, h, around(side * w)]
@@ -231,7 +266,7 @@ export function shellSurfaces(parts, shape) {
       simple ? [0, 0.38, 0.72, 1] : [0, 0.06, 0.18, 0.35, 0.55, 0.74, 0.9, 0.96, 1],
       sections,
       (u, a) => a.flank(s, u),
-      (u) => rgb(color, 1 - 0.42 * u ** 2),
+      (u) => rgb(color, 1 - 0.42 * u ** 2)
     )
     // Narrow rolled lip with dark return into the wheel house. It follows
     // the same circular opening as the skin, including the vertical ends.
@@ -259,7 +294,7 @@ export function shellSurfaces(parts, shape) {
           const a = p(0, i)
           return k ? [s * 0.68, a[1], a[2]] : a
         },
-        black,
+        black
       )
       grid(
         detail,
@@ -269,7 +304,7 @@ export function shellSurfaces(parts, shape) {
           const a = p(0, i)
           return [s * 0.684, k ? a[1] : 0.165, a[2]]
         },
-        black,
+        black
       )
     }
   }
@@ -279,12 +314,12 @@ export function shellSurfaces(parts, shape) {
 export function greenhouse(parts, shape) {
   const { model: k, glassAt, z0, z1 } = shape
   const { shell, glass, detail, accent, color, simple } = parts
-  const roofStart = [-0.231, -0.34, -0.117][k],
-    roofEnd = [0.503, 0.358, 0.744][k]
-  const post = [0.482, 0.288, 0.62][k]
-  const rearPillar = [0.79, 0.467, 0.823][k],
-    rearPost = [1.15, 0.832, 1.14][k]
-  const windowFront = [-0.964, -1.148, -0.782][k]
+  const roofStart = [-0.231, -0.34, -0.117, -0.329][k],
+    roofEnd = [0.503, 0.358, 0.744, 0.34][k]
+  const post = [0.482, 0.288, 0.62, 0.241][k]
+  const rearPillar = [0.79, 0.467, 0.823, 0.467][k],
+    rearPost = [1.15, 0.832, 1.14, 0.763][k]
+  const windowFront = [-0.964, -1.148, -0.782, -1.099][k]
   for (const side of sides) {
     const line = (z) => glassAt(side, z)
     const offset = (p, o = 0.006) => [p[0] + side * o, p[1] + o * 0.46, p[2]]
@@ -300,7 +335,7 @@ export function greenhouse(parts, shape) {
         steps(simple ? 4 : 9, 0, w),
         z,
         (u, t) => line(t).panel(u),
-        solid && k !== 1 ? color : windowTint,
+        solid && k !== 1 ? color : windowTint
       )
       if (!solid) {
         grid(shell, [w, 0.965, 1], z, (u, t) => line(t).panel(u), color)
@@ -312,7 +347,7 @@ export function greenhouse(parts, shape) {
             return p
           },
           simple ? 6 : 20,
-          black,
+          black
         )
       }
     }
@@ -335,7 +370,7 @@ export function greenhouse(parts, shape) {
           slices,
           windowV.slice(2, -1),
           (u, v) => at(u, ((v - 0.107) * (0.92 - 0.104)) / 0.823 + 0.104),
-          windowTint,
+          windowTint
         )
         grid(detail, slices, [0.92, 0.958], at, black)
         grid(shell, slices, [0.958, 1], at, color)
@@ -353,7 +388,7 @@ export function greenhouse(parts, shape) {
             return p
           },
           10,
-          black,
+          black
         )
       }
       // Upper end of the door shut line, roof gutters and a rear belt seal.
@@ -367,7 +402,7 @@ export function greenhouse(parts, shape) {
             return p
           },
           14,
-          carbon,
+          carbon
         )
     }
     if (!simple) {
@@ -410,7 +445,7 @@ export function greenhouse(parts, shape) {
             return a
           },
           14,
-          carbon,
+          carbon
         )
       for (let j = 0; j < 6; j++) {
         const z = 0.91 + j * 0.131
@@ -423,9 +458,59 @@ export function greenhouse(parts, shape) {
             a[1] += 0.006 + 0.029 * v
             return a
           },
-          carbon,
+          carbon
         )
       }
+    }
+    if (k === 3) {
+      // Two hollow flying buttresses meet a stepped, visible engine lid.
+      const bridge = (u, v) => {
+        const z = 0.28 + 1.63 * v
+        const top = shape.at(z).top(side * (0.568 + 0.164 * v + 0.095 * u))
+        const y = 1.205 - 0.345 * v + 0.049 * Math.sin(v * Math.PI)
+        return [top[0], Math.max(top[1] + 0.002, y - 0.048 * u * u), z]
+      }
+      grid(shell, [-1, -0.68, 0, 0.74, 1], steps(simple ? 9 : 26), bridge, color)
+      for (const dir of sides)
+        stripe(
+          shell,
+          (v, u) => {
+            const p = bridge(dir, v)
+            p[1] -= u * (0.037 + 0.057 * Math.sin(v * Math.PI))
+            return p
+          },
+          18,
+          dir === -1 ? carbon : rgb(color, 0.76)
+        )
+      const lid = (x, z, h) => {
+        const p = shape.at(z).top(side * x)
+        p[1] = Math.max(p[1] + 0.018, 1.023 - 0.167 * (z - 0.8)) + h
+        return p
+      }
+      grid(
+        glass,
+        steps(10),
+        steps(13),
+        (u, v) => lid((0.46 + 0.102 * v) * u, 0.647 + v * 1.292, 0),
+        '#122030'
+      )
+      for (let j = 0; j < 7; j++) {
+        const z = 1.02 + j * 0.118
+        stripe(
+          detail,
+          (u, v) => lid(0.063 + (0.34 + j * 0.012) * u, z + 0.049 * v - 0.054 * u, 0.015 + 0.029 * v),
+          8,
+          j % 3 ? carbon : graphite
+        )
+        if (!simple)
+          stripe(
+            detail,
+            (u, v) => lid(0.102 + (0.292 + j * 0.012) * u, z + 0.041 + 0.01 * v - 0.049 * u, 0.047),
+            10,
+            j % 2 ? metal : color
+          )
+      }
+      stripe(detail, (v, u) => lid(0.039 * u, 0.728 + 1.166 * v, 0.014), 17, carbon)
     }
     if (k === 0 && !simple) {
       // Heated glass traces with a third stop lamp in the engine cover.
@@ -438,7 +523,7 @@ export function greenhouse(parts, shape) {
             return p
           },
           11,
-          '#394051',
+          '#394051'
         )
     }
   }
@@ -462,7 +547,7 @@ export function flanks(parts, shape) {
       return pt(
         x + (0.067 * u - 0.01),
         0.139 + 0.108 * t ** 7 + 0.058 * (1 - t) ** 7 + 0.008 * Math.sin(t * TAU),
-        z,
+        z
       )
     }
     grid(detail, [-1.6, 0, 0.31], steps(14), (u, v) => rocker(v, u), carbon)
@@ -474,7 +559,7 @@ export function flanks(parts, shape) {
         return p
       },
       14,
-      black,
+      black
     )
     stripe(
       detail,
@@ -484,18 +569,63 @@ export function flanks(parts, shape) {
         return p
       },
       14,
-      accent,
+      accent
     )
     grid(
       shell,
       steps(22),
       [0, 0.38, 0.82, 1],
       (v, u) => blendPoint(surface(lerp(near, far, v), 0.83), rocker(v, 0.12), u),
-      color,
+      color
     )
     // Sculpted duct and turbine vanes. Follow the side skin to keep the
     // negative space legible when viewed at a grazing angle.
-    if (k !== 0) {
+    if (k === 3) {
+      // Scalloped quarter intake. A painted blade sweeps down the door,
+      // arches out from the skin, then dives into the opening behind it.
+      const duct = (v, u) => {
+        const z = lerp(-0.123 + 0.515 * v, far - 0.06 - 0.044 * v, u)
+        const t = lerp(0.005 + 0.48 * (1 - u) ** 2, 0.776 + 0.104 * u, v)
+        return surface(z, t, 0.019 + 0.088 * u * (1 - v))
+      }
+      grid(detail, steps(12), steps(10), duct, black)
+      for (let j = 0; j < 4; j++)
+        stripe(
+          detail,
+          (v, u) => {
+            const p = duct(0.175 + j * 0.177 + u * 0.027, 0.56 + 0.397 * v)
+            p[0] += s * 0.011
+            return p
+          },
+          8,
+          graphite
+        )
+      grid(
+        shell,
+        steps(19),
+        [0, 0.18, 0.5, 0.84, 1],
+        (v, u) => {
+          const t = 0.87 - 0.85 * v * v + u * (0.057 + 0.081 * v)
+          return surface(
+            lerp(near + 0.07, far - 0.029, v),
+            t,
+            0.027 + v * v * 0.122 + 0.018 * Math.sin(Math.PI * u)
+          )
+        },
+        color
+      )
+      stripe(
+        detail,
+        (v, u) =>
+          surface(
+            lerp(near + 0.07, far - 0.029, v),
+            0.916 - 0.811 * v * v + 0.021 * u,
+            0.039 + 0.133 * v * v
+          ),
+        26,
+        carbon
+      )
+    } else if (k !== 0) {
       const a = k === 1 ? -0.152 : 0.246,
         b = far - 0.003
       const scoop = (v, u) => {
@@ -512,7 +642,7 @@ export function flanks(parts, shape) {
             return p
           },
           7,
-          j === 3 ? graphite : carbon,
+          j === 3 ? graphite : carbon
         )
       }
       stripe(
@@ -523,7 +653,7 @@ export function flanks(parts, shape) {
           return p
         },
         10,
-        rgb(color, 0.81),
+        rgb(color, 0.81)
       )
       if (k === 1) {
         stripe(
@@ -533,13 +663,13 @@ export function flanks(parts, shape) {
             return surface(z, 0.934 - (0.693 * v ** 2 + 0.123 * u * v), 0.057 + 0.022 * u)
           },
           18,
-          color,
+          color
         )
         stripe(
           detail,
           (v, u) => surface(lerp(a - 0.45, far, v), 0.94 - 0.691 * v * v + 0.025 * u, 0.063),
           18,
-          accent,
+          accent
         )
       }
     }
@@ -552,7 +682,7 @@ export function flanks(parts, shape) {
           return surface(z + 0.009 * u, a, 0.009)
         },
         simple ? 6 : 18,
-        black,
+        black
       )
     }
     seam([
@@ -573,9 +703,9 @@ export function flanks(parts, shape) {
         detail,
         (t, u) => surface(lerp(near + 0.1, 0.565, t), 0.165 + 0.012 * u - 0.062 * t, 0.006),
         20,
-        rgb(color, 0.36),
+        rgb(color, 0.36)
       )
-      const z = k === 1 ? 0.23 : 0.395
+      const z = k === 1 ? 0.23 : k === 3 ? 0.1 : 0.395
       stripe(detail, (v, u) => surface(z + 0.159 * v, 0.077 + 0.055 * u, 0.012), 6, black)
       stripe(detail, (v, u) => surface(z + 0.012 + 0.126 * v, 0.081 + 0.032 * u, 0.017), 5, metal)
     }
@@ -589,7 +719,7 @@ export function flanks(parts, shape) {
             return surface(z, 0.761 + i * 0.076 + u * (i ? 0.021 : 0.054) - 0.038 * t, 0.012)
           },
           17,
-          i ? accent : carbon,
+          i ? accent : carbon
         )
       }
       for (let i = 0; i < 3; i++) {
@@ -597,14 +727,14 @@ export function flanks(parts, shape) {
           detail,
           (v, u) => surface(near + 0.11 + 0.077 * i + 0.046 * u + v * 0.095, 0.6 + v * 0.24, 0.016),
           8,
-          i === 1 ? accent : graphite,
+          i === 1 ? accent : graphite
         )
       }
     }
     // Streamlined mirror housing with a separate black stem and silver insert.
-    const pos = k === 1 ? -0.713 : -0.607
+    const pos = k === 1 ? -0.713 : k === 3 ? -0.738 : -0.607
     const c = at(pos).w + 0.086
-    const y = k === 1 ? 0.886 : 0.948
+    const y = k === 1 ? 0.886 : k === 3 ? 0.911 : 0.948
     detail.beam(pt(0.806, y - 0.139, pos + 0.092), pt(c - 0.022, y - 0.023, pos), 0.044, 0.029, black, true)
     const mirror = (theta, u) => {
       const q = Math.cos(theta),
@@ -613,11 +743,11 @@ export function flanks(parts, shape) {
       return pt(
         c + 0.114 * q * radius + 0.017 * u,
         y + 0.052 * v * radius,
-        pos + 0.103 * u + 0.028 * q * radius,
+        pos + 0.103 * u + 0.028 * q * radius
       )
     }
     grid(shell, steps(simple ? 8 : 20, 0, TAU), [-1, -0.91, -0.66, -0.35, 0, 0.33, 0.52], mirror, (theta) =>
-      Math.sin(theta) < -0.05 ? carbon : color,
+      Math.sin(theta) < -0.05 ? carbon : color
     )
     grid(detail, steps(18, 0, TAU), [0.515, 0.679], mirror, black)
     grid(
@@ -625,14 +755,14 @@ export function flanks(parts, shape) {
       steps(18, 0, TAU),
       [0, 0.941],
       (theta, u) => blendPoint(pt(c + 0.012, y, pos + 0.068), mirror(theta, 0.68), u),
-      '#94b1d2',
+      '#94b1d2'
     )
     if (!simple)
       edge(
         detail,
         [pt(c + 0.052, y - 0.006, pos - 0.073), pt(c + 0.109, y - 0.003, pos + 0.007)],
         0.009,
-        accent,
+        accent
       )
   }
 }

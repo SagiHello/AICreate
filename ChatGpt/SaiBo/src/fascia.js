@@ -38,7 +38,9 @@ export function fascias(parts, shape) {
   const { shell, detail, lamps, color, accent, simple } = parts
   const { model: k, at, front, rear } = shape
   const gt = k === 0,
-    hyper = k === 1
+    hyper = k === 1,
+    fiero = k === 3,
+    mist = k === 2
   function end(direction) {
     const section = at(direction < 0 ? front : rear)
     const { w, top, around } = section
@@ -61,7 +63,7 @@ export function fascias(parts, shape) {
           p[0] *= 1 + 0.006 * (1 - t) ** 4
           return p
         },
-        (x, t) => rgb(color, 0.42 + 0.58 * Math.min(1, t * 1.72)),
+        (x, t) => rgb(color, 0.42 + 0.58 * Math.min(1, t * 1.72))
       )
       const lip = (v, u) => {
         const x = w * v * 1.054
@@ -77,7 +79,7 @@ export function fascias(parts, shape) {
           return p
         },
         border,
-        black,
+        black
       )
       stripe(
         detail,
@@ -87,7 +89,7 @@ export function fascias(parts, shape) {
           return p
         },
         border,
-        gt && direction > 0 ? graphite : accent,
+        gt && direction > 0 ? graphite : accent
       )
       stripe(detail, (v, u) => blendPoint(lip(v, 0), face(side * v * w, 0.214, -0.039), u), border, black)
     }
@@ -110,7 +112,7 @@ export function fascias(parts, shape) {
           return p
         },
         9,
-        black,
+        black
       )
       stripe(
         detail,
@@ -121,7 +123,7 @@ export function fascias(parts, shape) {
           return p
         },
         9,
-        accent,
+        accent
       )
     }
     return face
@@ -142,10 +144,10 @@ export function fascias(parts, shape) {
           fn(
             lerp(x, a, t) + ((u - 0.5) * h * (y - b)) / norm,
             lerp(y, b, t) + ((u - 0.5) * h * (a - x)) / norm,
-            depth,
+            depth
           ),
         segments,
-        c,
+        c
       )
     }
   }
@@ -156,7 +158,7 @@ export function fascias(parts, shape) {
     if (!simple) for (const [a, b] of lines) trace(detail, fn, [a, b], 0.05, 0.011, graphite)
   }
 
-  const brace = hyper ? 0.506 : 0.446
+  const brace = hyper ? 0.506 : fiero ? 0.526 : mist ? 0.424 : 0.446
   const intake = rounded(
     [
       [-brace, 0.177],
@@ -164,7 +166,7 @@ export function fascias(parts, shape) {
       [brace - 0.096, gt ? 0.394 : 0.327],
       [brace, 0.177],
     ],
-    0.124,
+    0.124
   )
   inset(detail, nose, intake, 0.051, black)
   if (!simple)
@@ -179,7 +181,7 @@ export function fascias(parts, shape) {
         ],
         0.058,
         0.005,
-        graphite,
+        graphite
       )
     }
   trace(
@@ -191,7 +193,7 @@ export function fascias(parts, shape) {
     ],
     0.073,
     0.015,
-    carbon,
+    carbon
   )
   for (const s of sides) {
     const f = (x, y, d) => nose(s * x, y, d)
@@ -202,7 +204,115 @@ export function fascias(parts, shape) {
       p[1] += dy
       return p
     }
-    if (gt) {
+    if (fiero) {
+      const bucket = rounded(
+        [
+          [0.493, -2.223],
+          [0.874, -2.183],
+          [0.927, -1.799],
+          [0.834, -1.895],
+          [0.708, -2.074],
+          [0.537, -2.139],
+        ],
+        0.14
+      )
+      inset(detail, hood, bucket, 0.016, graphite)
+      inset(detail, hood, bucket, 0.024, black, 0.94)
+      const eyebrow = [
+        [0.521, -2.189],
+        [0.858, -2.145],
+        [0.895, -1.917],
+      ]
+      trace(detail, hood, eyebrow, 0.039, 0.041, cold, 27)
+      trace(detail, hood, eyebrow, 0.044, 0.017, white, 27)
+      for (let j = 0; j < 4; j++) {
+        const x = 0.605 + j * 0.067
+        trace(
+          detail,
+          hood,
+          [
+            [x, -2.135 + 0.012 * j],
+            [x + 0.033, -2.113 + 0.015 * j],
+          ],
+          0.038,
+          0.023,
+          white
+        )
+      }
+      const scoop = rounded(
+        [
+          [0.041, -2.031],
+          [0.416, -2.009],
+          [0.376, -1.804],
+          [0.143, -1.906],
+        ],
+        0.22
+      )
+      inset(detail, hood, scoop, 0.012, carbon)
+      inset(detail, hood, scoop, 0.016, black, 0.87)
+      trace(
+        detail,
+        hood,
+        [
+          [0.063, -2.004],
+          [0.397, -1.967],
+        ],
+        0.021,
+        0.013,
+        graphite
+      )
+      trace(
+        detail,
+        hood,
+        [
+          [0.436, -2.098],
+          [0.457, -1.733],
+          [0.577, -1.358],
+        ],
+        0.007,
+        0.019,
+        rgb(color, 0.58),
+        28
+      )
+      vents(
+        f,
+        [
+          [0.465, 0.166],
+          [0.516, 0.347],
+          [0.881, 0.452],
+          [0.915, 0.173],
+        ],
+        steps(4, 0.562, 0.831).map((x) => [
+          [x, 0.195],
+          [x + 0.039, 0.277 + 0.21 * (x - 0.52)],
+        ])
+      )
+      trace(
+        detail,
+        f,
+        [
+          [0.47, 0.171],
+          [0.664, 0.247],
+          [0.879, 0.402],
+        ],
+        0.066,
+        0.029,
+        rgb(color, 0.78),
+        26
+      )
+      trace(
+        detail,
+        f,
+        [
+          [0.617, 0.229],
+          [0.824, 0.2],
+          [0.903, 0.261],
+        ],
+        0.074,
+        0.012,
+        accent
+      )
+    } else if (gt) {
       // Elliptical projector buckets set into the raised fender tops.
       const oval = ellipse(0.767, -2.016, 0.164, 0.224, simple ? 18 : 52)
       inset(detail, hood, oval, 0.009, graphite)
@@ -226,7 +336,7 @@ export function fascias(parts, shape) {
             ],
             0.041,
             0.028,
-            cold,
+            cold
           )
         }
       vents(
@@ -240,7 +350,7 @@ export function fascias(parts, shape) {
         steps(4, 0.217, 0.39).map((y) => [
           [0.466, y],
           [0.823, y + 0.014],
-        ]),
+        ])
       )
       trace(
         detail,
@@ -251,7 +361,7 @@ export function fascias(parts, shape) {
         ],
         0.045,
         0.032,
-        black,
+        black
       )
       trace(
         detail,
@@ -262,7 +372,7 @@ export function fascias(parts, shape) {
         ],
         0.055,
         0.012,
-        white,
+        white
       )
       // Twin extractor vents at the top of a low central hood.
       const scoop = rounded(
@@ -272,7 +382,7 @@ export function fascias(parts, shape) {
           [0.303, -1.616],
           [0.09, -1.669],
         ],
-        0.14,
+        0.14
       )
       inset(detail, hood, scoop, 0.009, graphite)
       inset(detail, hood, scoop, 0.014, black, 0.915)
@@ -286,7 +396,7 @@ export function fascias(parts, shape) {
           ],
           0.02,
           0.019,
-          carbon,
+          carbon
         )
     } else if (hyper) {
       // Swept, forked daytime runners with separate matrix cells down
@@ -299,7 +409,7 @@ export function fascias(parts, shape) {
           [0.84, -1.902],
           [0.586, -1.981],
         ],
-        0.117,
+        0.117
       )
       inset(detail, hood, optic, 0.018, black)
       const spine = [
@@ -319,7 +429,7 @@ export function fascias(parts, shape) {
         ],
         0.035,
         0.022,
-        white,
+        white
       )
       for (let j = 0; j < 8; j++) {
         const x = 0.608 + 0.029 * j
@@ -332,7 +442,7 @@ export function fascias(parts, shape) {
           ],
           0.041,
           0.012,
-          bright,
+          bright
         )
       }
       vents(
@@ -343,7 +453,7 @@ export function fascias(parts, shape) {
           [0.921, 0.451],
           [0.886, 0.215],
         ],
-        [],
+        []
       )
       for (let j = 0; j < 6; j++) {
         const x = 0.741 + 0.026 * j
@@ -356,7 +466,7 @@ export function fascias(parts, shape) {
           ],
           0.066,
           0.015,
-          j === 5 ? accent : metal,
+          j === 5 ? accent : metal
         )
       }
       trace(
@@ -369,7 +479,7 @@ export function fascias(parts, shape) {
         ],
         0.077,
         0.025,
-        cold,
+        cold
       )
       const slot = rounded(
         [
@@ -378,7 +488,7 @@ export function fascias(parts, shape) {
           [0.33, -1.412],
           [0.096, -1.803],
         ],
-        0.16,
+        0.16
       )
       inset(detail, hood, slot, 0.01, carbon)
       inset(detail, hood, slot, 0.015, black, 0.85)
@@ -391,30 +501,103 @@ export function fascias(parts, shape) {
         ],
         0.026,
         0.022,
-        accent,
+        accent
       )
     } else {
+      // Mist: an intersecting V frame around a tall, two-storey grille.
+      const centre = rounded(
+        [
+          [-0.021, 0.276],
+          [0.263, 0.276],
+          [0.447, 0.606],
+          [0, 0.582],
+        ],
+        0.095
+      )
+      inset(detail, f, centre, 0.056, carbon)
+      inset(detail, f, centre, 0.059, black, 0.944)
+      for (const y of [0.335, 0.396, 0.46, 0.519])
+        trace(
+          detail,
+          f,
+          [
+            [0, y],
+            [0.245 + (y - 0.316) * 0.495, y],
+          ],
+          0.062,
+          0.009,
+          graphite,
+          16
+        )
+      trace(
+        detail,
+        f,
+        [
+          [0, 0.309],
+          [0.267, 0.309],
+          [0.43, 0.591],
+        ],
+        0.071,
+        0.047,
+        metal,
+        25
+      )
+      trace(
+        detail,
+        f,
+        [
+          [0, 0.348],
+          [0.267, 0.348],
+          [0.425, 0.606],
+        ],
+        0.081,
+        0.013,
+        bright,
+        25
+      )
+      trace(
+        detail,
+        f,
+        [
+          [0, 0.461],
+          [0.355, 0.46],
+        ],
+        0.083,
+        0.058,
+        graphite
+      )
+      trace(
+        detail,
+        f,
+        [
+          [0, 0.488],
+          [0.353, 0.482],
+        ],
+        0.088,
+        0.009,
+        metal
+      )
       const bar = rounded(
         [
-          [0.305, 0.437],
-          [0.374, 0.546],
-          [0.89, 0.599],
+          [0.405, 0.457],
+          [0.467, 0.602],
+          [0.89, 0.638],
           [0.842, 0.458],
         ],
-        0.16,
+        0.16
       )
       inset(detail, f, bar, 0.043, black)
       trace(
         detail,
         f,
         [
-          [0.37, 0.517],
-          [0.85, 0.568],
+          [0.454, 0.551],
+          [0.87, 0.604],
           [0.816, 0.493],
         ],
         0.058,
         0.021,
-        cold,
+        cold
       )
       for (let j = 0; j < 3; j++) {
         const x = 0.432 + j * 0.114
@@ -427,7 +610,7 @@ export function fascias(parts, shape) {
           ],
           0.062,
           0.032,
-          white,
+          white
         )
       }
       vents(
@@ -441,7 +624,7 @@ export function fascias(parts, shape) {
         steps(3, 0.208, 0.326).map((y) => [
           [0.51, y],
           [0.808, y + 0.018],
-        ]),
+        ])
       )
       trace(
         detail,
@@ -452,20 +635,54 @@ export function fascias(parts, shape) {
         ],
         0.063,
         0.024,
-        accent,
+        accent
       )
-      for (let i = 0; i < 5; i++)
+      const cooling = rounded(
+        [
+          [0.24, -1.824],
+          [0.473, -1.749],
+          [0.424, -1.312],
+          [0.279, -1.468],
+        ],
+        0.106
+      )
+      inset(detail, hood, cooling, 0.008, graphite)
+      inset(detail, hood, cooling, 0.011, black, 0.866)
+      for (let i = 0; i < 4; i++)
         trace(
           detail,
           hood,
           [
-            [0.128, -1.751 + i * 0.076],
-            [0.493, -1.709 + i * 0.07],
+            [0.272 + 0.007 * i, -1.763 + i * 0.079],
+            [0.453 - i * 0.008, -1.689 + i * 0.079],
           ],
-          0.012,
-          0.046,
-          carbon,
+          0.024,
+          0.024,
+          graphite
         )
+      const lens = rounded(
+        [
+          [0.532, -2.179],
+          [0.842, -2.158],
+          [0.921, -1.773],
+          [0.818, -1.843],
+        ],
+        0.12
+      )
+      inset(detail, hood, lens, 0.009, black)
+      trace(
+        detail,
+        hood,
+        [
+          [0.563, -2.17],
+          [0.846, -2.104],
+          [0.896, -1.846],
+        ],
+        0.018,
+        0.024,
+        cold,
+        23
+      )
     }
     if (!simple) {
       // A small forged marque of our own on the hood and boot lid.
@@ -490,8 +707,8 @@ export function fascias(parts, shape) {
         inset(detail, r, mark, 0.068, bright, 0.7)
       }
     }
-    const seam = gt ? 0.478 : hyper ? 0.452 : 0.606
-    const finish = gt ? -1.058 : hyper ? -1.312 : -0.893
+    const seam = gt ? 0.478 : hyper || fiero ? 0.452 : 0.606
+    const finish = gt ? -1.058 : hyper || fiero ? -1.312 : -0.893
     trace(
       detail,
       hood,
@@ -503,7 +720,7 @@ export function fascias(parts, shape) {
       0.007,
       0.008,
       graphite,
-      22,
+      22
     )
     if (!simple) {
       trace(
@@ -517,7 +734,7 @@ export function fascias(parts, shape) {
         0.008,
         0.008,
         carbon,
-        16,
+        16
       )
       for (let j = 0; j < (gt ? 5 : 3); j++) {
         const z = shape.axles[0] + 0.012 + j * 0.071
@@ -531,7 +748,7 @@ export function fascias(parts, shape) {
           0.014,
           0.032,
           black,
-          24,
+          24
         )
         trace(
           detail,
@@ -542,46 +759,127 @@ export function fascias(parts, shape) {
           ],
           0.018,
           0.006,
-          metal,
+          metal
         )
       }
     }
     // Continuous rear mask with recesses, a layered diffuser and a
     // different tail signature for each model.
-    const mask = gt
+    const mask = fiero
       ? [
-          [0, 0.636],
-          [0, 0.775],
-          [0.729, 0.78],
-          [0.924, 0.74],
-          [0.879, 0.628],
-          [0.72, 0.584],
-          [0.347, 0.635],
+          [0, 0.601],
+          [0, 0.755],
+          [0.473, 0.768],
+          [0.941, 0.79],
+          [0.903, 0.508],
+          [0.765, 0.45],
+          [0.615, 0.563],
+          [0.376, 0.612],
         ]
-      : hyper
+      : gt
         ? [
-            [0, 0.597],
-            [0, 0.785],
-            [0.93, 0.781],
-            [0.859, 0.443],
-            [0.684, 0.484],
-            [0.462, 0.608],
+            [0, 0.636],
+            [0, 0.775],
+            [0.729, 0.78],
+            [0.924, 0.74],
+            [0.879, 0.628],
+            [0.72, 0.584],
+            [0.347, 0.635],
           ]
-        : [
-            [0, 0.577],
-            [0, 0.833],
-            [0.794, 0.832],
-            [0.894, 0.747],
-            [0.872, 0.531],
-            [0.537, 0.52],
-          ]
+        : hyper
+          ? [
+              [0, 0.597],
+              [0, 0.785],
+              [0.93, 0.781],
+              [0.859, 0.443],
+              [0.684, 0.484],
+              [0.462, 0.608],
+            ]
+          : [
+              [0, 0.577],
+              [0, 0.833],
+              [0.794, 0.832],
+              [0.894, 0.747],
+              [0.872, 0.531],
+              [0.537, 0.52],
+            ]
     const lens = rounded(
       mask.map(([x, y]) => [x === 0 ? -0.024 : x, y]),
-      0.084,
+      0.084
     )
     inset(detail, r, lens, 0.042, '#260b1a')
     inset(detail, r, lens, 0.048, black, 0.969)
-    if (gt) {
+    if (fiero) {
+      // Twin elongated jewel lenses recessed into a black negative space.
+      for (let j = 0; j < 2; j++) {
+        const x = 0.333 + j * 0.292,
+          y = 0.672 + j * 0.027
+        const jewel = rounded(
+          [
+            [x, y - 0.051],
+            [x + 0.012, y + 0.046],
+            [x + 0.255, y + 0.067],
+            [x + 0.251, y - 0.017],
+            [x + 0.17, y - 0.043],
+          ],
+          0.284,
+          4
+        )
+        inset(detail, r, jewel, 0.054, graphite, 1.09)
+        inset(lamps, r, jewel, 0.064, red, 1, 0.59)
+        inset(lamps, r, jewel, 0.069, hot, 0.833, 0.725)
+        inset(detail, r, jewel, 0.073, black, 0.54)
+        trace(
+          lamps,
+          r,
+          [
+            [x + 0.074, y],
+            [x + 0.189, y + 0.014],
+          ],
+          0.077,
+          0.013,
+          red
+        )
+      }
+      trace(
+        lamps,
+        r,
+        [
+          [0, 0.717],
+          [0.217, 0.717],
+        ],
+        0.067,
+        0.023,
+        red
+      )
+      trace(
+        detail,
+        r,
+        [
+          [0.262, 0.554],
+          [0.565, 0.486],
+          [0.724, 0.368],
+          [0.901, 0.411],
+        ],
+        0.051,
+        0.013,
+        metal,
+        23
+      )
+      vents(
+        r,
+        [
+          [0.367, 0.244],
+          [0.404, 0.459],
+          [0.827, 0.411],
+          [0.875, 0.214],
+        ],
+        steps(5, 0.531, 0.806).map((x) => [
+          [x, 0.247],
+          [x + 0.026, 0.357],
+        ])
+      )
+    } else if (gt) {
       const line = [
         [0, 0.725],
         [0.65, 0.725],
@@ -603,7 +901,7 @@ export function fascias(parts, shape) {
           ],
           0.069,
           0.013,
-          red,
+          red
         )
       }
       trace(
@@ -616,7 +914,7 @@ export function fascias(parts, shape) {
         ],
         0.046,
         0.018,
-        graphite,
+        graphite
       )
       vents(
         r,
@@ -629,7 +927,7 @@ export function fascias(parts, shape) {
         steps(3, 0.316, 0.419).map((y) => [
           [0.632, y],
           [0.844, y + 0.034],
-        ]),
+        ])
       )
       trace(
         lamps,
@@ -640,7 +938,7 @@ export function fascias(parts, shape) {
         ],
         0.06,
         0.014,
-        red,
+        red
       )
     } else if (hyper) {
       const line = [
@@ -662,7 +960,7 @@ export function fascias(parts, shape) {
         ],
         0.074,
         0.019,
-        red,
+        red
       )
       for (let j = 0; j < 13; j++) {
         const x = 0.134 + 0.048 * j,
@@ -676,7 +974,7 @@ export function fascias(parts, shape) {
           ],
           0.071,
           0.011,
-          j > 9 ? hot : red,
+          j > 9 ? hot : red
         )
       }
       for (let j = 0; j < 4; j++) {
@@ -689,12 +987,13 @@ export function fascias(parts, shape) {
           ],
           0.05,
           0.029,
-          carbon,
+          carbon
         )
       }
     } else {
-      for (const x of [0.503, 0.747]) {
-        const circle = ellipse(x, 0.681, 0.106, 0.101, simple ? 16 : 40)
+      for (const x of [0.475, 0.748]) {
+        const rad = x > 0.6 ? 0.131 : 0.108
+        const circle = ellipse(x, 0.681, rad, rad, simple ? 16 : 40)
         inset(detail, r, circle, 0.056, graphite)
         inset(lamps, r, circle, 0.065, red, 0.95, 0.578)
         inset(lamps, r, circle, 0.067, hot, 0.833, 0.759)
@@ -711,7 +1010,7 @@ export function fascias(parts, shape) {
         ],
         0.06,
         0.017,
-        red,
+        red
       )
       vents(
         r,
@@ -724,7 +1023,7 @@ export function fascias(parts, shape) {
         steps(4, 0.299, 0.416).map((y) => [
           [0.709, y],
           [0.818, y],
-        ]),
+        ])
       )
     }
     trace(
@@ -738,7 +1037,7 @@ export function fascias(parts, shape) {
       ],
       0.063,
       0.027,
-      carbon,
+      carbon
     )
     trace(
       detail,
@@ -750,10 +1049,10 @@ export function fascias(parts, shape) {
       ],
       0.07,
       0.012,
-      accent,
+      accent
     )
-    const x0 = gt ? 0.166 : hyper ? 0.503 : 0.485,
-      cy = hyper ? 0.347 : 0.267
+    const x0 = gt ? 0.166 : hyper ? 0.503 : fiero ? 0.367 : 0.527,
+      cy = hyper ? 0.347 : fiero ? 0.35 : 0.267
     const duct = rounded(
       [
         [0, 0.128],
@@ -763,7 +1062,7 @@ export function fascias(parts, shape) {
         [0.918, 0.244],
         [0.921, 0.122],
       ],
-      0.063,
+      0.063
     )
     inset(detail, r, duct, 0.059, carbon)
     if (!simple)
@@ -778,7 +1077,7 @@ export function fascias(parts, shape) {
           ],
           0.067,
           0.012,
-          black,
+          black
         )
       }
     for (const x of [gt ? 0.386 : 0.199, gt ? 0.567 : 0.332, 0.714, 0.882]) {
@@ -800,25 +1099,28 @@ export function fascias(parts, shape) {
         ],
         0.044,
         0.012,
-        black,
+        black
       )
     }
     // Rolled nickel lips, a bevelled inner bore and a dark recessed core.
-    const ring = (theta, j) => {
-      const rx = [0.115, 0.119, 0.12, 0.112, 0.104, 0.098, 0.094, 0.089][j] * (hyper ? 1.36 : 1)
-      const dy = Math.sin(theta) * rx * (hyper ? 0.596 : 0.915)
-      const dx = Math.cos(theta) * rx
-      return r(x0 + dx, cy + dy, [0.055, 0.115, 0.133, 0.146, 0.15, 0.145, 0.132, 0.075][j])
+    for (const centerX of mist ? [x0, 0.744] : [x0]) {
+      const ring = (theta, j) => {
+        const rx =
+          [0.115, 0.119, 0.12, 0.112, 0.104, 0.098, 0.094, 0.089][j] * (hyper ? 1.36 : mist ? 0.816 : 1)
+        const dy = Math.sin(theta) * rx * (hyper ? 0.596 : 0.915)
+        const dx = Math.cos(theta) * rx
+        return r(centerX + dx, cy + dy, [0.055, 0.115, 0.133, 0.146, 0.15, 0.145, 0.132, 0.075][j])
+      }
+      const angles = steps(simple ? 16 : 36, 0, TAU)
+      grid(detail, angles, [0, 1, 2, 3, 4, 5, 6, 7], ring, (t, j) => {
+        const gleam = 0.52 + 0.36 * Math.sin(t) + 0.11 * Math.sin(t * 4)
+        return rgb(
+          [black, '#536481', '#848ca7', bright, metal, '#38415b', carbon, black][j],
+          j > 4 ? 0.61 : gleam
+        )
+      })
+      grid(detail, angles, [0, 1], (t, j) => (j ? ring(t, 7) : r(centerX, cy, 0.076)), black)
     }
-    const angles = steps(simple ? 16 : 36, 0, TAU)
-    grid(detail, angles, [0, 1, 2, 3, 4, 5, 6, 7], ring, (t, j) => {
-      const gleam = 0.52 + 0.36 * Math.sin(t) + 0.11 * Math.sin(t * 4)
-      return rgb(
-        [black, '#536481', '#848ca7', bright, metal, '#38415b', carbon, black][j],
-        j > 4 ? 0.61 : gleam,
-      )
-    })
-    grid(detail, angles, [0, 1], (t, j) => (j ? ring(t, 7) : r(x0, cy, 0.076)), black)
   }
   trace(
     lamps,
@@ -829,7 +1131,7 @@ export function fascias(parts, shape) {
     ],
     0.086,
     0.021,
-    red,
+    red
   )
   // Machined plate mount with an inset frame.
   const plate = rounded(
@@ -839,18 +1141,25 @@ export function fascias(parts, shape) {
       [0.255, 0.55],
       [0.255, 0.424],
     ],
-    0.087,
+    0.087
   )
   inset(detail, tail, plate, 0.047, metal)
   inset(detail, tail, plate, 0.052, black, 0.969)
-  return { face: tail, port: [gt ? 0.166 : hyper ? 0.503 : 0.485, hyper ? 0.347 : 0.267, rear + 0.19] }
+  return {
+    face: tail,
+    port: [
+      gt ? 0.166 : hyper ? 0.503 : fiero ? 0.367 : 0.527,
+      hyper ? 0.347 : fiero ? 0.35 : 0.267,
+      rear + 0.19,
+    ],
+  }
 }
 
 export function aero(parts, shape) {
   const { shell, detail, wing, color, accent, simple } = parts
   const { model: k, rear, at } = shape
-  const span = [1.111, 1.065, 0.949][k],
-    h = [1.304, 1.054, 0.97][k]
+  const span = [1.111, 1.065, 0.972, 0.911][k],
+    h = [1.304, 1.054, 1.198, 0.874][k]
   const gt = k === 0,
     hyper = k === 1,
     baseZ = rear - (gt ? 0.16 : hyper ? 0.254 : 0.115)
@@ -862,22 +1171,47 @@ export function aero(parts, shape) {
       return p(
         x,
         y + 0.043 * Math.sin(Math.PI * v) + 0.033 * v ** 3,
-        baseZ + v * (gt ? 0.268 : 0.237) + 0.103 * u ** 2 - (gt ? 0.172 : 0.137),
+        baseZ + v * (gt ? 0.268 : 0.237) + 0.103 * u ** 2 - (gt ? 0.172 : 0.137)
       )
     }
     if (k === 2) {
+      grid(shell, steps(22), steps(9), fin, color)
+      stripe(detail, (u, v) => blendPoint(fin(u, 1), [s * span * u, h - 0.023, fin(u, 1)[2]], v), 22, carbon)
+      stripe(
+        detail,
+        (u, v) => {
+          const a = fin(u, 0.147 + 0.679 * v)
+          a[1] += 0.006
+          return a
+        },
+        21,
+        graphite
+      )
+      const support = (v, u) => {
+        const x = 0.675 + 0.076 * v,
+          z = rear - 0.333 + 0.167 * v + u * 0.143
+        return p(x, lerp(at(z).top(s * x)[1], h + 0.028, v), z)
+      }
+      grid(shell, steps(8), steps(4), support, color)
+      for (const side of [0, 1]) detail.beam(support(0, side), support(1, side), 0.046, 0.049, graphite, true)
+      const end = (u, v) => p(0.969, 1.156 + 0.134 * u + 0.039 * v, 2.032 + 0.26 * v + 0.028 * u)
+      grid(detail, [0, 1], [0, 1], end, carbon)
+      detail.beam(end(0.8, 0.09), end(0.8, 0.94), 0.013, 0.018, accent)
+      continue
+    }
+    if (k === 3) {
       // Single painted ducktail with a recessed central Gurney flap.
       grid(
         shell,
         steps(16),
         [0, 0.09, 0.276, 0.647, 0.939, 1],
         (u, v) => {
-          const z = 1.758 + v * 0.456
+          const z = 1.866 + v * 0.494
           const a = at(z).top(s * span * u),
             b = fin(u, 1)
           return blendPoint(a, b, v ** 2.1)
         },
-        color,
+        color
       )
       stripe(
         shell,
@@ -886,7 +1220,7 @@ export function aero(parts, shape) {
           return blendPoint(a, at(rear).top(a[0]), v)
         },
         16,
-        rgb(color, 0.69),
+        rgb(color, 0.69)
       )
       stripe(
         detail,
@@ -896,7 +1230,7 @@ export function aero(parts, shape) {
           return a
         },
         16,
-        carbon,
+        carbon
       )
       continue
     }
@@ -913,7 +1247,7 @@ export function aero(parts, shape) {
         a[1] -= 0.037 * Math.sin(v * Math.PI) + 0.018
         return a
       },
-      black,
+      black
     )
     for (const e of [0, 1]) {
       stripe(
@@ -924,7 +1258,7 @@ export function aero(parts, shape) {
           return a
         },
         12,
-        e ? graphite : black,
+        e ? graphite : black
       )
     }
     stripe(
@@ -935,7 +1269,7 @@ export function aero(parts, shape) {
         return a
       },
       15,
-      hyper ? accent : black,
+      hyper ? accent : black
     )
     const m = gt ? 0.574 : 0.637
     if (gt) {
@@ -952,11 +1286,11 @@ export function aero(parts, shape) {
       for (const sign of sides) {
         detail.polygon(
           [profile[0], profile[1], profile[2], profile[7]].map(([z, y]) => p(m + 0.023 * sign, y, z)),
-          black,
+          black
         )
         detail.polygon(
           profile.slice(2).map(([z, y]) => p(m + 0.023 * sign, y, z)),
-          graphite,
+          graphite
         )
       }
       for (let i = 0; i < profile.length; i++) {
@@ -967,7 +1301,7 @@ export function aero(parts, shape) {
           p(m + 0.023, q[1], q[0]),
           p(m + 0.023, r[1], r[0]),
           p(m - 0.023, r[1], r[0]),
-          i === 6 ? metal : carbon,
+          i === 6 ? metal : carbon
         )
       }
       detail.box(s * m, 0.889, 1.826, 0.129, 0.045, 0.282, carbon)
@@ -976,7 +1310,7 @@ export function aero(parts, shape) {
           detail,
           [p(m + 0.026, 1.077, 1.846), p(m + 0.026, 1.25, 1.918), p(m + 0.026, 1.339, 2.028)],
           0.008,
-          metal,
+          metal
         )
     } else {
       detail.beam(p(m, 0.869, 1.908), p(m, 0.998, 2.15), 0.103, 0.093, black)
@@ -994,7 +1328,7 @@ export function aero(parts, shape) {
     for (const i of [-0.01, 0.01])
       aero.polygon(
         plate.map((q) => panel(q, i)),
-        carbon,
+        carbon
       )
     for (let j = 0; j < plate.length; j++) {
       const a = plate[j],
@@ -1004,7 +1338,7 @@ export function aero(parts, shape) {
         panel(a, -0.01),
         panel(b, -0.01),
         panel(b, 0.01),
-        j === 2 ? accent : j === 3 ? metal : black,
+        j === 2 ? accent : j === 3 ? metal : black
       )
     }
     for (let j = 0; j < 3; j++) {
@@ -1028,7 +1362,7 @@ export function aero(parts, shape) {
             return a
           },
           6,
-          black,
+          black
         )
       }
   }

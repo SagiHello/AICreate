@@ -4,13 +4,13 @@
 
 ## 车辆设计
 
-弧光的前翼子板、椭圆灯罩与悬挂式尾翼参考了 [Porsche 911 GT3 的造型](https://www.porsche.com/usa/models/911/911-gt3-models/911-gt3/)。星隼的低车头、分叉灯带及空气动力部件参考了 [仰望 U9](https://www.yangwangauto.com/u9-detail-page)。三车均为原创游戏车型，使用独立的轮廓、灯组、车标和涂装。项目未引入厂商的车模、照片或商标贴图。
+弧光的前翼子板、椭圆灯罩与悬挂式尾翼参考了 [Porsche 911 GT3 的造型](https://www.porsche.com/usa/models/911/911-gt3-models/911-gt3/)。星隼的低车头、分叉灯带及空气动力部件参考了 [仰望 U9](https://www.yangwangauto.com/u9-detail-page)。雾刃的宽体、四圆尾灯和高尾翼参考了日产 GT-R。赤焰的低车鼻、侧进气口和飞扶壁借鉴了法拉利中置跑车的设计语言。四车均为原创游戏车型，使用独立的轮廓、灯组、车标和涂装。项目未引入厂商的车模、照片或商标贴图。
 
 [车身曲面](../src/coachwork.js)、[前后包围和尾翼](../src/fascia.js)、[车轮](../src/wheels.js) 与 [车漆及装配](../src/vehicle.js) 都由代码生成。参考品牌与本游戏没有关联。
 
 ## 视觉素材
 
-以下五张原创图由内置 ImageGen 生成，保存为 WebP。天际线用于远景，广告通过纹理图集贴在 3D 场景中的广告牌上。比赛的车辆和赛道由 WebGL 实时绘制。项目内的 `previews/` 为浏览器实际运行截图。
+以下五张原创图由内置 ImageGen 生成，保存为 WebP。天际线用于远景，广告通过纹理图集贴在 3D 场景中的广告牌上。比赛的车辆和赛道由 WebGL 实时绘制。翡翠熔炉和绯樱回廊的天际线、工业塔楼、灯笼、路口标牌和道具由程序绘制或建模。[翡翠熔炉](./jade-card.webp) 和 [绯樱回廊](./sakura-card.webp) 的赛道卡片取自游戏画面。项目内的 `previews/` 为浏览器实际运行截图，部分截图由脚本安排车辆位置和道具触发时机。
 
 ### [主视觉](./ignition.webp)
 
@@ -52,7 +52,7 @@ Four separate quadrants, exactly equal size, solid colors extending to edges, no
 
 ## 声音
 
-[Afterburn](./afterburn.mp3) 是用 Sound 生成的 96 秒原创无歌词配乐。导出为 MP3 时加入了开头 3 毫秒和结尾 5 毫秒的淡化，浏览器循环播放。引擎、换挡、轮胎、风声、碰撞和界面提示音由 `src/audio.js` 中的 Web Audio 节点实时合成。
+[Afterburn](./afterburn.mp3) 是用 Sound 生成的 96 秒原创无歌词配乐。导出为 MP3 时加入了开头 3 毫秒和结尾 5 毫秒的淡化，浏览器循环播放。引擎、换挡、轮胎、风声、碰撞、道具和界面提示音由 `src/audio.js` 中的 Web Audio 节点实时合成。
 
 ```text
 An original instrumental cyberpunk midnight street-racing score intended to loop in an arcade game. 140 BPM, C minor, immediate heavy driving four-on-the-floor kick, muscular sidechained distorted saw bass groove with little syncopated octave jumps, glistening staccato analog arpeggio against moody suspended chords, crisp electronic snare, tight stereo hi-hats, energetic rhythmic dark electro with a sleek neon outrun edge. First bar hits at full speed. Build intensity through a short rising filter and tom fills at 24 seconds, open into a soaring bittersweet lead response, a short stripped bass and snare bridge around 54 seconds, then lift back into a rich energetic final section that circles back to the opening groove for a continuous loop. End in time on the last upbeat into bar one. Full punchy clear stereo mix. Exclusively music, no voices, no speech, no vocals, no vehicle noises, no sound effects, no intro silence or fade-out.
