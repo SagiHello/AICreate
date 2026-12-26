@@ -1,3 +1,5 @@
+import { contacts, settle } from './contact.js'
+import {chassis} from './chassis.js'
 import { circuits, cars, clamp, lerp, damp, mod, opponents, wrapAngle } from './circuits.js'
 
 export const STEP = 1 / 120
@@ -46,6 +48,10 @@ function vehicle(s, x, id) {
     boosting: false,
     braking: false,
     hit: 0,
+    shock: 0, hitSide: 0, hitForward: 0,
+    wallSide: 0, wallTouch: -1, lastSpark: -1,
+    scrape: 0, scrapeSide: 0, twist: 0, contacts: [],
+    impactRoll: 0, impactPitch: 0, rollRate: 0, pitchRate: 0,
     finished: 0,
   }
 }
@@ -61,6 +67,7 @@ export class Race {
     this.laps = mode ? 1 : 2
     this.target = this.course.length * this.laps
     this.player = vehicle(mode ? 0 : gridPosition, mode ? 0 : 2.65, -1)
+    this.player.car = car
     this.rivals = mode
       ? []
       : opponents.map((name, i) => ({
@@ -107,7 +114,7 @@ export class Race {
     return clamp(this.player.s / this.target, 0, 1)
   }
   get safety() {
-    return this.course.half - 1.065
+    return this.course.half - chassis[this.car].width - .018
   }
   emit(type, value = 0) {
     this.events.push({ type, value })
@@ -117,18 +124,6 @@ export class Race {
     this.events = []
     return queue
   }
-  _hit(power) {
-    const p = this.player
-    if (p.hit <= 0) {
-      this.impacts++
-      this.clean = 0
-      p.hit = 0.45
-      p.speed *= 1 - power
-      this.kick = 0
-      this.driftTime = 0
-      this.emit('hit', power)
-    }
-  }
   _drive(input, dt) {
     const p = this.player,
       car = this.spec
@@ -136,7 +131,7 @@ export class Race {
     const bend = this.course.at(p.s).bend
     const moving = clamp(p.speed / 15, 0, 1)
     const throttle = input.throttle && !input.brake
-    p.hit = Math.max(0, p.hit - dt)
+    settle(p,dt)
     this.clean += dt
     this.kick = Math.max(0, this.kick - dt)
     p.steer = damp(p.steer, steering, steering ? 10 : 13, dt)
@@ -155,7 +150,7 @@ export class Race {
       this.driftTime = 0
     }
     if (!input.boost) this.burnLocked = false
-    const boost = !!(input.boost && !this.burnLocked && !input.brake && p.speed > 5 && this.nitro > 0)
+    const boost = !!(input.boost && p.hit < .24 && !this.burnLocked && !input.brake && p.speed > 5 && this.nitro > 0)
     if (boost && !p.boosting) this.emit('boost')
     p.boosting = boost
     p.braking = !!input.brake
@@ -196,20 +191,9 @@ export class Race {
     const requested = p.steer * steerSpeed * (1 + 0.09 * p.slide) * moving - escape
     p.lateral = damp(p.lateral, requested, 6.9 - 3.4 * p.slide, dt)
     p.x += p.lateral * dt
-    if (Math.abs(p.x) > this.safety) {
-      const side = Math.sign(p.x)
-      p.x = side * (this.safety - 0.045)
-      if (p.hit <= 0 && p.speed > 4) {
-        this._hit(clamp(0.105 + Math.abs(p.lateral) * 0.012, 0.11, 0.24))
-        p.lateral = -side * (3.3 + Math.min(Math.abs(p.lateral) * 0.35, 4.7))
-      } else {
-        p.lateral = -side * 0.6
-        p.speed = Math.max(0, p.speed - 17 * dt)
-      }
-    }
     p.yaw = damp(
       p.yaw,
-      (p.steer * 0.139 + this.driftSide * p.slide * 0.39) * moving + clamp(bend * 2.6, -0.04, 0.04),
+      (p.steer * 0.139 + this.driftSide * p.slide * 0.39) * moving + clamp(bend * 2.6, -0.04, 0.04)+p.twist,
       9,
       dt
     )
@@ -262,9 +246,9 @@ export class Race {
       ai.speed += clamp(goal - ai.speed, -dt * 17, dv * dt)
     }
     ai.lateral = damp(ai.lateral, clamp((desired - ai.x) * 1.95, -7, 7), 5, dt)
-    ai.x = clamp(ai.x + ai.lateral * dt, -this.safety, this.safety)
-    ai.yaw = damp(ai.yaw, clamp(ai.lateral * 0.027, -0.17, 0.17) + bend * 5, 6, dt)
-    ai.hit = Math.max(0, ai.hit - dt)
+    ai.x += ai.lateral*dt
+    ai.yaw = damp(ai.yaw, clamp(ai.lateral * 0.027, -0.17, 0.17) + bend * 5 + ai.twist, 6, dt)
+    settle(ai,dt)
     if (!ai.finished) {
       const prev = ai.s
       ai.s += ai.speed * dt
@@ -274,42 +258,13 @@ export class Race {
       ai.s += ai.speed * dt
     }
   }
-  _contacts() {
-    const p = this.player,
-      len = this.course.length
-    for (let i = 0; i < this.rivals.length; i++) {
-      const b = this.rivals[i]
-      for (let j = -1; j < i; j++) {
-        const a = j < 0 ? p : this.rivals[j]
-        const ds = mod(b.s - a.s + len * 0.5, len) - len * 0.5,
-          dx = b.x - a.x
-        if (Math.abs(ds) > 4.48 || Math.abs(dx) > 2.04) continue
-        const side = Math.sign(dx) || (i % 2 ? 1 : -1)
-        const shove = (2.08 - Math.abs(dx)) * 0.5
-        if (j < 0 && a.hit <= 0 && b.hit <= 0) {
-          if (ds > 2) this._hit(clamp((p.speed - b.speed) * 0.011 + 0.022, 0.045, 0.15))
-          else if (ds > -2.5) this._hit(0.042)
-          b.hit = 0.42
-        }
-        const edge = this.safety
-        a.x = clamp(a.x - side * shove, -edge, edge)
-        b.x = clamp(b.x + side * shove, -edge, edge)
-        if (Math.abs(b.x - a.x) < 2.04) {
-          if (Math.abs(b.x) >= edge - 0.001) a.x = b.x - side * 2.06
-          else b.x = a.x + side * 2.06
-        }
-        a.lateral = -side * Math.max(1.5, -side * a.lateral)
-        b.lateral = side * Math.max(1.5, side * b.lateral)
-      }
-    }
-  }
   step(input = EMPTY_INPUT, dt = STEP) {
     if (this.finished) return
     const old = this.player.s
     this.time += dt
     this._drive(input, dt)
     for (const ai of this.rivals) this._ai(ai, dt)
-    this._contacts()
+    contacts(this,dt)
     this._trace()
     const p = this.player,
       finish = this.course.length * this.lap

@@ -37,22 +37,6 @@ export class Effects {
       c.stroke()
     }
   }
-  sparks(race, view, settings) {
-    if (settings.reduced || settings.camera) return
-    const sign = Math.sign(race.player.x) || 1
-    const anchor = view.playerAnchor(sign * 1.06, 0.4, 1.39)
-    for (let i = 0; i < 30; i++) {
-      const duration = 0.12 + Math.random() * 0.33
-      this.particles.push({
-        anchor,
-        time: duration,
-        life: duration,
-        dx: sign * (Math.random() * 540 - 160),
-        dy: Math.random() * 485 - 120,
-        kind: 'spark',
-      })
-    }
-  }
   draw(race, view, settings, t, dt) {
     const { w, h, c } = this,
       p = race.player
@@ -96,7 +80,6 @@ export class Effects {
               life,
               dx: side * (30 + Math.random() * 116) - p.lateral * 12,
               dy: Math.random() * 107 + 55,
-              kind: 'haze',
               alpha: damp ? 0.38 : 0.17,
             })
         }
@@ -108,22 +91,13 @@ export class Effects {
         const x = part.anchor.x + part.dx * age,
           y = part.anchor.y + part.dy * age
         c.globalAlpha = part.time / part.life
-        if (part.kind === 'spark') {
-          c.strokeStyle = part.time > 0.23 ? '#fff3a3' : '#ff873d'
-          c.lineWidth = 2
-          c.beginPath()
-          c.moveTo(x, y)
-          c.lineTo(x + part.dx * 0.052, y + part.dy * 0.052)
-          c.stroke()
-        } else {
-          const radius = (12 + age * 180) * Math.min(1.61, h / 560)
-          const g = c.createRadialGradient(x, y, 0, x, y, radius)
-          g.addColorStop(0, '#d4efff')
-          g.addColorStop(1, '#8bdcff00')
-          c.globalAlpha *= part.alpha
-          c.fillStyle = g
-          c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
-        }
+        const radius = (12 + age * 180) * Math.min(1.61, h / 560)
+        const g = c.createRadialGradient(x, y, 0, x, y, radius)
+        g.addColorStop(0, '#d4efff')
+        g.addColorStop(1, '#8bdcff00')
+        c.globalAlpha *= part.alpha
+        c.fillStyle = g
+        c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
       }
       this.particles = this.particles.filter((o) => o.time > 0)
     }
@@ -245,7 +219,7 @@ export class Instruments {
         ? record
           ? '最佳  ' + timeText(record)
           : r.course.name
-        : (diff > 0 ? '落后  +' : '领先  −') + Math.abs(diff).toFixed(2) + ' s'
+        : (diff > 0 ? '落后  +' : '领先  −') + Math.abs(diff).toFixed(2) + ' s',
     )
     $('record').className = at == null ? '' : diff > 0 ? 'behind' : 'live'
     this.text('speed', String(speed).padStart(3, '0'))
@@ -276,7 +250,7 @@ export class Instruments {
             ? '氮气加速'
             : r.draft > 0.46
               ? '尾流蓄能'
-              : ''
+              : '',
       )
       $('race-note').dataset.tone = drift ? '' : 'energy'
       if (!drift && !p.boosting && r.draft <= 0.46 && $('race-note').textContent)

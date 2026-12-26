@@ -115,7 +115,11 @@ test('Wall and rival contacts stay inside the barriers and penalize the driver',
   enemy.s = p.s + 4.23
   p.speed = 46
   race2.step({ throttle: true })
-  assert.ok(race2.impacts && Math.abs(enemy.x - p.x) >= 2)
+  // A centred rear-end contact separates the cars along the road.
+  assert.equal(race2.impacts, 1)
+  assert.ok(Math.abs(enemy.x - p.x) < 0.15)
+  assert.ok(enemy.s - p.s >= 4.47)
+  assert.ok(enemy.speed > 16 && p.speed < 35)
   assert.ok(Math.abs(p.x) <= race2.safety)
 })
 test('Slipstream only charges inside the wake of an opponent', () => {
@@ -164,7 +168,7 @@ test('All 27 car, course and difficulty combinations finish legal two-lap races'
         assert.ok(r.finished && r.time > 35 && r.progress === 1)
         close(
           r.lapTimes.reduce((a, b) => a + b),
-          r.time
+          r.time,
         )
         assert.equal(r.events.filter((e) => e.type === 'lap').length, 1)
         assert.equal(r.events.filter((e) => e.type === 'finish').length, 1)

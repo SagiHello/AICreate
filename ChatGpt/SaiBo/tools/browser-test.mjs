@@ -6,14 +6,17 @@ import { mkdir } from 'node:fs/promises'
 const root = new URL('../', import.meta.url)
 const standalone = process.argv.includes('--portable')
 const all = process.argv.includes('--full')
-const url = new URL(standalone ? '.artifacts/Neon-Apex.html' : 'index.html', root).href
+const online = process.argv.includes('--online')
+const url = online
+  ? 'https://sagihello.github.io/AICreate/ChatGpt/SaiBo/'
+  : new URL(standalone ? '.artifacts/Neon-Apex.html' : 'index.html', root).href
 const folder = new URL('.artifacts/checks/', root)
 await mkdir(folder, { recursive: true })
 const args = ['--disable-background-networking', '--enable-unsafe-swiftshader']
 const browser = await chromium.launch(
   process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH, headless: true, args }
-    : { channel: 'chrome', headless: true, args }
+    : { channel: 'chrome', headless: true, args },
 )
 const errors = []
 async function open(touch = false) {
@@ -28,13 +31,22 @@ async function open(touch = false) {
     if (msg.type() === 'error') errors.push(msg.text().slice(0, 330))
   })
   p.on('request', (req) => {
-    if (!/^(file:|data:|blob:)/.test(req.url())) errors.push('external request ' + req.url().slice(0, 90))
+    if (!/^(file:|data:|blob:)/.test(req.url()) && !(online && req.url().startsWith(url)))
+      errors.push('external request ' + req.url().slice(0, 90))
   })
-  await p.goto(url)
+  p.on('response', (res) => {
+    if (res.status() >= 400) errors.push(res.status() + ' ' + res.url().slice(0, 90))
+  })
+  const page = await p.goto(url, { timeout: 60000 })
+  if (online) assert.equal(page.status(), 200)
   await p.evaluate(() => document.fonts.ready)
   const act = (action, n) => {
     const selector =
-      'button[data-action="' + action + '"]' + (n === undefined ? '' : '[data-value="' + n + '"]') + ':visible'
+      'button[data-action="' +
+      action +
+      '"]' +
+      (n === undefined ? '' : '[data-value="' + n + '"]') +
+      ':visible'
     return p.locator(selector).first()[touch ? 'tap' : 'click']()
   }
   const shot = async (name) => {
@@ -68,6 +80,16 @@ try {
   await p.mouse.move(880, 400, { steps: 5 })
   await p.mouse.up()
   await shot('garage')
+  await act('inspect')
+  await check('#inspector')
+  await shot('front')
+  await act('inspectAngle', 2)
+  await shot('rear')
+  await act('inspectAngle', 3)
+  await p.mouse.wheel(0, -98)
+  await shot('wheel')
+  await act('returnGarage')
+  await check('#inspector', false)
   await act('drive')
   await act('events')
   await act('track', 1)
@@ -92,7 +114,7 @@ try {
   assert.equal(await p.locator('#timer').textContent(), frozen)
   await act('resume')
   await p.waitForFunction(
-    () => !document.querySelector('audio').paused && document.querySelector('audio').currentTime > 0.25
+    () => !document.querySelector('audio').paused && document.querySelector('audio').currentTime > 0.25,
   )
   await act('pause')
   await act('home')
@@ -146,6 +168,18 @@ try {
   await phone.act('garage')
   await phone.p.waitForSelector('#garage:visible')
   await phone.shot('mobile-garage')
+  await phone.act('inspect')
+  await phone.act('inspectAngle', 3)
+  const pinch = await phone.p.context().newCDPSession(phone.p)
+  const tips = (gap) => [
+    { x: 195 - gap, y: 360, id: 11 },
+    { x: 195 + gap, y: 360, id: 12 },
+  ]
+  await pinch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tips(48) })
+  await pinch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tips(65) })
+  await pinch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await phone.shot('mobile-wheel')
+  await phone.act('returnGarage')
   await phone.act('home')
   await phone.act('events')
   await phone.act('track', 2)
@@ -170,7 +204,10 @@ try {
   await phone.act('home')
   await phone.p.close()
   assert.deepEqual(errors, [])
-  console.log('All browser checks passed. No external asset requests.')
+  console.log(
+    'All browser checks passed.',
+    online ? 'Only resources from this Pages site were requested.' : 'No external asset requests.',
+  )
 } finally {
   await browser.close()
 }

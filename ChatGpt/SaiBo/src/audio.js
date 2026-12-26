@@ -31,6 +31,8 @@ export class Mixer {
         this.road = this.osc('noise', 0, 'lowpass', 285)
         this.skid = this.osc('noise', 0, 'bandpass', 1340)
         this.turbo = this.osc('noise', 0, 'highpass', 1510)
+        this.grind = this.osc('noise', 0, 'bandpass', 2680)
+        this.rattle = this.osc('noise', 0, 'bandpass', 396)
       } catch {
         this.ctx = null
       }
@@ -73,14 +75,23 @@ export class Mixer {
       if (this.score.paused) this.score.play().catch(() => {})
     } else this.score.pause()
     if (!driving && this.ctx)
-      for (const sound of [this.engine, this.valves, this.motor, this.road, this.skid, this.turbo])
+      for (const sound of [
+        this.engine,
+        this.valves,
+        this.motor,
+        this.road,
+        this.skid,
+        this.turbo,
+        this.grind,
+        this.rattle,
+      ])
         this.set(sound.volume, 0, 0.044)
   }
   switch(state) {
     this.state = state
     this.apply()
   }
-  tone(freq, to, len, level = 0.15, kind = 'sine', delay = 0) {
+  tone(freq, to, len, level = 0.15, kind = 'sine', delay = 0, dest = this.out) {
     const c = this.ctx
     if (!c || this.profile.mute) return
     const t = c.currentTime + delay,
@@ -92,11 +103,11 @@ export class Mixer {
     bus.gain.setValueAtTime(0.0001, t)
     bus.gain.exponentialRampToValueAtTime(level, t + 0.006)
     bus.gain.exponentialRampToValueAtTime(0.0001, t + len)
-    src.connect(bus).connect(this.out)
+    src.connect(bus).connect(dest)
     src.start(t)
     src.stop(t + len + 0.01)
   }
-  hiss(low, high, duration, gain) {
+  hiss(low, high, duration, gain, dest = this.out) {
     const c = this.ctx
     if (!c || this.profile.mute) return
     const src = c.createBufferSource(),
@@ -111,9 +122,28 @@ export class Mixer {
     a.gain.setValueAtTime(0.0001, t)
     a.gain.exponentialRampToValueAtTime(gain, t + 0.017)
     a.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-    src.connect(f).connect(a).connect(this.out)
+    src.connect(f).connect(a).connect(dest)
     src.start(t)
     src.stop(t + duration)
+  }
+  impact(e) {
+    const ctx = this.ctx
+    if (!ctx || this.profile.mute) return
+    const level = e.value
+    const dest = ctx.createStereoPanner?.() || this.out
+    if (dest !== this.out) {
+      dest.pan.value = clamp(e.side * 0.67, -0.85, 0.85)
+      dest.connect(this.out)
+    }
+    const metal = e.kind === 'wall'
+    // Body impact, rim chatter and diminishing ringing of the guardrail.
+    this.tone(metal ? 148 : 99, 34, 0.116 + 0.29 * level, 0.46 * level, 'triangle', 0, dest)
+    this.hiss(metal ? 2910 : 1650, 105, 0.16 + 0.233 * level, 0.83 * level, dest)
+    this.hiss(6350, 1151, 0.085 + 0.088 * level, 0.327 * level, dest)
+    if (level > 0.32) {
+      this.tone(metal ? 819 : 313, metal ? 458 : 131, 0.18 + 0.13 * level, 0.083 * level, 'sine', 0.017, dest)
+      this.tone(226, 63, 0.212, 0.204 * level, 'triangle', 0.049, dest)
+    }
   }
   cue(name) {
     if (!this.ctx || this.profile.mute) return
@@ -133,10 +163,6 @@ export class Mixer {
       case 'boost':
         this.hiss(90, 2450, 0.93, 0.69)
         this.tone(743, 172, 0.35, 0.09, 'triangle')
-        break
-      case 'hit':
-        this.hiss(1720, 71, 0.38, 0.97)
-        this.tone(121, 29, 0.32, 0.48, 'triangle')
         break
       case 'pass':
         this.hiss(676, 137, 0.34, 0.17)
@@ -186,5 +212,10 @@ export class Mixer {
     this.set(this.skid.volume, p.slide * 0.196 + (p.braking && speed > 6 ? 0.139 : 0))
     this.set(this.skid.filter, 1720 + Math.sin(r.time * 24) * 227)
     this.set(this.turbo.volume, p.boosting ? 0.048 : 0)
+    const scrape = p.scrape * (0.74 + 0.26 * Math.sin(r.time * 119))
+    this.set(this.grind.volume, scrape * 0.287, 0.019)
+    this.set(this.grind.filter, 1100 + speed * 5.3 + Math.sin(r.time * 45) * 306, 0.013)
+    this.set(this.rattle.volume, scrape * 0.286, 0.022)
+    this.set(this.rattle.filter, 376 + speed * 0.7, 0.021)
   }
 }

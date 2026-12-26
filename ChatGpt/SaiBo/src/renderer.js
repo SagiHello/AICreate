@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { createArt } from './art.js'
+import { ContactFX } from './impact.js'
 import { Pipeline, wetRoad } from './pipeline.js'
 import { createCity, skyMesh } from './city.js'
 import { createVehicle } from './vehicle.js'
@@ -67,6 +68,7 @@ export class View {
     this.boost = 0
     this.lean = 0
     this.scale = 1
+    this.inspect = -1
     this.drag = 0
     this.key = ''
     this.active = ''
@@ -99,29 +101,84 @@ export class View {
   }
   setGarage(car, paint) {
     this._build('pit')
-    if (this.active !== 'pit') this.drag = 0.91
+    if (this.active !== 'pit') this.drag = 0.76
     this.active = 'pit'
     disposeTree(this.vehicles, this.art.keep)
     this.car = createVehicle(car, paint, this.art)
     this.vehicles.add(this.car.group)
   }
+  inspection(n) {
+    if (this.inspect < 0) this.restore = this.drag
+    this.inspect = n
+    this.drag = n < 0 ? this.restore : [2.443, Math.PI / 2, 0.546, 1.781][n]
+    this.tilt = [0.201, 0.065, 0.176, 0.096][n] || 0
+    this.zoom = 1
+    this.cam.clearViewOffset()
+  }
   showCar(dt, time, reduced = false) {
     const cam = this.cam,
       portrait = cam.aspect <= 0.94
     const h = this.h
-    // Keep the physical eye inside the 10 m gallery. On tall screens a wider
-    // lens fits the car without putting the camera behind windows or columns.
-    const dist = portrait ? Math.max(8.21, 9.8 / cam.aspect) : Math.max(7.31, 14.21 / cam.aspect)
-    const r = Math.min(dist, 9.21)
-    cam.fov = (2 * Math.atan((Math.tan(Math.PI / 10) * dist) / r) * 180) / Math.PI
-    const ang = reduced ? this.drag : this.drag + 0.135 * Math.sin(0.39 * time)
-    cam.position.set(r * Math.sin(ang), 1.02 + r * 0.151, r * Math.cos(ang))
-    cam.up.copy(UP)
-    cam.lookAt(0, 0.72, 0)
-    cam.setViewOffset(this.w, h, portrait ? 0 : -0.166 * this.w, portrait ? h * 0.155 : h * 0.026, this.w, h)
+    if (this.inspect >= 0) {
+      const wheel = this.inspect === 3
+      const target = wheel ? this.car.wheels[2].position : new T.Vector3(0, 0.607, 0)
+      const angle = this.drag
+      const radius = wheel ? 2.02 : 6.37
+      const framing = wheel ? Math.max(1.48, 1.34 / cam.aspect) : Math.max(3.39, 6.14 / cam.aspect)
+      const flat = radius * Math.cos(this.tilt)
+      cam.position
+        .set(Math.sin(angle) * flat, radius * Math.sin(this.tilt), Math.cos(angle) * flat)
+        .add(target)
+      cam.up.copy(UP)
+      cam.clearViewOffset()
+      cam.fov = (2 * Math.atan((0.5 * framing) / radius) * 180) / Math.PI
+      cam.lookAt(target)
+      cam.updateProjectionMatrix()
+      if (!wheel) {
+        // Frame the actual silhouette instead of the pivot. A three-quarter
+        // lens puts the near bumper low and off-centre, especially on mobile.
+        cam.updateMatrixWorld(true)
+        const v = new T.Vector3(),
+          bounds = new T.Box3()
+        for (const p of this.car.envelope) bounds.expandByPoint(v.copy(p).project(cam))
+        const { x, y } = bounds.getCenter(new T.Vector3())
+        const span = bounds.getSize(v)
+        const factor = Math.max(0.76, span.x / 1.697, span.y / (this.h < 490 ? 1.234 : 1.364))
+        cam.fov = (2 * Math.atan((0.5 * framing * factor) / (radius * this.zoom)) * 180) / Math.PI
+        cam.setViewOffset(
+          this.w,
+          h,
+          (x * this.w * 0.5 * this.zoom) / factor,
+          ((-y * this.zoom) / factor + 0.024) * h * 0.5,
+          this.w,
+          h,
+        )
+      } else {
+        cam.fov = (2 * Math.atan((0.5 * framing) / (radius * this.zoom)) * 180) / Math.PI
+        cam.updateProjectionMatrix()
+      }
+    } else {
+      // Keep the physical eye inside the 10 m gallery. On tall screens a wider
+      // lens fits the car without putting the camera behind windows or columns.
+      const dist = portrait ? Math.max(8.21, 9.8 / cam.aspect) : Math.max(7.31, 14.21 / cam.aspect)
+      const r = Math.min(dist, 9.21)
+      cam.fov = (2 * Math.atan((Math.tan(Math.PI / 10) * dist) / r) * 180) / Math.PI
+      const ang = reduced ? this.drag : this.drag + 0.135 * Math.sin(0.39 * time)
+      cam.position.set(r * Math.sin(ang), 1.02 + r * 0.151, r * Math.cos(ang))
+      cam.up.copy(UP)
+      cam.lookAt(0, 0.72, 0)
+      cam.setViewOffset(
+        this.w,
+        h,
+        portrait ? 0 : -0.166 * this.w,
+        portrait ? h * 0.155 : h * 0.026,
+        this.w,
+        h,
+      )
+    }
     this.env.sky.position.copy(cam.position)
     this.env.sky.position.y += 87
-    this.car.animate({ steer: 0.11 }, dt, time)
+    this.car.animate({ steer: this.inspect === 3 ? 0 : 0.11 }, dt, time)
     this.pipeline.render(this.scene, cam, this.env.surface, new T.Vector3(), UP, {
       boost: 0,
       hit: 0,
@@ -141,6 +198,7 @@ export class View {
       this.vehicles.add(car.group)
       return car
     })
+    this.sparks = new ContactFX(this.vehicles, this.art.shine)
     this.ghost = null
     if (race.ghost) {
       this.ghost = createVehicle(race.ghost.car, race.ghost.paint, this.art, { ghost: true, simple: true })
@@ -176,7 +234,10 @@ export class View {
     if (this.ghost) {
       const ai = ghostAt(race.ghost.trace, race.time)
       this.ghost.group.visible =
-        !!ai && ai.s > p.s - 3 && ai.s < p.s + 220 && (Math.abs(ai.s - p.s) > 4.6 || Math.abs(ai.x - p.x) > 2.3)
+        !!ai &&
+        ai.s > p.s - 3 &&
+        ai.s < p.s + 220 &&
+        (Math.abs(ai.s - p.s) > 4.6 || Math.abs(ai.x - p.x) > 2.3)
       if (this.ghost.group.visible) this._pose(this.ghost, c, ai, dt, time)
     }
     this.boost = damp(this.boost, p.boosting ? 1 : race.kick > 0 ? 0.58 : 0, 6, dt)
@@ -184,10 +245,13 @@ export class View {
       this.lean,
       reduced ? 0 : clamp(-p.steer * 0.026 - here.bend * p.speed * 0.026, -0.054, 0.054),
       5,
-      dt
+      dt,
     )
     this.sway = damp(this.sway, clamp(p.lateral * 0.051, -0.61, 0.61), 8, dt)
-    const hit = reduced ? 0 : p.hit * 2.12
+    const hit = reduced ? 0 : p.shock
+    const contact = reduced ? 0 : p.scrape
+    const shove = hit * p.hitSide
+    const surge = hit * p.hitForward
     const speed = clamp(p.speed / 86, 0, 1.1)
     const narrow = clamp(1.28 - cam.aspect, 0, 0.91)
     const back = 7.64 + narrow * 3.99 + this.boost * 0.41
@@ -196,21 +260,31 @@ export class View {
     const side = clamp(p.x * 0.947 - this.sway, -c.half + 1.28, c.half - 1.28)
     const offset = pov ? 1.45 : -back
     cam.position.copy(WORLD(c, p.s + offset, pov ? p.x : side, pov ? 1.288 : height))
-    cam.position.x += Math.sin(time * 137) * 0.091 * hit
-    cam.position.y += Math.cos(time * 93) * 0.098 * hit
+    // Kick in the local road frame so the same impact reads from either
+    // direction. A scrape adds a small high frequency vibration only.
+    const jitter = Math.sin(time * 129) * (0.043 * hit + 0.012 * contact)
+    const dx = 0.175 * shove + jitter,
+      ds = 0.18 * surge
+    cam.position.x += dx * Math.cos(here.dir) + ds * Math.sin(here.dir)
+    cam.position.z += dx * Math.sin(here.dir) - ds * Math.cos(here.dir)
+    cam.position.y += (0.035 + Math.cos(time * 106) * 0.066) * hit + 0.008 * contact * Math.sin(time * 173)
     cam.up.copy(UP)
     cam.lookAt(WORLD(c, p.s + aim, p.x * 0.895 + this.sway * 0.58, pov ? 0.5 : 0.41))
-    cam.rotateZ(this.lean + here.bank * 0.45)
-    cam.fov = (pov ? 70 : 54) + narrow * 8.4 + (reduced ? 3 : speed * 6.5 + this.boost * 6.4)
+    cam.rotateZ(this.lean + here.bank * 0.45 + shove * 0.041 + 0.007 * hit * Math.cos(time * 87))
+    cam.fov = (pov ? 70 : 54) + narrow * 8.4 + (reduced ? 3 : speed * 6.5 + this.boost * 6.4 - 3.7 * hit)
     if (narrow > 0.27 && !pov)
       cam.setViewOffset(this.w, this.h, 0, this.h * (narrow - 0.27) * 0.061, this.w, this.h)
     else if (cam.view?.enabled) cam.clearViewOffset()
     cam.updateProjectionMatrix()
     this.env.focus(p, cam, this.quality)
+    this.sparks.draw(c, p, dt, reduced)
     const normal = UP.clone().applyEuler(new T.Euler(here.slope, -here.dir, here.bank, 'YXZ'))
     this.pipeline.render(this.scene, cam, this.env.surface, vec(point(here)), normal, {
       boost: reduced ? 0 : this.boost,
       hit,
+      hitSide: p.hitSide,
+      hitForward: p.hitForward,
+      scrape: contact * p.scrapeSide,
       time,
       reduced,
     })

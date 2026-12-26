@@ -11,7 +11,7 @@ const filterFS = [
   'gl_FragColor=vec4(c,1.);}',
 ].join('\n')
 const finishFS = [
-  'varying vec2 vUv; uniform sampler2D src,glow; uniform float boost,hit,bloom,grain,tick;',
+  'varying vec2 vUv; uniform sampler2D src,glow; uniform float boost,hit,bloom,grain,tick,scrape;uniform vec2 impactDir;',
   'float rnd(vec2 v){return fract(52.98213*fract(dot(v,vec2(.06711056,.00583715))));}',
   'void main(){',
   'vec2 d=vUv-.5;float radius=dot(d,d);',
@@ -20,7 +20,10 @@ const finishFS = [
   'if(bloom>0.) {vec3 g=texture2D(glow,u).rgb; col+=g*(.39+boost*.22)*bloom;}',
   'float l=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l),col,1.065);',
   'col*=1.-.76*pow(radius,1.05);',
-  'col+=radius*radius*(hit*vec3(1.64,.03,.06)+boost*vec3(.0,.17,.51));',
+  'float edge=dot(d,impactDir);',
+  'float clipHit=smoothstep(-.17,.48,edge);',
+  'col+=radius*radius*(hit*(.27+clipHit*2.34)*vec3(1.65,.086,.025)+boost*vec3(.0,.17,.51));',
+  'col+=vec3(.18,.048,.003)*abs(scrape)*smoothstep(.26,.55,d.x*sign(scrape));',
   'gl_FragColor=vec4(col,1.);',
   '#include <colorspace_fragment>',
   'gl_FragColor.rgb+=(rnd(gl_FragCoord.xy+tick)-.5)*grain;',
@@ -111,6 +114,8 @@ export class Pipeline {
         glow: { value: this.blurB.texture },
         boost: { value: 0 },
         hit: { value: 0 },
+        impactDir: { value: new T.Vector2() },
+        scrape: { value: 0 },
         bloom: { value: 1 },
         grain: { value: 0.009 },
         tick: { value: 0 },
@@ -192,6 +197,8 @@ export class Pipeline {
     u.bloom.value = this.quality > 0 ? 1 : 0
     u.boost.value = fx.boost
     u.hit.value = fx.hit
+    u.impactDir.value.set(fx.hitSide || 0, fx.hitForward || 0)
+    u.scrape.value = fx.scrape || 0
     u.tick.value = Math.floor(fx.time * 28) % 131
     u.grain.value = fx.reduced ? 0 : 0.01
     this.quad.material = this.finish

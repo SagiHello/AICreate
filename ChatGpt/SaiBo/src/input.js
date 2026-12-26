@@ -53,24 +53,37 @@ export class Controls {
     window.addEventListener('gamepaddisconnected', () => {
       if (this.padActive && actions.racing()) actions.do('pause')
       this.padActive = false
+      this.actuator = null
+      this.down = []
     })
     const area = document.querySelector('#rotate-area')
-    let dragId = null,
-      last = 0
+    const fingers = new Map()
+    const distance = () => {
+      const [a, b] = fingers.values()
+      return Math.max(6, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY))
+    }
     area.addEventListener('pointerdown', (e) => {
-      if (dragId !== null) return
-      dragId = e.pointerId
-      last = e.clientX
-      area.setPointerCapture(dragId)
+      area.setPointerCapture(e.pointerId)
+      fingers.set(e.pointerId, e)
     })
     area.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== dragId) return
-      actions.rotate((last - e.clientX) * 0.009)
-      last = e.clientX
+      const last = fingers.get(e.pointerId)
+      if (!last) return
+      const start = fingers.size >= 2 ? distance() : 0
+      fingers.set(e.pointerId, e)
+      if (start) actions.zoom(distance() / start)
+      else actions.rotate((last.clientX - e.clientX) * 0.009, (e.clientY - last.clientY) * 0.004)
     })
-    area.addEventListener('lostpointercapture', () => {
-      dragId = null
-    })
+    for (const name of ['pointerup', 'lostpointercapture', 'pointercancel'])
+      area.addEventListener(name, (e) => fingers.delete(e.pointerId))
+    area.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault()
+        actions.zoom(Math.exp(-e.deltaY * 0.0013))
+      },
+      { passive: false },
+    )
   }
   highlight() {
     const on = new Set(this.pointers.values())
@@ -82,6 +95,19 @@ export class Controls {
     this.pointers.clear()
     this.highlight()
   }
+  rumble(strength) {
+    const motor = this.padActive && this.actuator
+    if (!motor?.playEffect) return
+    try {
+      const result = motor.playEffect('dual-rumble', {
+        duration: Math.round(64 + strength * 165),
+        startDelay: 0,
+        weakMagnitude: Math.min(1, 0.2 + strength * 0.69),
+        strongMagnitude: strength ** 1.45,
+      })
+      result?.catch(() => {})
+    } catch {}
+  }
   read() {
     const set = new Set([...this.keys].map((k) => keys[k]).concat([...this.pointers.values()]))
     let axis = 0
@@ -89,6 +115,7 @@ export class Controls {
     try {
       pad = Array.from(navigator.getGamepads?.() || []).find((g) => g && g.mapping === 'standard')
     } catch {}
+    this.actuator = pad?.vibrationActuator
     if (pad) {
       const held = (i) => !!pad.buttons[i]?.pressed
       const edge = (i) => held(i) && !this.down[i]

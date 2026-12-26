@@ -2,13 +2,15 @@
 
 在雨夜高架追上前车，借尾流补满氮气，出弯后冲过大桥。单机 3D 街机赛车，支持键盘、触屏和标准映射手柄。
 
-**[下载离线游戏 ZIP](https://github.com/SagiHello/AICreate/raw/refs/heads/main/ChatGpt/SaiBo/Neon-Apex.zip)**　·　[查看车库](./previews/arc-01.webp)　·　[主菜单](./previews/lobby.webp)　·　[美术与声音](./assets/CREDITS.md)
+**[在线直接开赛](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/)**　·　**[下载离线游戏 ZIP](https://github.com/SagiHello/AICreate/raw/refs/heads/main/ChatGpt/SaiBo/Neon-Apex.zip)**　·　[查看车库](./previews/garage.webp)　·　[主菜单](./previews/lobby.webp)　·　[美术与声音](./assets/CREDITS.md)
 
 ![霓湾高架实机画面。弧光在霓虹灯下漂移过弯。](./previews/neon-bay.webp)
 
 ## 立即开赛
 
-解压 `Neon-Apex.zip`，用支持 WebGL 2 的浏览器打开单个文件 `Neon-Apex.html`，点击 **开始比赛**。桌面端按住 **W** 或 **↑** 起步。首次使用触屏设备时默认自动给油。
+用浏览器打开 [GitHub Pages 线上版](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/)，点击 **开始比赛**。电脑按住 **W** 或 **↑** 加速，触屏首次使用默认自动给油。游戏需要 WebGL 2。
+
+离线游玩请解压 `Neon-Apex.zip`，用浏览器打开包内唯一的 `Neon-Apex.html`。
 
 完整目录也可以直接双击 [index.html](./index.html) 运行。请保留同目录的 `game.js`、`style.css` 和 `assets/`。两种版本都包含图片、字体和声音，游玩无需联网，无需安装开发工具。
 
@@ -26,6 +28,18 @@
 | --- | --- |
 | ![码头吊机和落日弯道](./previews/ember-port.webp) | ![极光下的发光拱门](./previews/ion-circuit.webp) |
 
+## 在车库里近看车身
+
+按 **G** 进入车库，点击 **近看车身** 或按 **V**。用 **1–4** 在车头、侧面、车尾和轮毂间切换。上下拖动俯仰，左右拖动旋转，滚轮、双指捏合或 **＋ / −** 缩放。按 **Esc** 返回选车。近看模式展示比赛中玩家驾驶的同一套网格。
+
+| 弧光 · ARC-01 | 星隼 · FALCON-7 |
+| --- | --- |
+| ![弧光椭圆灯和抬高的前翼子板](./previews/arc-01.webp) | ![星隼的分叉灯带、侧面风道和升降尾翼](./previews/falcon-7.webp) |
+| **雾刃 · MIST-X** | **轮毂和刹车总成** |
+| ![雾刃的鸭尾和四圆尾灯](./previews/mist-x.webp) | ![涡轮轮辐、打孔刹车盘和固定卡钳](./previews/brakes.webp) |
+
+三套独立的车身曲面分别使用 2.60 米、2.84 米和 2.54 米的轴距。弧光使用高置鹅颈尾翼，星隼的尾翼随车速上升并在刹车时改变攻角，雾刃采用与尾厢连成一体的鸭尾。以上参数为游戏设定。
+
 ## 操作
 
 | 动作 | 键盘 | 标准映射手柄 |
@@ -42,6 +56,14 @@
 主菜单按 Enter 开赛，G 打开车库，T 选择赛事，H 查看操作。触屏横竖屏可用，左侧控制转向，右侧控制漂移、刹车与氮气。在设置中关闭自动油门可显示油门踏板。
 
 **漂移和氮气。** 车速超过约 58 km/h 时转向并按住漂移键，持续超过 0.35 秒后松开可获得短暂加速。跟在对手身后可借尾流蓄能，驶过青色箭头还会直接加速并补充氮气。护栏碰撞会减速，走内线能缩短行驶距离。
+
+## 碰撞和刮擦
+
+从后方追尾时，部分速度会传给前车。两车并排接触时会横向分离。车身在漂移中横摆，车头和车尾也可能先扫到护栏。擦墙时先松开朝墙的转向，轻带反方向把车拉回赛道。
+
+![霓湾高架右侧护栏接触，火花沿路面飞散](./previews/impact.webp)
+
+[碰撞计算](./src/contact.js) 根据车型、航向、接触位置和相对速度处理回弹、侧倾和速度损失。[火花](./src/impact.js) 从接触点发出，沿弯道飞散并在路面弹跳。支持双马达震动的手柄可收到力度反馈，实际可用性取决于设备和浏览器。「减少动态效果」会停用撞击镜头震动、火花和手柄震动。
 
 ## 运行和存档
 
@@ -67,10 +89,12 @@ npm start
 npm run portable
 npm run test:browser
 npm run test:browser -- --portable --full
+npm run test:browser -- --online --full
 ```
 
 - `npm run portable` 同时更新 `game.js` 并生成 `.artifacts/Neon-Apex.html`。发布压缩包只需将这个文件放在 ZIP 根目录。
 - 浏览器测试使用 Playwright Core 启动本机 Chrome。可通过环境变量 `CHROME_PATH` 指定可执行文件。加上 `--full` 会真实跑完两圈竞速，截图保存在 `.artifacts/checks/`。
+- `--online` 直接测试公开站点。Pages 从独立的 `gh-pages` 分支根目录发布，入口为 `ChatGpt/SaiBo/index.html`，站点根目录跳转至此。修改 `main` 分支后，需同步该发布分支的入口、样式、游戏包及运行时资源。
 - [赛道](./src/circuits.js) 使用按弧长采样的闭合曲线。[比赛模拟](./src/race.js) 按每秒 120 步更新，独立于渲染帧率。[渲染](./src/renderer.js) 负责镜头与场景切换，[管线](./src/pipeline.js) 负责湿路面反射和后处理。
 
 ## 素材

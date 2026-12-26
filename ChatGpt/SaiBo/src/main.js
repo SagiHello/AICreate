@@ -1,6 +1,7 @@
 import { Race, STEP } from './race.js'
 import { View } from './renderer.js'
-import { circuits, cars, mod } from './circuits.js'
+import { chassis } from './chassis.js'
+import { circuits, cars, mod, clamp } from './circuits.js'
 import { loadProfile, saveProfile, saveResult, loadGhost } from './profile.js'
 import { Mixer } from './audio.js'
 import { Controls } from './input.js'
@@ -39,8 +40,17 @@ const controls = new Controls(profile, {
   do: act,
   key,
   gamepad,
-  rotate: (delta) => {
-    if (view) view.drag += delta
+  rotate: (delta, vertical) => {
+    if (view && screen === 'garage') {
+      view.drag += delta
+      if (view.inspect >= 0) {
+        if (view.inspect === 3) view.drag = clamp(view.drag, 0.94, 2.21)
+        view.tilt = clamp(view.tilt + vertical, 0.019, view.inspect === 3 ? 0.55 : 0.906)
+      }
+    }
+  },
+  zoom: (delta) => {
+    if (screen === 'garage' && view?.inspect >= 0) view.zoom = clamp(view.zoom * delta, 0.78, 2.04)
   },
 })
 function display(name) {
@@ -123,6 +133,9 @@ function start() {
   })
 }
 function garage() {
+  $('garage').classList.remove('inspecting')
+  $('inspector').hidden = true
+  if (view) view.inspect = -1
   garageCar = profile.car
   garagePaint = profile.colors[garageCar]
   loading('正在进入车库', () => {
@@ -131,9 +144,25 @@ function garage() {
     view.showCar(0, t, profile.reduced)
   })
 }
+function inspect(n) {
+  const open = n >= 0
+  const spec = chassis[garageCar],
+    car = cars[garageCar]
+  $('inspector').hidden = !open
+  $('garage').classList.toggle('inspecting', open)
+  $('inspector-name').textContent = car.name + '  /  ' + car.model
+  const length = Math.round((spec.rear - spec.front) * 1000)
+  const spacing = Math.round((spec.axles[1] - spec.axles[0]) * 1000)
+  $('inspector-info').textContent = '车长 ' + length + ' mm　·　轴距 ' + spacing + ' mm'
+  document
+    .querySelectorAll('[data-action="inspectAngle"]')
+    .forEach((el) => el.setAttribute('aria-pressed', String(+el.dataset.value === n)))
+  view.inspection(n)
+}
 function showCar() {
   ui.garage(garageCar, garagePaint)
   view.setGarage(garageCar, garagePaint)
+  if (view.inspect >= 0) inspect(view.inspect)
 }
 function home() {
   ui.hide()
@@ -191,7 +220,7 @@ function act(action, param) {
         ? 'back'
         : ['start', 'drive', 'acceptRace'].includes(action)
           ? 'select'
-          : 'click'
+          : 'click',
     )
   switch (action) {
     case 'start':
@@ -201,6 +230,18 @@ function act(action, param) {
       return home()
     case 'garage':
       return garage()
+    case 'inspect':
+      inspect(0)
+      break
+    case 'returnGarage':
+      inspect(-1)
+      break
+    case 'inspectAngle':
+      inspect(n)
+      break
+    case 'magnify':
+      view.zoom = clamp(view.zoom * 1.15 ** n, 0.78, 2.04)
+      break
     case 'prevCar':
     case 'nextCar':
       garageCar = mod(garageCar + (action === 'prevCar' ? -1 : 1), cars.length)
@@ -329,7 +370,10 @@ function key(code, target) {
     return true
   }
   if (screen === 'garage') {
-    if (code === 'Escape') act('home')
+    if (code === 'Escape') act(view.inspect >= 0 ? 'returnGarage' : 'home')
+    else if (code === 'KeyV') act(view.inspect >= 0 ? 'returnGarage' : 'inspect')
+    else if (view.inspect >= 0 && /^(Digit|Numpad)[1-4]$/.test(code)) inspect(Number(code.at(-1)) - 1)
+    else if (view.inspect >= 0 && ['Equal', 'Minus'].includes(code)) act('magnify', code === 'Equal' ? 1 : -1)
     else if (code === 'KeyA' || code === 'ArrowLeft') act('prevCar')
     else if (code === 'KeyD' || code === 'ArrowRight') act('nextCar')
     else if (code === 'Enter' && target.tagName !== 'BUTTON') act('drive')
@@ -360,7 +404,7 @@ function gamepad(i) {
   }
   if (i === 1) {
     if (ui.kind) act('close')
-    else if (screen === 'garage') act('home')
+    else if (screen === 'garage') act(view.inspect >= 0 ? 'returnGarage' : 'home')
     return
   }
   if (i === 0) {
@@ -381,17 +425,24 @@ function draw(dt) {
   fx.draw(race, view, profile, t, dt)
 }
 function handleEvent(event) {
-  if (event.type !== 'finish') mixer.cue(event.type)
+  if (event.type === 'hit' || event.type === 'scrape') {
+    if (!profile.reduced) view.sparks.burst(event, race.course, profile.quality)
+    if (event.type === 'scrape') return
+    mixer.impact(event)
+    if (!profile.reduced) controls.rumble(event.value)
+  } else if (event.type !== 'finish') mixer.cue(event.type)
   switch (event.type) {
     case 'hit':
-      fx.sparks(race, view, profile)
-      if (event.value > 0.09) hud.message(race, '碰撞减速', 'warn', 0.64)
+      if (event.value > 0.21) {
+        const label = { wall: '撞上护栏', nose: '追尾减速', side: '侧面碰撞', rear: '后方受撞' }[event.kind]
+        hud.message(race, label, 'warn', 0.48 + 0.31 * event.value)
+      }
       break
     case 'lap':
       hud.message(race, '最后一圈', '', 1.88)
       break
     case 'pass':
-      if (event.value === 1) hud.message(race, '领先车群', '', 1.05)
+      if (event.value === 1 && race.player.shock < 0.12) hud.message(race, '领先车群', '', 1.05)
       break
     case 'pad':
       hud.message(race, '加速带  +  氮气补给', 'energy', 0.92)
