@@ -241,7 +241,7 @@ export class View {
       this.positions.push({ gap, id: i, world: car.group.position })
     }
     if (this.ghost) {
-      const ai = ghostAt(race.ghost.trace, race.time)
+      const ai = race.ghost && ghostAt(race.ghost.trace, race.time)
       this.ghost.group.visible =
         !!ai &&
         ai.s > p.s - 3 &&

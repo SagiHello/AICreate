@@ -1,5 +1,5 @@
 import { cars, circuits, paints, difficulties, modes, timeText, pad2 } from './circuits.js'
-import { recordKey } from './profile.js'
+import { recordKey, recordInventory } from './profile.js'
 import { drawMap } from './maps.js'
 import { catalogue } from './items.js'
 import { symbols } from './item-fx.js'
@@ -119,7 +119,7 @@ function guide(touch) {
     '<p><b>入弯</b> 跟随路边箭头转向，急弯前松油或轻刹。撞上护栏会损失速度。</p>' +
     '<p><b>漂移</b> 时速达到 58 km/h 后转向并按住漂移键。蓝、橙、紫三段在 0.35、0.80、1.35 秒亮起，松开加速。</p>' +
     '<p><b>氮气</b> 驶过青色加速带或跟在对手车尾都能蓄能。直道按住氮气键冲刺。</p>' +
-    (touch ? '' : '<p><b>触屏</b> 在设置中打开触屏按键和自动油门。左手滑动换向，右手控制踏板。</p>') +
+    (touch ? '' : '<p><b>触屏</b> 在设置中打开触屏按键。自动油门可独立切换，关闭后显示油门踏板。</p>') +
     '<p><b>分岔</b> 提前靠左或靠右选路。青色高架有加速带，金色捷径更短。</p></div>'
   const items =
     '<section class="guide-items"><h3>道具竞速 <small>' +
@@ -131,7 +131,7 @@ function guide(touch) {
     '<div class="phone-tip"><b>双手触控</b>' +
     '<span>左手滑动换向，右手控制漂移、刹车和氮气。</span>' +
     '<span>道具键亮起后，点按释放。转向时也能用。</span>' +
-    '<span>默认自动给油，可在设置中切换为手动。</span></div>'
+    '<span>关闭自动油门后，右侧显示手动油门踏板。</span></div>'
   const more =
     '<div class="extra-guides"><details class="other-input"><summary>驾驶技巧与分岔选路</summary>' +
     tips +
@@ -160,6 +160,8 @@ export class Panels {
 
     this.draft = null
     this.returnTo = ''
+    this.located = false
+    this.pendingScope = null
   }
   present(kind, markup, cls = kind) {
     const stay = this.kind === kind
@@ -168,6 +170,7 @@ export class Panels {
     this.kind = kind
     this.dialog.className = 'dialog ' + cls
     this.dialog.removeAttribute('aria-description')
+    this.dialog.removeAttribute('aria-describedby')
     this.dialog.innerHTML = markup
     if (!this.dialog.open) this.dialog.showModal()
     const select = focus?.action
@@ -185,8 +188,19 @@ export class Panels {
   hide() {
     this.kind = ''
     this.returnTo = ''
+    this.pendingScope = null
     this.dialog.close()
     document.activeElement?.blur()
+  }
+  locate() {
+    this.located = true
+    this.home()
+    this.locationTimer = setTimeout(() => this.finishLocation(), 2800)
+  }
+  finishLocation() {
+    clearTimeout(this.locationTimer)
+    this.located = false
+    this.home()
   }
   home() {
     const p = this.p,
@@ -197,7 +211,14 @@ export class Panels {
     const [paintName, paintColor] = paints[p.colors[p.car]]
     $('equipped').textContent = cars[p.car].name + ' · ' + paintName
     $('equipped').style.setProperty('--swatch', paintColor)
-    $('now-info').textContent = raceName(p) + '  ·  ' + (p.mode ? '1 圈' : '2 圈')
+    $('current').classList.toggle('located', this.located)
+    $('current').setAttribute(
+      'aria-label',
+      (this.located ? '已定位' : '当前赛道') + t.name + '，选择赛道与比赛模式'
+    )
+    $('now-info').textContent = this.located
+      ? '已定位 · ' + raceName(p)
+      : raceName(p) + '  ·  ' + (p.mode ? '1 圈' : '2 圈')
     drawMap($('mini-course'), t)
     $('audio-icon').setAttribute('href', p.mute ? '#i-mute' : '#i-sound')
     const sound = $('audio-icon').closest('button')
@@ -357,6 +378,12 @@ export class Panels {
   }
   settings() {
     const p = this.p
+    const native = document.documentElement.dataset.platform === 'android'
+    const download = native
+      ? ''
+      : '<a class="muted android-link" href="https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/" target="_blank" rel="noopener noreferrer" aria-label="Android 版下载，在新标签页打开">' +
+        icon('download') +
+        'Android 版下载</a>'
     const content =
       heading('设置', 'SETTINGS') +
       '<div class="settings-list">' +
@@ -368,11 +395,98 @@ export class Panels {
       slider('music', p.music, '背景音乐') +
       slider('effects', p.effects, '游戏音效') +
       '</div>' +
-      '<div class="dialog-foot">' +
+      '<div class="settings-actions' +
+      (native ? ' native' : '') +
+      '">' +
       press('sound', p.mute ? '取消静音' : '静音', p.mute ? 'mute' : 'sound') +
+      download +
+      press('records', '成绩管理', 'cup') +
       press('close', '完成', 'tick', 'primary') +
       '</div>'
     this.present('settings', content)
+  }
+  records(note = '', error = false) {
+    this.pendingScope = null
+    const counts = recordInventory(this.p)
+    const empty = !counts.some(({ bests, ghost }) => bests || ghost)
+    const rows = counts
+      .map(({ bests, ghost }, track) => {
+        const name = circuits[track].name
+        return (
+          '<li' +
+          (track === this.p.track ? ' class="selected"' : '') +
+          '>' +
+          '<span class="record-no">' +
+          pad2(track + 1) +
+          '</span><span class="record-track"><b>' +
+          name +
+          '</b><small>' +
+          bests +
+          ' 项最佳' +
+          (ghost ? ' · 有影子车' : '') +
+          '</small></span>' +
+          '<button class="record-clear" aria-label="清除' +
+          name +
+          '的纪录和影子车" data-action="askClear" data-value="' +
+          track +
+          '"' +
+          (!bests && !ghost ? ' disabled' : '') +
+          '>清除</button></li>'
+        )
+      })
+      .join('')
+    this.present(
+      'records',
+      heading('成绩管理', 'RECORDS') +
+        '<p class="record-note' +
+        (error ? ' failed' : note ? ' done' : '') +
+        '" role="status">' +
+        (note || (empty ? '本机还没有最佳成绩或影子车。' : '按赛道清除本机纪录和影子车，下一步确认。')) +
+        '</p><ul class="record-list">' +
+        rows +
+        '</ul>' +
+        '<div class="dialog-foot">' +
+        '<button class="muted danger" data-action="askClear" data-value="all"' +
+        (empty ? ' disabled' : '') +
+        '>清除全部</button>' +
+        press('close', '返回设置', 'back', 'primary') +
+        '</div>'
+    )
+  }
+  confirmClear(scope) {
+    const selected = recordInventory(this.p).filter((_, i) => scope === 'all' || scope === i)
+    const bests = selected.reduce((sum, row) => sum + row.bests, 0)
+    const ghosts = selected.filter((row) => row.ghost).length
+    if (!bests && !ghosts) return this.records()
+    this.pendingScope = scope
+    const label = scope === 'all' ? '全部 ' + circuits.length + ' 条赛道' : circuits[scope].name
+    this.present(
+      'confirmClear',
+      heading('确认清除', 'RESET', false) +
+        '<div id="clear-details"><strong>' +
+        label +
+        '</strong>' +
+        '<p>将删除本机各模式、各难度下的 <b>' +
+        bests +
+        ' 项最佳成绩</b>和 <b>' +
+        ghosts +
+        ' 份影子车</b>。</p>' +
+        '<p><em>清除后无法恢复。</em>车辆、涂装和设置会保留。</p>' +
+        (this.returnTo === 'pause' && (scope === 'all' || scope === this.p.track)
+          ? '<p>这场比赛继续跑完后会重新记成绩。</p>'
+          : '') +
+        '</div><div class="dialog-foot">' +
+        press('records', '取消', '', 'primary') +
+        press('confirmClear', scope === 'all' ? '确认全部清除' : '确认清除', '', 'muted danger') +
+        '</div>'
+    )
+    this.dialog.setAttribute('aria-describedby', 'clear-details')
+    // A rapid double tap on a track should never accept the next dialog.
+    const confirm = this.dialog.querySelector('[data-action="confirmClear"]')
+    confirm.disabled = true
+    setTimeout(() => {
+      confirm.disabled = false
+    }, 420)
   }
   guide() {
     this.present('guide', guide(this.p.touch))

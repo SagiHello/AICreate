@@ -1,3 +1,13 @@
+/* Older WebViews retain the previous top offset when the same open dialog
+   switches from pause to settings, records or a confirmation. Let CSS center
+   the current contents after every resize, including device rotation. */
+.dialog[open] {
+  position: fixed;
+  inset: 0;
+  height: fit-content;
+  margin: auto;
+}
+
 /* Android's system bars are hidden by the host window. */
 [data-action='full'] {
   display: none !important;

@@ -61,7 +61,83 @@ async function open(touch = false) {
   }
   return { p, act, shot, check, beforeRace }
 }
+// Use a separate, disposable context. No test ever opens a player's browser profile.
+async function checkSettings() {
+  const { p, act, check, shot } = await open(true)
+  const checked = (name) =>
+    p.locator('[data-action="toggle"][data-value="' + name + '"]').getAttribute('aria-checked')
+  await act('settings')
+  assert.equal(await checked('automatic'), 'true')
+  await act('toggle', 'automatic')
+  await act('toggle', 'touch')
+  await act('toggle', 'touch')
+  assert.equal(await checked('automatic'), 'false')
+  const android = p.locator('.android-link')
+  assert.equal(await android.getAttribute('href'), urlForAndroid)
+  assert.equal(await android.getAttribute('target'), '_blank')
+  await act('records')
+  assert.equal(await p.locator('[data-action=askClear]:disabled').count(), 6)
+  await p.evaluate(() => {
+    const key = 'neon-apex:v1',
+      cfg = JSON.parse(localStorage.getItem(key))
+    for (let t = 0; t < 5; t++) {
+      for (let j = 0; j < 7; j++) cfg.records[t + '-' + j] = { time: 90 + t, rank: 1, car: 1 }
+      localStorage.setItem(
+        'neon-apex:ghost:v1:' + t,
+        JSON.stringify({ car: 1, time: 90 + t, paint: 1, trace: [0, 0, 0, 0, 80, 0, 0, 0] })
+      )
+    }
+    cfg.colors[1] = 6
+    localStorage.setItem(key, JSON.stringify(cfg))
+    localStorage.setItem('unrelated', 'keep')
+  })
+  const snapshot = () =>
+    p.evaluate(() => ({
+      profile: JSON.parse(localStorage.getItem('neon-apex:v1')),
+      ghosts: Array.from({ length: 5 }, (_, i) => localStorage.getItem('neon-apex:ghost:v1:' + i)),
+      other: localStorage.getItem('unrelated'),
+    }))
+  const before = await snapshot()
+  await p.reload()
+  await act('settings')
+  assert.equal(await checked('touch'), 'true')
+  assert.equal(await checked('automatic'), 'false')
+  await shot('settings-manual')
+  await act('records')
+  await shot('record-manager')
+  await act('askClear', 4)
+  await check('.confirmClear')
+  assert.match(await p.textContent('#clear-details'), /绯樱回廊.*7 项最佳成绩.*1 份影子车/)
+  assert.equal(await p.evaluate(() => document.activeElement.textContent), '取消')
+  assert.equal(await p.locator('[data-action="confirmClear"]').isDisabled(), true)
+  await p.keyboard.press('Enter')
+  await check('#modal.records')
+  assert.deepEqual(await snapshot(), before)
+  await act('askClear', 'all')
+  assert.match(await p.textContent('#clear-details'), /35 项最佳成绩.*5 份影子车/)
+  await p.keyboard.press('Escape')
+  await check('#modal.records')
+  assert.deepEqual(await snapshot(), before)
+  await act('askClear', 4)
+  await act('confirmClear')
+  const one = structuredClone(before)
+  one.ghosts[4] = null
+  for (let j = 0; j < 7; j++) delete one.profile.records['4-' + j]
+  assert.deepEqual(await snapshot(), one)
+  await act('askClear', 'all')
+  await act('confirmClear')
+  await p.reload()
+  assert.deepEqual(await snapshot(), {
+    profile: { ...before.profile, records: {} },
+    ghosts: Array(5).fill(null),
+    other: 'keep',
+  })
+  await p.close()
+  console.log('Touch choice, Android link, cancellation, per-course and all-record resets passed')
+}
+const urlForAndroid = 'https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/'
 try {
+  await checkSettings()
   const { p, act, shot, check, beforeRace } = await open()
   await shot('home')
   await act('guide')
@@ -297,6 +373,11 @@ try {
       title
     )
     assert.match(await handheld.textContent('#now-info'), /道具竞速/)
+    await phone.check('#current.located')
+    assert.match(await handheld.textContent('#now-info'), /已定位/)
+    await handheld.waitForSelector('#current.located', { state: 'detached', timeout: 5500 })
+    assert.equal(await handheld.textContent('#now-course'), title)
+    assert.match(await handheld.textContent('#now-info'), /2 圈/)
   }
   await preset('jade', '翡翠熔炉')
   await phone.act('garage')

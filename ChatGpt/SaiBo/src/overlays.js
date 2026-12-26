@@ -1,7 +1,15 @@
 import { $, itemIcon } from './panels.js'
 import { driftColors, driftMarks, driftLevel } from './drift.js'
 import { chassis } from './chassis.js'
-import { catalogue, itemHint, incoming, rearApproach, canDeployShield } from './items.js'
+import {
+  catalogue,
+  itemHint,
+  incoming,
+  rearApproach,
+  canDeployShield,
+  warningWindow,
+  urgentWindow,
+} from './items.js'
 import { ghostDelta } from './race.js'
 import { drawMap } from './maps.js'
 import { recordKey } from './profile.js'
@@ -423,10 +431,14 @@ export class Instruments {
       glow.style.opacity =
         shield > 1.5 || this.p.reduced ? '0.8' : (0.65 + 0.32 * Math.cos(shield * Math.PI * 3)).toFixed(2)
     const edge = $('warning-rim')
-    edge.hidden = !threat || protectedNow || threat.left > 0.6
+    edge.hidden = !threat || protectedNow || threat.left > warningWindow(r.difficulty)
     if (!edge.hidden) {
       edge.classList.toggle('missile', !!threat.target)
-      edge.style.opacity = this.p.reduced ? '0.52' : (0.64 + 0.27 * Math.cos(threat.left * 19)).toFixed(2)
+      edge.style.opacity = this.p.reduced
+        ? '0.52'
+        : threat.left > urgentWindow
+          ? '0.46'
+          : (0.64 + 0.27 * Math.cos(threat.left * 19)).toFixed(2)
     }
     el.hidden = !(threat || rear)
     const slot = $('use-item')
@@ -445,7 +457,10 @@ export class Instruments {
         : '<svg viewBox="0 0 24 24"><path d="m4 6 8 7 8-7M4 12l8 7 8-7"/></svg>'
     }
     if (threat) {
-      this.text('radar-text', kind === 'rocket' ? '火箭锁定' : threat.left <= 0.6 ? '脉冲来袭' : '脉冲蓄能')
+      this.text(
+        'radar-text',
+        kind === 'rocket' ? '火箭锁定' : threat.left <= urgentWindow ? '脉冲来袭' : '脉冲蓄能'
+      )
       this.text('radar-range', (Math.ceil(threat.left * 10) / 10).toFixed(1) + ' s')
       el.style.setProperty('--eta', clamp(threat.left / threat.duration, 0, 1))
     } else {

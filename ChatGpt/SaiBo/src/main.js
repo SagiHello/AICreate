@@ -3,7 +3,15 @@ import { catalogue, useItem } from './items.js'
 import { View } from './renderer.js'
 import { chassis } from './chassis.js'
 import { circuits, cars, mod, clamp } from './circuits.js'
-import { loadProfile, saveProfile, saveResult, loadGhost } from './profile.js'
+import {
+  loadProfile,
+  saveProfile,
+  saveResult,
+  loadGhost,
+  clearRecords,
+  syncRecords,
+  recordKey,
+} from './profile.js'
 import { Mixer } from './audio.js'
 import { Controls } from './input.js'
 import { Panels, notify, $ } from './panels.js'
@@ -212,6 +220,8 @@ function resume() {
   if (!count) mixer.switch('race')
 }
 function close() {
+  if (ui.kind === 'confirmClear') return ui.records()
+  if (ui.kind === 'records') return ui.settings()
   if (ui.kind === 'results') {
     home()
     return
@@ -227,6 +237,13 @@ function close() {
   }
   ui.hide()
 }
+function refreshRecords() {
+  if (race?.ghost && profile.records[recordKey(profile)]?.time !== race.ghost.time) {
+    race.ghost = null
+    if (phase === 'paused') draw(0)
+  }
+  if (ui.kind === 'events') ui.events()
+}
 async function full() {
   try {
     if (document.fullscreenElement) await document.exitFullscreen()
@@ -238,6 +255,7 @@ async function full() {
 function act(action, param) {
   const n = Number(param)
   if (screen === 'loader') return
+  if (ui.located) ui.finishLocation()
   if (action === 'useItem') {
     // Resolve once on the input edge, outside the fixed-step loop. An empty
     // press cannot be spent on a pickup that arrives during a later step.
@@ -301,6 +319,27 @@ function act(action, param) {
     case 'close':
       close()
       break
+    case 'records':
+      if (ui.kind === 'settings' || ui.kind === 'confirmClear') ui.records()
+      break
+    case 'askClear':
+      if (ui.kind === 'records') ui.confirmClear(param === 'all' ? 'all' : n)
+      break
+    case 'confirmClear': {
+      if (ui.kind !== 'confirmClear' || ui.pendingScope == null) return
+      const scope = ui.pendingScope
+      if (!clearRecords(profile, scope)) {
+        ui.records('清除未完成，请检查本地存储权限后重试。', true)
+        return
+      }
+      refreshRecords()
+      ui.records(
+        scope === 'all'
+          ? '已清除全部赛道的纪录和影子车'
+          : '已清除「' + circuits[scope].name + '」的纪录和影子车'
+      )
+      break
+    }
     case 'mode':
       ui.draft.mode = n === 1 ? 1 : 0
       ui.draft.items = n === 2
@@ -348,7 +387,6 @@ function act(action, param) {
     case 'quality':
       if (action === 'toggle') {
         profile[param] = !profile[param]
-        if (param === 'touch' && profile.touch) profile.automatic = true
       } else if (action === 'pov') profile.camera = n
       else profile.quality = n
       applyProfile()
@@ -362,7 +400,9 @@ function act(action, param) {
 }
 function moveFocus(direction) {
   const el = ui.kind ? dialog : screen === 'garage' ? $('garage') : $('game')
-  const list = Array.from(el.querySelectorAll('button:not(:disabled),input')).filter((e) => e.offsetWidth > 0)
+  const list = Array.from(el.querySelectorAll('button:not(:disabled),input,a[href]')).filter(
+    (e) => e.offsetWidth > 0
+  )
   if (!list.length) return
   let index = list.indexOf(document.activeElement)
   if (index < 0) index = direction > 0 ? -1 : 0
@@ -446,7 +486,7 @@ function gamepad(i) {
     return
   }
   if (i === 0) {
-    if (document.activeElement?.tagName === 'BUTTON') document.activeElement.click()
+    if (document.activeElement?.matches('button,a[href]')) document.activeElement.click()
     else if (!ui.kind) act(screen === 'garage' ? 'drive' : 'start')
     return
   }
@@ -584,6 +624,11 @@ document.addEventListener('click', (e) => {
   const action = e.target.closest('[data-action]')
   if (action && !action.disabled) act(action.dataset.action, action.dataset.value)
 })
+window.addEventListener('storage', (event) => {
+  if (!syncRecords(profile, event.key)) return
+  refreshRecords()
+  if (ui.kind === 'records' || ui.kind === 'confirmClear') ui.records('另一页面已更新纪录，请重新选择。')
+})
 dialog.addEventListener('input', (e) => {
   const input = e.target
   if (input.type !== 'range') return
@@ -650,5 +695,6 @@ $('world').addEventListener('webglcontextrestored', () => {
 })
 display('home')
 applyProfile(false)
+if (district !== null) ui.locate()
 resize()
 requestAnimationFrame(frame)

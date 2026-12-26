@@ -35,6 +35,7 @@ window.apexInsets = (x, top, bottom) => {
 
 // Fullscreen is controlled by the Android window. WebView does not need
 // a second requestFullscreen button or a browser-specific recovery prompt.
+document.documentElement.dataset.platform = 'android'
 document.querySelector('[data-action="full"]').hidden = true
 const modal = document.getElementById('modal')
 new MutationObserver(() => {

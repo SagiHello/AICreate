@@ -1,14 +1,14 @@
-# 霓虹疾速 · NEON APEX 2.3
+# 霓虹疾速 · NEON APEX 2.4
 
 开着赤焰冲向第一个岔路口。往哪边打方向，决定了接下来是贴着内线抢位置，还是沿高架吃到加速带。这是一款单机 3D 街机赛车，支持手机横竖屏、键盘和标准映射手柄。
 
-**[在线直接开赛](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?v=2.3.0)**　·　**[下载离线游戏 ZIP](https://github.com/SagiHello/AICreate/raw/refs/heads/main/ChatGpt/SaiBo/Neon-Apex.zip)**　·　[查看车库](./previews/garage.webp)　·　[主菜单](./previews/lobby.webp)　·　[美术与声音](./assets/CREDITS.md)
+**[在线直接开赛](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?v=2.4.0)**　·　**[下载离线游戏 ZIP](https://github.com/SagiHello/AICreate/raw/refs/heads/main/ChatGpt/SaiBo/Neon-Apex.zip)**　·　[查看车库](./previews/garage.webp)　·　[主菜单](./previews/lobby.webp)　·　[美术与声音](./assets/CREDITS.md)
 
 ## Android 离线版
 
-**[直接下载 APK · 2.3.0 · 5.32 MB](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/Neon-Apex-2.3.0.apk)**　·　[手机安装说明与备用下载](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/)　·　[Android 工程与校验信息](./android/README.md)
+**[直接下载 APK · 2.4.0 · 5.33 MB](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/Neon-Apex-2.4.0.apk)**　·　[手机安装说明与备用下载](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/)　·　[Android 工程与校验信息](./android/README.md)
 
-<img src="./android/Neon-Apex-2.3.0-QR.png" width="212" height="212" alt="安卓手机扫码下载霓虹疾速 APK">
+<img src="./android/Neon-Apex-2.4.0-QR.png" width="212" height="212" alt="安卓手机扫码下载霓虹疾速 APK">
 
 用安卓手机扫码下载，完成安装后可断网游玩。需要 Android 8.0 及以上，设备及系统 WebView 需支持 WebGL 2。比赛中按系统返回键暂停。应用和网页版各自保存成绩与设置。
 
@@ -20,9 +20,26 @@
 
 ![手机直达二维码。左侧是翡翠熔炉，右侧是绯樱回廊。](./previews/phone.png)
 
+## 2.4 操控与成绩管理
+
+根据 [Issue #3](https://github.com/SagiHello/AICreate/issues/3) 的复测反馈，更新了以下细节。
+
+- **手动油门**　触屏按键和自动油门可以单独切换。第一次在触屏设备上打开游戏时默认自动给油。选过手动后，再开触屏按键或刷新网页都会保留选择。
+- **专家开盾**　专家对手的电磁脉冲蓄能时间从 0.78 秒延长到 0.88 秒。脉冲、火箭到达前 0.88 秒开始提示，最后 0.6 秒进入紧急阶段。在弯中按住方向和漂移键也可以按 **E** 开盾。休闲与标准难度沿用原时机。
+- **成绩管理**　在「设置 → 成绩管理」中选择一条赛道或全部赛道。确认页会列出将删除的最佳成绩和影子车数量，默认选中取消。确认清除后无法恢复，车辆、涂装和其他设置保留。网页、离线文件和 Android 应用各自使用本地存储。
+- **分享与安装**　[翡翠熔炉](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?race=jade&v=2.4.0) 与 [绯樱回廊](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?race=sakura&v=2.4.0) 的分享链接会在主菜单高亮预选赛道，点击开始比赛才会发车。网页设置提供 [Android 版下载](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/) 入口。
+
+| 专家难度下的提前预警 | 漂移中成功开盾 |
+| --- | --- |
+| ![赤霞港区漂移时，屏幕边缘和下方提示脉冲蓄能](./previews/expert-guard.webp) | ![离子护盾抵挡电磁脉冲，漂移仍在继续](./previews/expert-block.webp) |
+
+| 分享链接预选赛道 | 触屏手动油门 | 成绩管理示例 |
+| --- | --- | --- |
+| ![分享链接打开时绯樱回廊卡片短暂高亮](./previews/shared-race.webp) | ![触屏开启且自动油门关闭](./previews/touch-settings.webp) | ![按赛道查看示例成绩数量和影子车状态](./previews/manage-records.webp) |
+
 ## 2.3 第二轮试玩更新
 
-对应 [Issue #2](https://github.com/SagiHello/AICreate/issues/2)。用[赤焰跑绯樱回廊](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?race=sakura&v=2.3.0)，第一处分岔左侧是青色加速高架，右侧是金色内侧捷径。车身选定支路后，顶部显示 0.8 秒的路线确认。碰撞、超车和拾取消息停靠在名次下方。
+对应 [Issue #2](https://github.com/SagiHello/AICreate/issues/2)。用[赤焰跑绯樱回廊](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?race=sakura&v=2.4.0)，第一处分岔左侧是青色加速高架，右侧是金色内侧捷径。车身选定支路后，顶部显示 0.8 秒的路线确认。碰撞、超车和拾取消息停靠在名次下方。
 
 | 漂移到第三段 | 车头视角下的护盾 |
 | --- | --- |
@@ -30,7 +47,7 @@
 
 - **漂移**　保持转向并按住漂移键。达到 0.35、0.80、1.35 秒时，蓄力条和胎烟依次变为蓝、橙、紫。每一段内继续漂移仍有收益，加速时间上限 0.93 秒。松开后仪表标出本次加速时长，进度条随时间缩短。
 - **防守**　脉冲或火箭来袭的最后 0.6 秒，屏幕边缘会亮起。存有护盾，或火箭已无可锁定前车时，预警会提示按 **E**、手柄 **B** 或点按道具键。提示会跟随超车变化。车头视角下，护盾的青色光晕在最后 1.5 秒缓慢变化。「减少动态效果」下保留静态颜色。
-- **碰撞**　发车前 4 秒和分岔入口附近的轻触会分散减速冲量，偏心贴尾有轻微的侧向缓冲。高速追尾仍会打断漂移。
+- **碰撞**　发车后的前 4 秒和分岔入口附近的轻触会分散减速冲量，偏心贴尾有轻微的侧向缓冲。高速追尾仍会打断漂移。
 - **触屏**　宽横屏下道具键移到速度表左侧，窄屏保留上下排列。触屏的视角和暂停键至少为 44 × 44 像素。
 - **纪录**　选赛道时显示「标准最佳」「专家最佳」或「计时最佳」等标签。竞速模式按赛道、玩法和难度分别保存，切换回原难度可查看旧成绩。
 
@@ -42,7 +59,7 @@
 
 ## 2.2 试玩反馈更新
 
-感谢 [Issue #1 的完整试玩记录](https://github.com/SagiHello/AICreate/issues/1)。从 [翡翠熔炉](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?race=jade&v=2.3.0) 开始，第一组道具走左侧，存下护盾。看到下方的火箭倒计时时再按 **E** 或点按护盾。切到车头视角也能看见预警。
+感谢 [Issue #1 的完整试玩记录](https://github.com/SagiHello/AICreate/issues/1)。从 [翡翠熔炉](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?race=jade&v=2.4.0) 开始，第一组道具走左侧，存下护盾。看到下方的火箭倒计时时再按 **E** 或点按护盾。切到车头视角也能看见预警。
 
 ![翡翠熔炉的首个分岔。下方显示火箭来袭倒计时，右侧的离子护盾可以手动释放。](./previews/incoming.webp)
 
@@ -58,7 +75,7 @@
 
 ## 立即开赛
 
-用浏览器打开 [GitHub Pages 线上版](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?v=2.3.0)，点击 **开始比赛**。电脑按住 **W** 或 **↑** 加速，触屏首次使用默认自动给油。游戏需要 WebGL 2。
+用浏览器打开 [GitHub Pages 线上版](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?v=2.4.0)，点击 **开始比赛**。电脑按住 **W** 或 **↑** 加速，触屏首次使用默认自动给油。游戏需要 WebGL 2。
 
 离线游玩请解压 `Neon-Apex.zip`，用浏览器打开包内唯一的 `Neon-Apex.html`。
 
@@ -74,7 +91,7 @@
 **经过图标先拾取，等到合适的时机再释放。** 电脑按 **E**，手机点亮起的道具键，标准手柄按 **B**。第一个道具点左侧是护盾、右侧是火箭。想试试火箭，可以从起点靠右直行，等前车出现再按键。
 
 - 从第二组道具开始，排列会随名次调整。第五、第六名更常遇到火箭和护盾，前两名更常遇到烟雾弹。图标进入视野前就已确定，临近超车不会让图标变样。
-- 后方有车迅速接近时，箭头显示来车方位和距离。火箭或电磁脉冲的倒计时优先显示。对手使用脉冲后有 0.78 至 1.05 秒的蓄能时间，可以开盾、拉开到 48 米以外，或驶入另一条岔路避开。玩家自己的脉冲立即生效。
+- 后方有车迅速接近时，箭头显示来车方位和距离。火箭或电磁脉冲的倒计时优先显示。对手使用脉冲后有 0.88 至 1.05 秒的蓄能时间，可以开盾、拉开到 48 米以外，或驶入另一条岔路避开。玩家自己的脉冲立即生效。
 - 道具槽能存一个道具，可以带到下一圈。槽满时路过其他道具会保留手里的道具，释放后才能再捡。
 - 香蕉皮是路面陷阱，压中立即打滑。护盾要提前开启才能抵挡。打滑或受击后，手里未用的道具会保留。
 - 预览会随车况变化。火箭显示候选前车数量，烟雾弹显示最近后车距离，电磁脉冲显示范围内的对手数量。
@@ -196,7 +213,7 @@ npm run test:browser -- --online --full
 ```
 
 - `npm run portable` 同时更新 `game.js` 并生成 `.artifacts/Neon-Apex.html`。发布压缩包只需将这个文件放在 ZIP 根目录。
-- 浏览器测试使用 Playwright Core 启动本机 Chrome。可通过环境变量 `CHROME_PATH` 指定可执行文件。测试覆盖 E 键释放、R 键长按和取消、车库对比、转屏保留道具、三指操作、计时挑战和影子车复跑。加上 `--full` 会分别跑完两圈街头竞速和两圈道具竞速，核对六车榜单、道具使用和本地纪录。截图保存在 `.artifacts/checks/`。
+- 浏览器测试使用 Playwright Core 启动本机 Chrome。可通过环境变量 `CHROME_PATH` 指定可执行文件。测试覆盖触屏与油门独立保存、成绩重置与取消、赛道分享提示、E 键释放、R 键长按和取消、车库对比、转屏保留道具、三指操作、计时挑战和影子车复跑。加上 `--full` 会分别跑完两圈街头竞速和两圈道具竞速，核对六车榜单、道具使用和本地纪录。截图保存在 `.artifacts/checks/`。
 - `--online` 直接测试公开站点。Pages 从独立的 `gh-pages` 分支根目录发布，入口为 `ChatGpt/SaiBo/index.html`，站点根目录跳转至此。修改 `main` 分支后，需同步该发布分支的入口、样式、游戏包及运行时资源。
 - [赛道](./src/circuits.js) 使用按弧长采样的闭合曲线，[街区和分岔](./src/districts.js) 为直线与圆弧相切的闭环。[道具规则](./src/items.js) 与 [3D 效果](./src/item-fx.js) 分开处理。[比赛模拟](./src/race.js) 按每秒 120 步更新，独立于渲染帧率。[渲染](./src/renderer.js) 负责镜头与场景切换，[管线](./src/pipeline.js) 负责湿路面反射和后处理。
 

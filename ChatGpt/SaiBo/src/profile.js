@@ -58,6 +58,74 @@ function numCar(n) {
 export const saveProfile = (profile) => store(KEY, profile)
 export const recordKey = (profile, track = profile.track) =>
   track + '-' + (profile.mode ? 3 : profile.difficulty + (profile.items ? 4 : 0))
+
+// Count actual replay files too, including an orphan left by an older version.
+export function recordInventory(profile) {
+  return circuits.map((_, track) => {
+    const bests = Object.keys(profile.records).filter((key) => key.startsWith(track + '-')).length
+    let ghost = false
+    try {
+      // Inspect presence without decoding every frame of five long replays.
+      ghost = localStorage.getItem(REPLAY_TAG + track) !== null
+    } catch {
+      // The browser may still allow in-memory scores.
+    }
+    return { bests, ghost }
+  })
+}
+
+// Only accept a specific circuit id or the explicit all-tracks scope. Keep the
+// saved garage, controls, audio and any fields written by another version.
+export function clearRecords(profile, scope) {
+  const tracks = circuits.map((_, i) => i).filter((i) => scope === 'all' || i === scope)
+  if (!tracks.length) return false
+  const prune = (records) => {
+    const kept = { ...records }
+    for (const track of tracks) {
+      for (let mode = 0; mode < 7; mode++) delete kept[track + '-' + mode]
+    }
+    return kept
+  }
+  const removed = []
+  try {
+    const raw = localStorage.getItem(KEY)
+    const saved = raw === null ? null : JSON.parse(raw)
+    for (const track of tracks) {
+      const key = REPLAY_TAG + track
+      const replay = localStorage.getItem(key)
+      if (replay === null) continue
+      localStorage.removeItem(key)
+      removed.push([key, replay])
+    }
+    // Commit the small profile last. An exception must not clear the in-memory
+    // scoreboard, nor leave the player with a false success notification.
+    if (saved?.records) {
+      saved.records = prune(saved.records)
+      localStorage.setItem(KEY, JSON.stringify(saved))
+    }
+  } catch {
+    for (const [key, replay] of removed) {
+      try {
+        localStorage.setItem(key, replay)
+      } catch {
+        // A browser can revoke access or run out of space mid-operation.
+      }
+    }
+    return false
+  }
+  profile.records = prune(profile.records)
+  return true
+}
+
+// Keep an already-open tab from writing deleted times back on a settings change.
+export function syncRecords(profile, key) {
+  if (key !== KEY && key !== null) return false
+  const next = loadProfile().records
+  if (JSON.stringify(next) === JSON.stringify(profile.records)) return false
+  profile.records = next
+  return true
+}
+
 export function loadGhost(profile) {
   if (!profile.mode || !profile.showGhost) return null
   const g = read(REPLAY_TAG + profile.track)

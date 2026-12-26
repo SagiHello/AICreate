@@ -1,10 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { loadProfile, saveProfile, saveResult, recordKey, loadGhost } from '../src/profile.js'
+import {
+  loadProfile,
+  saveProfile,
+  saveResult,
+  recordKey,
+  loadGhost,
+  clearRecords,
+  recordInventory,
+  syncRecords,
+} from '../src/profile.js'
 
 const data = new Map()
 globalThis.localStorage = {
   getItem: (k) => data.get(k) || null,
+  removeItem: (k) => data.delete(k),
   setItem: (k, v) => {
     data.set(k, v)
   },
@@ -100,4 +110,99 @@ test('An old street PB survives the item-mode upgrade, with a separate score and
   assert.equal(restored.colors[restored.car], 6)
   restored.mode = 1
   assert.equal(recordKey(restored), '4-3')
+})
+
+test('Touch defaults stay independent of the saved throttle choice after upgrading', () => {
+  data.clear()
+  assert.equal(loadProfile(true).automatic, true)
+  assert.equal(loadProfile(false).automatic, false)
+  for (const touch of [false, true]) {
+    for (const automatic of [false, true]) {
+      saveProfile({ ...loadProfile(), touch, automatic })
+      const p = loadProfile(!touch)
+      assert.equal(p.touch, touch)
+      assert.equal(p.automatic, automatic)
+    }
+  }
+})
+
+function fullProfile() {
+  data.clear()
+  const p = loadProfile(true)
+  p.automatic = false
+  p.music = 29
+  p.colors[1] = 6
+  for (let i = 0; i < 5; i++) {
+    p.track = i
+    for (let j = 0; j < 7; j++) {
+      p.mode = +(j === 3)
+      p.difficulty = j < 3 ? j : j === 3 ? 1 : j - 4
+      p.items = j > 3
+      saveResult(p, { ...result, mode: p.mode, time: 71 + i + j / 100 })
+    }
+  }
+  data.set('other-game:save', 'keep')
+  data.set('neon-apex:ghost:v1:10', 'keep')
+  return p
+}
+
+test('A track reset removes exactly its seven times and its own ghost, then a new lap can be saved', () => {
+  const p = fullProfile()
+  assert.deepEqual(recordInventory(p), Array(5).fill({ bests: 7, ghost: true }))
+  const before = structuredClone(p)
+  const otherGhost = data.get('neon-apex:ghost:v1:1')
+  assert.ok(clearRecords(p, 0))
+  assert.equal(Object.keys(p.records).length, 28)
+  assert.deepEqual(loadProfile(), p)
+  assert.equal(data.has('neon-apex:ghost:v1:0'), false)
+  assert.equal(data.get('neon-apex:ghost:v1:1'), otherGhost)
+  for (const [key, record] of Object.entries(before.records))
+    assert.deepEqual(p.records[key], key.startsWith('0-') ? undefined : record)
+  assert.equal(p.automatic, false)
+  p.track = 0
+  p.mode = 1
+  const next = saveResult(p, { ...result, time: 108 })
+  assert.ok(next.pb && next.saved && next.storedGhost)
+  assert.equal(loadGhost(loadProfile()).time, 108)
+})
+test('Reset all keeps paints, control settings and unrelated storage. Stale tabs receive deletion', () => {
+  const p = fullProfile()
+  const other = loadProfile()
+  const keep = { ...p, records: {} }
+  assert.ok(clearRecords(p, 'all'))
+  assert.deepEqual(loadProfile(), keep)
+  assert.equal(data.get('other-game:save'), 'keep')
+  assert.equal(data.get('neon-apex:ghost:v1:10'), 'keep')
+  assert.deepEqual(recordInventory(p), Array(5).fill({ bests: 0, ghost: false }))
+  assert.equal(syncRecords(other, 'unrelated'), false)
+  assert.equal(syncRecords(other, 'neon-apex:v1'), true)
+  other.music = 67
+  saveProfile(other)
+  assert.deepEqual(loadProfile().records, {})
+})
+test('No implicit reset scope. Interrupted deletion preserves scores and rolls back removed ghosts', () => {
+  const p = fullProfile()
+  const before = structuredClone(p),
+    disk = new Map(data)
+  for (const scope of [null, undefined, '', -1, 5, '0', false, NaN])
+    assert.equal(clearRecords(p, scope), false)
+  assert.deepEqual(data, disk)
+  const storage = globalThis.localStorage
+  try {
+    for (const fail of ['getItem', 'removeItem', 'setItem']) {
+      globalThis.localStorage = {
+        ...storage,
+        [fail](key, value) {
+          if (key === (fail === 'removeItem' ? 'neon-apex:ghost:v1:2' : 'neon-apex:v1'))
+            throw Error('storage unavailable')
+          return storage[fail](key, value)
+        },
+      }
+      assert.equal(clearRecords(p, 'all'), false)
+      assert.deepEqual(p, before)
+      assert.deepEqual(data, disk)
+    }
+  } finally {
+    globalThis.localStorage = storage
+  }
 })

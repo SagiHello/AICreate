@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Race, STEP } from '../src/race.js'
 import { driftLevel, driftBoost } from '../src/drift.js'
-import { canDeployShield, incoming, useItem, tickItems } from '../src/items.js'
+import { canDeployShield, incoming, useItem, tickItems, warningWindow, urgentWindow } from '../src/items.js'
 import { contacts, manifold } from '../src/contact.js'
 import { chassis } from '../src/chassis.js'
 import { circuits } from '../src/circuits.js'
@@ -68,7 +68,7 @@ test('A convertible rocket prompts for defence only while release would actually
   r.roll = () => {
     throw new Error('Preview consumed random state')
   }
-  assert.equal(incoming(r).duration, 0.78)
+  assert.equal(incoming(r).duration, 0.88)
   assert.equal(canDeployShield(r), true)
   a.s = p.s + 3
   assert.equal(canDeployShield(r), false)
@@ -76,7 +76,7 @@ test('A convertible rocket prompts for defence only while release would actually
   assert.equal(canDeployShield(r), true)
   a.invulnerable = 0
   a.s = p.s - 8
-  for (let i = 0; i < 89; i++) tickItems(r, STEP)
+  for (let i = 0; i < 101; i++) tickItems(r, STEP)
   assert.ok(incoming(r).left < 0.05)
   assert.ok(canDeployShield(r))
   assert.ok(useItem(r))
@@ -184,5 +184,39 @@ test('Outer-deck lamps leave a full extra span of space before elevated billboar
       const at = ad.s - 53
       if (road.forkAt(at)?.high === ad.side) assert.equal(signs.lightClear(at, ad.side), false)
     }
+  }
+})
+
+test('Expert drift has 0.88 s to defend, with a distinct 0.6 s urgent cue and unchanged lower levels', () => {
+  assert.equal(urgentWindow, 0.6)
+  for (const [difficulty, windup, edge] of [
+    [0, 1.05, 0.6],
+    [1, 0.9, 0.6],
+    [2, 0.88, 0.88],
+  ]) {
+    const r = new Race({ items: true, difficulty, seed: 27 })
+    const p = r.player,
+      opponent = r.rivals[0]
+    r.pickups = []
+    p.s = 46
+    p.held = 'shield'
+    p.speed = 40
+    p.steer = 0.23
+    opponent.s = 32
+    opponent.held = 'pulse'
+    r.driftTime = 0.62
+    assert.ok(useItem(r, opponent))
+    assert.equal(incoming(r).duration, windup)
+    assert.equal(warningWindow(r.difficulty), edge)
+    assert.ok(windup >= edge)
+    if (difficulty !== 2) continue
+    for (let i = 0; i < 99; i++) tickItems(r, STEP)
+    assert.ok(incoming(r).left > 0 && incoming(r).left < 0.06)
+    assert.ok(useItem(r))
+    for (let i = 0; i < 9; i++) tickItems(r, STEP)
+    assert.equal(incoming(r), null)
+    assert.equal(p.jam, 0)
+    assert.equal(p.blocks, 1)
+    assert.equal(r.driftTime, 0.62)
   }
 })

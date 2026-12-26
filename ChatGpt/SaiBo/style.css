@@ -361,6 +361,20 @@ button.icon {
   padding: 1rem 1.25rem;
   backdrop-filter: blur(15px);
 }
+.current.located {
+  border-color: var(--aqua);
+  box-shadow:
+    0 0 0 2px #39f6ff32,
+    0 0 26px #00ddff4a;
+  background: linear-gradient(110deg, #0a3344f7, #050917f2);
+}
+.current.located #now-info {
+  color: var(--aqua);
+}
+.current.located:before {
+  background: var(--aqua);
+  width: 5.4em;
+}
 .current:before {
   content: '';
   position: absolute;
@@ -946,6 +960,203 @@ kbd:last-of-type {
   margin: 0;
   color: var(--secondary);
   line-height: 1.6;
+}
+.settings-actions {
+  display: grid;
+  grid-template-columns: 0.86fr 1.4fr 1.13fr 0.86fr;
+  align-items: stretch;
+  gap: 0.48rem;
+  margin-top: 1.35rem;
+}
+.settings-actions.native {
+  grid-template-columns: 1fr 1.2fr 1fr;
+}
+.settings-actions > * {
+  min-height: 44px;
+  font-size: 0.9rem;
+  letter-spacing: 0.01em;
+  gap: 0.42em;
+}
+.settings-actions svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.settings-actions .android-link {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  text-decoration: none;
+  font-family: var(--chinese);
+  color: var(--aqua);
+  border-color: #39f6ff5c;
+}
+.android-link:focus-visible {
+  outline: 3px solid var(--aqua);
+  outline-offset: 2px;
+}
+.android-link:hover {
+  background: #154052;
+}
+.record-list {
+  margin: 0.45rem auto 0;
+  padding: 0;
+  list-style: none;
+}
+.record-list li {
+  display: flex;
+  align-items: center;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid #89b2e529;
+}
+.record-list .selected .record-no {
+  color: var(--acid);
+}
+.record-no {
+  font: 700 1.38rem var(--type);
+  color: var(--secondary);
+  min-width: 2em;
+}
+.record-track {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  row-gap: 0.22rem;
+}
+.record-track small {
+  color: #b1c8e4;
+  font-size: 0.84rem;
+}
+.record-clear {
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  min-height: 44px;
+  padding: 0 1.25em;
+  font-size: 0.92rem;
+  color: var(--white);
+}
+.record-note,
+#clear-details p {
+  line-height: 1.62;
+  color: #c1d3ea;
+  font-size: 0.96rem;
+}
+.record-note.done {
+  color: var(--aqua);
+}
+.record-note.failed,
+#clear-details em {
+  color: #ff9da8;
+  font-style: normal;
+}
+#clear-details strong {
+  display: block;
+  font-size: 1.35rem;
+  margin: 0 0 0.42rem;
+}
+#clear-details b {
+  color: var(--white);
+}
+#clear-details p + p {
+  margin-top: 0.48rem;
+}
+.dialog .danger {
+  border-color: #ff789c88;
+  color: #ffa5b6;
+  background: #44162b55;
+}
+.dialog button.danger:not(:disabled):hover,
+.record-clear:not(:disabled):hover {
+  border-color: #ff7c98;
+  background: #721e39;
+  color: var(--white);
+}
+.dialog.records .dialog-foot button,
+.dialog.confirmClear .dialog-foot button {
+  min-height: 44px;
+}
+@media (max-width: 740px) and (orientation: portrait), (max-aspect-ratio: 0.76) {
+  .settings-actions:not(.native) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .settings-actions.native > * {
+    font-size: 0.91rem;
+  }
+  .settings-actions.native svg {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 570px) {
+  .settings-actions {
+    margin-top: 0.72rem;
+  }
+  .settings-actions > * {
+    font-size: max(12px, 0.96rem);
+  }
+  .record-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.4rem;
+  }
+  .record-list li {
+    padding: 0.18rem 0;
+  }
+  .records .dialog-foot {
+    margin-top: 0.65rem;
+  }
+  .dialog.records {
+    width: min(93vw, 56rem);
+  }
+  .record-no {
+    min-width: 1.66em;
+  }
+  .record-clear {
+    min-width: 54px;
+    padding: 0 1em;
+  }
+  .record-track {
+    row-gap: 0.09rem;
+  }
+  .record-track small {
+    font-size: max(11px, 0.84rem);
+  }
+}
+@media (max-width: 640px) and (orientation: landscape) {
+  .settings-actions > * svg {
+    display: none;
+  }
+  .dialog.records {
+    padding: 0.75rem 1.22rem;
+  }
+  .record-list {
+    column-gap: 1rem;
+    margin-top: 0.25rem;
+  }
+  .record-list li {
+    padding: 2px 0;
+  }
+  .record-clear {
+    min-width: 44px;
+    padding: 0 0.72em;
+  }
+  .records header {
+    margin-bottom: 0.3rem;
+  }
+  .records .dialog-foot {
+    margin-top: 0.43rem;
+  }
+}
+@media (max-width: 420px) {
+  .record-no {
+    min-width: 1.7em;
+  }
+  .record-note {
+    font-size: 0.92rem;
+  }
+  .dialog.records .dialog-foot button,
+  .dialog.confirmClear .dialog-foot button {
+    min-width: 0;
+    padding: 0 0.25rem;
+  }
 }
 .settings-list {
   display: grid;

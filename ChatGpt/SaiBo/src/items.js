@@ -261,6 +261,14 @@ function followerGap(r, d) {
 // already visible. Keep the promised smoke, with a short escape boost.
 const catchUpSmoke = (r, d) => rankOf(r, d) >= 5 && followerGap(r, d) > 52 && !d.jam && !d.stun && !d.spin
 
+// The first warning must precede impact by the promised amount. The final
+// 0.6 s remains the urgent phase, including when the longer cue is available.
+export const urgentWindow = 0.6
+export const expertWindow = 0.88
+export function warningWindow(difficulty) {
+  return difficulty === 2 ? expertWindow : urgentWindow
+}
+
 export function incoming(r) {
   const p = r.player
   if (!r.items || r.finished || p.invulnerable > 0) return null
@@ -359,7 +367,7 @@ export function useItem(r, d = r.player) {
     if (d === r.player) discharge(r, d, r.rivals)
     else {
       const targets = r.drivers.filter((q) => inPulse(r, d, q))
-      const duration = [1.05, 0.9, 0.78][r.difficulty]
+      const duration = [1.05, 0.9, expertWindow][r.difficulty]
       r.pulses.push({ owner: d, targets, duration, left: duration })
       if (targets.includes(r.player)) r.emit('lock')
     }
