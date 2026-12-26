@@ -11,14 +11,15 @@ async function start(){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,1.5,34000);
  const [field,mat]=await Promise.all([HUAS.load(mountainData),huashanMaterials(mountainData.images)]);
  const {routes}=mountainData;
+ const ridgeProfile=HuashanRidge.profile(routes);
+ if(window.HuaTrail)HuaTransect.anchors(field,routes,ridgeProfile);
  const nodes=Object.fromEntries(routes.nodes.map(n=>[n.id,field.point(n.lon,n.lat)]));
  const sites=routes.nodes.filter(p=>p.id==='jinsuo'||p.alias);
  sites.forEach((p,k)=>mat.uniforms.lookouts.value[k].set(nodes[p.id].x,nodes[p.id].z,k%3,Math.floor(k/3)));
  const ids=['overview','north','east','middle','south','west'];
  const sky=new T.Mesh(new T.SphereGeometry(1,48,20),mat.sky);sky.frustumCulled=false;sky.renderOrder=-2;scene.add(sky);
  const routeCorridor=HuashanSurface.corridor(routes.trails,HUAS.local);
- const ridge=HuashanRidge.create(HuashanRidge.profile(routes));
- const lod=HUAS.terrain(scene,field,mat.ground);
+ const ridge=HuashanRidge.create(ridgeProfile);
  const path=HUAS.route(field,routes);
  const course=HuashanCourse.create({trails:path.segments.map(leg=>({
   ...leg,positions:path.points.slice(leg.first,leg.last+1).map(s=>s.p.toArray())
@@ -40,21 +41,7 @@ async function start(){
  HuashanSites.extraCharts.forEach((id,i)=>{
   const {x,z}=places[id];mat.uniforms.lookouts.value[i+6].set(x,z,i%3,2+Math.floor(i/3));
  });
- const buildings=HuashanSites.buildings.map(p=>{
-  const model=window.makeHuashanLandmark(p.kind);
-  HuashanSites.shade(p.id,model,window.HuashanOcclusion);
-  model.name=p.name;model.userData=places[p.id];model.position.copy(places[p.id]);model.rotation.y=p.yaw;
-  scene.add(model);return model;
- });
  const granite=makeGrain(false);
- const stairs=window.makeHuashanRidge(T,ridge,granite);
- const ridgeMiddle=v3(...ridge.sample(ridge.steps/2).position);
- scene.add(stairs);
- const cover=[...sites.map(p=>p.id),'ridge'].map(id=>{
-  const c=id==='ridge'?stairs.position:nodes[id];
-  const g=window.huashanGroundCover(T,id,c,field.height,routeCorridor,ridge,granite);
-  scene.add(g);return g;
- });
  const approaches={},guides=[];
  const crests=HuashanSites.forms.map(p=>{
   const group=window.makeHuashanCrest(p,places[p.id],field.height,granite);
@@ -64,8 +51,30 @@ async function start(){
    guides.push(section);approaches[p.id]=HuashanApproach.tour(section);
   }
   HuashanSites.shade(p.id,group,window.HuashanOcclusion);
-  group.userData=places[p.id];group.position.copy(places[p.id]);scene.add(group);return group;
+  group.userData=places[p.id];group.position.copy(places[p.id]);return group;
  });
+ // Climb mode needs the graded trail before fitting the gate rail and
+ // scattering debris. The original viewer only uses its mapped corridor.
+ const road=window.HuaTrail?.create(routes,field.height,guides,ridge.data.ramp);
+ if(road)window.fitHuashanBanks(field,road,places);
+ const lod=HUAS.terrain(scene,field,mat.ground);
+ const buildings=HuashanSites.buildings.map(p=>{
+  const exit=road&&p.id==='jinsuoGate'?HuaPaving.gateRail(road,places[p.id]):null;
+  const model=window.makeHuashanLandmark(p.kind,exit);
+  HuashanSites.shade(p.id,model,window.HuashanOcclusion);
+  model.name=p.name;model.userData=places[p.id];model.position.copy(places[p.id]);model.rotation.y=p.yaw;
+  scene.add(model);return model;
+ });
+ if(road&&window.HuaGrip)road.grips=HuaGrip.create();
+ const stairs=window.makeHuashanRidge(T,ridge,granite,road?.grips);
+ const ridgeMiddle=v3(...ridge.sample(ridge.steps/2).position);
+ scene.add(stairs);
+ const cover=[...sites.map(p=>p.id),'ridge'].map(id=>{
+  const c=id==='ridge'?stairs.position:nodes[id];
+  const g=window.huashanGroundCover(T,id,c,field.height,routeCorridor,ridge,granite,road?.ground);
+  scene.add(g);return g;
+ });
+ scene.add(...crests);
  const forest=HUAS.forest(scene,field,mat.forest,nodes,routeCorridor,ridge,HuashanSurface.stairClearance(guides));
  const optics=huashanOptics(T,renderer,scene,camera,mat.uniforms);
  const referencePane=window.parent!==window&&new URLSearchParams(location.hash.slice(1)).get("compare")==="1";
@@ -141,7 +150,8 @@ async function start(){
   }
  }
  function frame(now){
-  const dt=Math.min(.13,(now-last)/1000);last=now;
+  // The first RAF timestamp can predate the synchronous loading frame.
+  const dt=clamp((now-last)/1000,0,.13);last=now;
   if(state.walking)control.walk.tick(dt);
   if(tween){
    const {from,end,start,duration}=tween,t=clamp((now-start)/duration,0,1),k=t*t*(3-2*t);
@@ -192,7 +202,7 @@ async function start(){
   }
   requestAnimationFrame(frame);
  }
- const world=window.world={select,scene,camera,field,mat,path,course,ridge,state,nodes,routes,ids,key,ambient,move,renderStill,places,optics,approaches,
+ const world=window.world={select,scene,camera,field,mat,path,course,ridge,state,nodes,routes,road,ids,key,ambient,move,renderStill,places,optics,approaches,
   get cam(){return cam},refresh(){dirty=true},touch(){still=performance.now()+150;dirty=true;tween=null},
   capture(){return viewport.toDataURL('image/jpeg',.97)},filmQuality:false,ready:false};
  world.startWalker=()=>{tween=null;state.walking=true;dirty=true};

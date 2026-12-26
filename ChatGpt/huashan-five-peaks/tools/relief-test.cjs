@@ -77,10 +77,12 @@ const fs=require('node:fs'),sharp=require('sharp'),assert=require('node:assert/s
  const shots=require('./shots.cjs');
  assert.equal(shots.length,31);assert.equal(shots.reduce((x,s)=>x+s[3]-10,10),90*24);
  const views=require('../game/framing.js');
- assert.equal(new Set(views.map(v=>v.id)).size,6);
+ const ids=new Set(views.map(v=>v.id));
+ assert.equal(views.length,8);assert.equal(ids.size,views.length);
+ assert(ids.has('cuiyun')&&ids.has('jintian'));
  for(const v of views){
   if(v.frame)assert(v.frame.length===6&&v.frame.every(Number.isFinite));
   assert([0,1,2].includes(v.light));
  }
- console.log('Verified 8K terrain, normal and occlusion maps, 3 light profiles, bough masks,',lodCount,'batched crowns, 6 presets and 2160 film frames.');
+ console.log('Verified 8K terrain, normal and occlusion maps, 3 light profiles, bough masks,',lodCount,'batched crowns,',views.length,'presets and 2160 film frames.');
 })().catch(e=>{console.error(e);process.exitCode=1});

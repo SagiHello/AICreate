@@ -2,7 +2,7 @@
 // small woody shoots and loose chips in both the offline page and the GLB.
 (function(){
  'use strict';
- function groundCover(T,id,origin,height,avoid,ridge,stoneTex){
+ function groundCover(T,id,origin,height,avoid,ridge,stoneTex,ground){
   let seed=1733;
   for(const s of id)seed=Math.imul(seed,257)+s.charCodeAt(0);
   const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -41,9 +41,14 @@
   const line=(p,dir,r)=>p.clone().addScaledVector(dir,r);
   const originAt=(x,z)=>vec(x,height(x+origin.x,z+origin.z)-origin.y,z);
   const horizontal=a=>vec(cos(a),0,sin(a));
+  // Scatter offsets can put individual plants or stones back on the steps.
+  // Include the shoulder outside the walking strip and each object's reach.
+  // Still consume its random samples to preserve the surrounding landscape.
+  const clear=(p,r)=>!ground||!ground(p.x+origin.x,p.z+origin.z,.34+r);
   // Fan-shaped sedges. The lower blade is in shade, the tip turns straw
   // coloured on exposed sites. The stems share a consistent downslope wind.
   function grass(p,h,dry){
+   const keep=clear(p,1.25*h+.097);
    const palette=dry?[0x8e8341,0xa99963,0x959653,0xb5a569]:[0x738037,0x5d712c,0x7d8f41,0x898c45,0x4e612b];
    const num=9+Math.floor(8*rnd()),phase=tau*rnd();
    for(let i=0;i<num;i++){
@@ -54,18 +59,19 @@
     const mid=line(foot,f,k*flex*.35).addScaledVector(up,k*.64);
     const tip=line(foot,f,k*flex+.035).addScaledVector(up,k*(1.14-.52*flex));
     const col=new T.Color(palette[Math.floor(rnd()*palette.length)]).multiplyScalar(.77+rnd()*.52);
-    leaves.push([[line(foot,r,-w*.46),line(foot,r,w*.46),line(mid,r,-w),line(mid,r,w),tip],
+    if(keep)leaves.push([[line(foot,r,-w*.46),line(foot,r,w*.46),line(mid,r,-w),line(mid,r,w),tip],
      col,[.215,.31,.89,1,1.36],sprig]);
    }
   }
   function bush(p,h){
+   const keep=clear(p,1.12*h);
    const bark=new T.Color(0x5e4d32);
    const hue=[0x495927,0x687939,0x627230,0x597441,0x586428][Math.floor(rnd()*5)];
    for(let j=0;j<8;j++){
     const a=j*2.4+rnd()*.74,d=horizontal(a),r=horizontal(a+PI/2);
     const foot=line(p,up,-.045),k=h*(.46+.61*rnd()),w=.018*k;
     const last=line(foot,d,h*(.18+rnd()*.56)).addScaledVector(up,k);
-    leaves.push([[line(foot,r,-w),line(foot,r,w),line(last,r,-w*.36),line(last,r,w*.36)],bark,[.4,.48,.9,1],shoot]);
+    if(keep)leaves.push([[line(foot,r,-w),line(foot,r,w),line(last,r,-w*.36),line(last,r,w*.36)],bark,[.4,.48,.9,1],shoot]);
     for(let i=0;i<8;i++){
      const t=.32+i*.091,dir=a+(i%2?1:-1)*(.48+rnd()*1.34);
      const f=horizontal(dir),ax=horizontal(dir+PI*.5);
@@ -73,7 +79,7 @@
      const tip=line(base,f,v).addScaledVector(up,v*(.32+rnd()*.59));
      const mid=base.clone().lerp(tip,.55).addScaledVector(up,v*.08);
      const width=v*(.21+rnd()*.25),col=new T.Color(hue).multiplyScalar((.54+.7*rnd())*(.63+t*.61));
-     leaves.push([[base,line(mid,ax,-width),line(mid,ax,width),tip],col,[.5,1.18,.85,1.27],flake]);
+     if(keep)leaves.push([[base,line(mid,ax,-width),line(mid,ax,width),tip],col,[.5,1.18,.85,1.27],flake]);
     }
    }
   }
@@ -90,7 +96,7 @@
     if(level)tri.push(k,k+6,j,j,k+6,j+6,12,j+6,k+6);
    }
    pts.push(line(p,up,r*sy));shade.push(1.09);
-   chips.push([pts,tint,shade,tri]);
+   if(clear(p,1.08*r))chips.push([pts,tint,shade,tri]);
   }
   const gate=id==='jinsuo',wide=id==='west',stone=id==='south'||id==='east';
   const rot={north:2.9,middle:.3,east:1.55,west:-.6,south:.79,jinsuo:3}[id]||0;

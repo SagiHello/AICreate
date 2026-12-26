@@ -609,6 +609,37 @@
    // tread. Narrow or highly tilted areas remain supported by their sidewalls.
    for(let j=1;j<floors.length;j++)floors[j]=Math.max(floors[j],floors[j-1]-1);
    for(let j=floors.length-2;j>=0;j--)floors[j]=Math.max(floors[j],floors[j+1]-1);
+   // On the exposed west ridge the steps run *downhill* in path order.
+   // Keep the flat centre of each tread on its guide. Cut the leading lip
+   // into the rock only at a drop, so adjacent flat landings stay flush.
+   const chip=rng(42791);
+   function carved(i,a,b,c,d,top,root,k){
+    const drop=floors[i-1]>floors[i],depth=drop?.025+chip()*.028:0;
+    const at=(p,q,t,h)=>vector(p[0]+(q[0]-p[0])*t,h,p[1]+(q[1]-p[1])*t);
+    const dent=.15+chip()*.7,wear=.042+chip()*.052;
+    let prev;
+    for(const t of [0,.075,.21,.39,.61,.79,.925,1]){
+     const rim=Math.pow(2*t-1,6),gouge=Math.max(0,1-8*Math.abs(t-dent));
+     const v=at(a,b,t,top),u=at(c,d,t,top);
+     const long=v.clone().sub(u),cut=depth*(.72+.65*chip()+gouge);
+     const front=u.clone().addScaledVector(long,drop?wear*(1.3-rim)+gouge*.063:0);
+     const row=[v,v.clone().lerp(u,.68),front.clone().addScaledVector(long,drop?.08+.06*chip():0)];
+     if(drop)row.push(front.setY(top-cut),u.clone().setY(top-.113-.029*chip()));
+     row.push(u.clone().setY(root));
+     if(prev){
+      for(let j=0;j<row.length-1;j++){
+       const tint=j<2?1-.064*rim:j===2&&drop?1.06-.15*gouge:.81+.046*chip();
+       face(prev[j],prev[j+1],row[j+1],row[j],j<2||j===2&&drop?light:stone,k*tint);
+      }
+     }
+     if(t===0||t===1){
+      const low=v.clone().setY(root);
+      for(let j=0;j<row.length-1;j++)face(low,row[j],row[j+1],row[j+1],stone,k*.79);
+     }
+     prev=row;
+    }
+    face(at(a,b,0,top),at(a,b,1,top),at(a,b,1,root),at(a,b,0,root),stone,k*.77);
+   }
    let last;
    for(let i=1;i<pts.length;i++){
     const [a,b]=path[i-1],[c,d]=path[i];
@@ -618,18 +649,31 @@
     treads.push([(a[0]+b[0]+c[0]+d[0])*.25,top,(a[1]+b[1]+c[1]+d[1])*.25]);
     const V=([x,z],h)=>vector(x,h,z);
     const k=.788+.228*rnd();
-    face(V(a,top),V(c,top),V(d,top),V(b,top),light,k);
-    for(const [p,q] of [[a,b],[d,c],[c,a],[b,d]]){
-     const root=(p===a||p===d)?min:min-.017;
-     face(V(p,top),V(q,top),V(q,root),V(p,root),stone,k*.834);
+    if(id==='blade'&&pts[i][1]+center.z<109){
+     carved(i,a,b,c,d,top,min,k);
+    }else{
+     face(V(a,top),V(c,top),V(d,top),V(b,top),light,k);
+     for(const [p,q] of [[a,b],[d,c],[c,a],[b,d]]){
+      const root=(p===a||p===d)?min:min-.017;
+      face(V(p,top),V(q,top),V(q,root),V(p,root),stone,k*.834);
+     }
+     const l=a.map((v,j)=>v*.953+c[j]*.047),r=b.map((v,j)=>v*.953+d[j]*.047);
+     face(V(l,top+.001),V(a,top+.001),V(b,top+.001),V(r,top+.001),baseColour,.66);
     }
-    const l=a.map((v,j)=>v*.953+c[j]*.047),r=b.map((v,j)=>v*.953+d[j]*.047);
-    face(V(l,top+.001),V(a,top+.001),V(b,top+.001),V(r,top+.001),baseColour,.66);
     if(rails&&(!options.railWhen||options.railWhen(...pts[i-1]))&&(!last||i===pts.length-1||Math.hypot(a[0]-last[0],a[1]-last[1])>=1.598)){
      sides[0].push([...a,top]);sides[1].push([...b,top]);last=a;
     }
    }
-   if(rails)for(const path of sides)lines.push([path,density,style]);
+   if(rails)for(const [edge,path] of sides.entries()){
+    // Omit only the single chain span crossing each landing. The end
+    // posts, tread centres and continuous handrails opposite remain intact.
+    let start=0;
+    if(id==='blade')for(const landing of (edge===0?[36]:[27,46.4])){
+     const next=path.findIndex(p=>p[1]+center.z>landing);
+     if(next>start){lines.push([path.slice(start,next),density,style]);start=next}
+    }
+    lines.push([path.slice(start),density,style]);
+   }
    group.userData.treadGuide={width:w,localCentres:treads};
   }
   const baseColour=0x9b9388;
@@ -679,6 +723,65 @@
      }
     }
    }
+  }
+  // West face seen up the southern arête. The surveyed grid gives the fall
+  // of the wall but does not resolve the overlapping sheets at its shoulder.
+  // Fit a finer strip between the break in slope and the actual stair axis.
+  function lotusShoulder(path){
+   flushStone();
+   const rim=[[-7,-313.7],[13,-314.3],[26,-313.5],[33,-311],[41,-307.4],
+    [53,-303.9],[68,-303.5],[79,-304.1],[96,-307.6]];
+   const at=(line,z)=>{
+    const j=line.findIndex(p=>p[0]>z);
+    if(j<1)return line[j===0?0:line.length-1][1];
+    const [a,b]=line[j-1],[c,d]=line[j];return b+(d-b)*(z-a)/(c-a);
+   };
+   const axis=[[-7,-305],[0,-301.47],[4.52,-297.13],...path.map(([x,z])=>[z,x])];
+   const ease=t=>{t=clamp(t);return t*t*(3-2*t)};
+   const bell=t=>Math.exp(-t*t);
+   const warm=new T.Color(0xd5cdbf),oxide=new T.Color(0xa08971),wet=new T.Color(0x51463a);
+   const bed=new T.Color(0xbbb8b3),joints=[[3,.43],[12,.27],[19,.66],[28,.38],[34,.51],[42,.23],[56,.59],[61,.24],[77,.35]];
+   const m=104,n=352;
+   for(let j=0;j<=n;j++){
+    const z=-7+103*j/n,lip=at(rim,z),limit=at(axis,z)-1.32;
+    const ends=ease((z+7)/12)*ease((96-z)/18);
+    for(let i=0;i<=m;i++){
+     // Let every boundary disappear into the original surface. Extra lateral
+     // displacement below the rim gives the slab a lip in profile, too.
+     const x=lip-9+(limit-lip+9)*i/m,dx=x-lip;
+     const y=height(x,z),fall=2076-y;
+     const fade=ends*ease((dx+9)/5.7)*ease((limit-x)/2.2);
+     const side=ease((1.8-dx)/4.3),crest=bell((dx-.58)/3.48);
+     const p=sin(.74*x+.23*z)+.54*cos(1.2*z-.29*x)+.22*sin(2.83*x+2.15*z);
+     // The first family follows the cliff down. The other fractures fan
+     // across the crown and terminate against small exfoliation ledges.
+     const u=z-.076*fall+.41*sin(z*.43+fall*.089)+.088*p;
+     const v=x-.63*z+.88*sin(.133*z+.26*x)+.093*p;
+     const cut=(d,w)=>bell(d/w);
+     let split=0,step=0;
+     for(const [q,w] of joints){
+      const d=u-q;
+      split+=cut(d,w);step+=Math.sign(d)*cut(d,w*3.4);
+     }
+     const joint=Math.abs(sin(.54*v+.61*sin(.748*v)+.23*sin(.43*z)));
+     const bedding=fall-.21*z-.17*(x+302)+.18*sin(.41*x+.56*z)+.07*p;
+     const shear=(cut(bedding-1.7,.14)+cut(bedding-4.36,.16)+cut(bedding-8.7,.22)+cut(bedding-15,.29));
+     const fissure=clamp(split*(.14+.86*side)+shear*.85*(1-side)+cut(joint,.125)*.62*(1-side));
+     const bulk=1.03+.35*cos(.39*z+.34*dx)+.23*step+.37*sin(z*.216);
+     const rise=.145+.064*p+.071*joint+crest*bulk+.11*bell((dx-5)/3.1)-.38*fissure;
+     const offset=side*fade*(bulk+.048*p-.53*fissure);
+     const top=y+fade*(rise+.27)-.27;
+     const patina=clamp(.21+.19*sin(u*.51)+.08*p+.1*cos(v)+.21*side);
+     const streak=cut(Math.abs(sin(u*1.27+.06*fall)),.15)*side;
+     const tint=warm.clone().lerp(oxide,patina).lerp(wet,clamp(.82*fissure+.31*streak));
+     const blend=fade*ease((z+4-.19*fall+2*p)/11)*ease((dx+8-.62*p)/5);
+     tint.lerp(bed,1-blend).multiplyScalar(1+.075*p+.066*cos(1.18*v)-.085*side-.32*fissure);
+     const k=point(vector(x-offset-center.x,top-center.y,z-center.z),tint,
+      (x+.55*fall)*.163+.027*p,(z+.09*fall)*.168+.026*sin(x*.57));
+     if(i&&j)indices.push(k-m-2,k-1,k,k-m-2,k,k-m-1);
+    }
+   }
+   geometry('西峰南脊 · 叠岩与斜向节理',rockMat);
   }
   function westLedge(){
    // 02-11. The uppermost sheets cantilever over the inscription face.
@@ -861,6 +964,7 @@
    if(id==='blade'){
     const p=[[-297.1,14.4],[-297.1,18.42],[-294.5,26.8],[-289.8,41.44],[-291.18,60.9],[-297,71],[-302.57,116.6],[-308.13,160.51],[-312.7,196.75],[-310.64,227]];
     trail(p.map(([x,z])=>[x-center.x,z-center.z]),1.854,{density:.681,pitch:.42});
+    lotusShoulder(p);
     westLedge();
     for(const [z,r] of [[29.6,.89],[31.06,.522],[39.42,.436],[55.2,.828],[56.89,.492],[75.46,.536],[92.43,.524]]){
      const edge=9.6+6*clamp((72-z)/39);
@@ -1031,6 +1135,9 @@
     for(let i=0;i<14;i++)thicket(-6.215+i*.976,-4.116-rnd()*1.584,1.181+1.724*rnd(),i%4===0);
     for(let i=0;i<7;i++)thicket(-4.883-rnd()*1.663,2.101-i*.585,.814+rnd()*.741);
     easternLip();
+    // Return around the high, exposed side of the axe stone. Leave the
+    // southern gap open for the through track to the tower.
+    edgeLine([[-5.384,-4.057],[-4.26,-6.15],[-.47,-7.28],[3.58,-6.71],[5.21,-4.7]],1.54);
    }else if(id==='westTower'){
     monument(-1.365,.218,'hex');paved(.4,-.23,7.58,6.378);
     edgeLine([[-4.258,3.774],[-4.258,-2.468],[-2.858,-4.461],[-2.291,-4.461]],1.242);
@@ -1126,7 +1233,9 @@
      if(along.lengthSq()<.000001)along.x=1;
      along.normalize();
      const wind=.087+.081*sin((p.x+prev.x)*.42+(p.z+prev.z)*.123);
-     const n=Math.floor(density*(.816+.381*rnd())*length*(id==='blade'?8.457:15.524));
+     const upper=id==='blade'?clamp((12-z)/36):0;
+     const cluster=id==='blade'?(3.42+10.6*upper*upper)*(1+.32*sin(z*1.27+p.x*.52)):15.524;
+     const n=Math.floor(density*(.816+.381*rnd())*length*cluster);
      for(let j=0;j<n;j++){
       const u=.04+.92*rnd(),q=rnd()>.94?1:0,joint=Math.floor(u*7);
       const anchor=sag(joint/7,q).lerp(sag((joint+1)/7,q),u*7-joint);
@@ -1137,8 +1246,9 @@
        brassLock(anchor,along,wood&&!q?.065:.021,angle,brass,(p,c)=>point(p,c),indices);
       }else{
        const dyes=[0x951819,0xc02519,0xce2e20,0xb1181c,0x951419,0xd53024,0xb21d19,0x761318];
-       ties.push({a:anchor,axis:along,dye:dyes[Math.floor(8*rnd())],phase:rnd()*6.28,
-        width:.022+rnd()*.021,length:.19+.559*rnd()**1.215,
+       const dye=id==='blade'&&rnd()<.036?(rnd()<.72?0xe3a121:0xdb531d):dyes[Math.floor(8*rnd())];
+       ties.push({a:anchor,axis:along,dye,phase:rnd()*6.28,
+        width:(.022+rnd()*.021)*(1+.39*upper),length:.19+.559*rnd()**1.215,
         wind:wind*(.44+.82*rnd()),bleach:.006+.174*rnd()**2});
       }
      }

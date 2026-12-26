@@ -64,7 +64,10 @@ const {itinerary,peaks,dist}=require('../game/trail.js');
   assert(h.restore({...initial,x:q.x,z:q.z,marks:['start',from],checkpoint:from}));
   select(to);
   const start=h.metres;
-  for(let i=0;i<e.length*22+60&&h.checkpoint!==to;i++){
+  // At 20 Hz a steep carved stair now takes several ticks per tread.
+  // Budget both axes, retaining the per-tick movement and drift checks.
+  const rise=e.points.reduce((n,p,i)=>n+(i?Math.abs(p.y-e.points[i-1].y):0),0);
+  for(let i=0;i<e.length*22+rise*79+60&&h.checkpoint!==to;i++){
    const guide=h.guide(),p=h.pos,a=guide.at(.31),d=dist(a,p);
    const bearing=Math.atan2(a.x-p.x,a.z-p.z);
    h.look(bearing-h.yaw,0);
@@ -93,7 +96,9 @@ const {itinerary,peaks,dist}=require('../game/trail.js');
  assert.equal(events.filter(e=>e.startsWith('won ')).length,1);
  h.reset();h.cycle();h.cycle();h.cycle();
  for(const id of ['west','south','east','middle']){
-  select(id);walk(id,4300,.065);
+  // The west-first return via the tower includes several additional steep
+  // descents. Allow 127 simulated minutes for this alternate route.
+  select(id);walk(id,4900,.065);
  }
  assert(h.won);
  assert(!events.some(e=>e.startsWith('blocked')));

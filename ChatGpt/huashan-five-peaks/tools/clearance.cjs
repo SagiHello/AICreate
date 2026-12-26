@@ -12,7 +12,8 @@ function data(attr){
 }
 const climb=process.argv.includes('--climb');
 async function test(){
-const legs=climb ? (await require('./trail-fixture.cjs')()).road.edges.map(e=>({
+const game=climb?await require('./trail-fixture.cjs')():null;
+const legs=climb ? game.road.edges.map(e=>({
  site:e.id,centres:e.points.map(({x,y,z})=>[x,y,z])
 })): process.argv.includes('--routes')
  ?JSON.parse(fs.readFileSync('game/track.json')).trails.map(t=>({site:t.id,centres:t.positions}))
@@ -39,7 +40,9 @@ for(const {site,centres} of legs){
 }
 for(const n of doc.nodes.filter(n=>n.extras?.siteId)){
  const a=2*Math.atan2(n.rotation[1],n.rotation[3]),s=Math.sin(a),c=Math.cos(a);
- const [x0,y0,z0]=n.translation;
+ const [x0,baseY,z0]=n.translation;
+ // The walking scene seats the same arch on the adjusted Wuyun saddle.
+ const y0=climb&&n.extras.siteId==='jinsuoGate'?game.places.jinsuoGate.y:baseY;
  for(const p of doc.meshes[n.mesh].primitives){
   const tri=data(p.indices),v=data(p.attributes.POSITION),xyz=new Float64Array(v.length);
   for(let i=0;i<v.length;i+=3){

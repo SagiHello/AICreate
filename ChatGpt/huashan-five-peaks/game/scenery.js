@@ -15,9 +15,10 @@
   function build(stop){
    const g=new T.Group(),pos=[],rgb=[],uv=[],indices=[];
    g.name='山麓 · '+stop.name;
+   if(stop.station!=null)g.userData.draw=stop.id==='lamp'||stop.id==='bin'?160:360;
    g.position.set(stop.x,stop.y,stop.z);
    g.rotation.y=Math.atan2(-stop.fx,-stop.fz);
-   let seed=183+stop.id.charCodeAt(0)*397;
+   let seed=183+stop.id.charCodeAt(0)*397+Math.floor(stop.station||0);
    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
    function face(a,b,c,d,tint,lum=1){
     const n=cross(sub(b,a),sub(c,a)),ax=n.map(abs),axis=ax.indexOf(max(...ax));
@@ -93,8 +94,8 @@
     g.add(plaque);
    }
    // Paired paper lanterns, compressed silk gores, wire hoops and a fringe.
-   function lantern(x,y,z,s=1){
-    const len=.59*s;
+   function lantern(x,y,z,s=1,cord=.59){
+    const len=cord*s;
     post(x,z,y+.36*s,len,.016,wood);
     let previous;
     for(let j=0;j<=8;j++){
@@ -228,22 +229,43 @@
    }
    function gatehouse(yuquan){
     const wide=yuquan?10.8:16.8,y=yuquan?6.33:6.54,piers=yuquan?[3.24]:[3.24,6.83];
+    if(yuquan){
+     // Continue the paving into two side aprons. Preserve the principal
+     // clear line of sight up to the plaque, even on a portrait screen.
+     for(const side of sides){
+      box(side*6.72,-1.476,7.08,9.04,2.83,12.43,grey);
+      for(let i=0;i<9;i++)for(let j=0;j<16;j++)
+       box(side*(2.958+i*.936),-.068,1.306+j*.769,.928,.046,.762,stone,.78+.24*rand());
+     }
+     for(let i=0;i<6;i++)box(-6.12-i*.363,.084*i-.052,7.99,.39,.168*i+.128,5.56,grey);
+     for(const z of [5.24,10.647]){
+      rod([-6.04,.881,z],[-8.145,1.84,z],.051,slate);
+      for(let i=0;i<4;i++)post(-6.04-i*.702,z,.161*i,.861+.151*i,.066,ink);
+     }
+     umbrella(4.911,4.82,true);umbrella(7.55,5.88,false);
+     bench(4.91,4.45,2.11);
+     box(7.31,.442,5.467,1.91,.912,.66,wood);
+     for(let i=0;i<9;i++)post(6.52+i*.171,5.524,.912,.334,.064,i%2?azure:edge,.056,7);
+     garden(-4.41,4.17,2.16);
+    }
     for(const side of sides){
      for(const a of piers){
       const x=side*a;
       for(const z of [-.91,.91]){col(x,z,y-.93,.289);bracket(x,y-.874,z)}
       box(x,y-.42,0,.374,.47,3.86,red);
       if(a===3.24){
-       if(yuquan)board(side>0?'莲峰收残云灵秀天赋':'玉泉隐高士大道自然',x,2.994,1.29,.403,3.991,'#15483f','#ffe4a1');
-       for(const z of sides)lantern(x+side*.92,y-1.33,z*1.712,1.06);
+       // Fit the framed couplets below the lintel and hang the lanterns
+       // beyond the projecting tiles of the side wings.
+       if(yuquan)board(side>0?'莲峰收残云灵秀天赋':'玉泉隐高士大道自然',x,2.86,1.29,.403,3.76,'#15483f','#ffe4a1');
+       for(const z of sides)lantern(x+side*.92,y-1.33,z*(yuquan?2.16:1.712),1.06,yuquan?.92:.59);
       }
      }
      const X=side*(yuquan?5.67:9.91);
      masonry(X,0,3.993,2.25,.842);
      box(X,2.482,0,4.002,3.07,2.25,yuquan?0xab3627:0xc8b99d);
      for(const t of sides)lattice(X+t*.919,2.48,1.145,1.63,1.978);
-     box(X,4.04,0,4.345,.277,2.77,wood);
-     roof(X,0,5.29,3.45,4.431,.849,false);
+     box(X,4.04,0,yuquan?4.21:4.345,.277,2.77,wood);
+     roof(X+side*(yuquan?.30:0),0,yuquan?4.6:5.29,3.45,4.431,.849,false);
      const U=side*(yuquan?11.33:15.57);
      masonry(U,0,7.4,.58,.479);
      box(U,1.59,0,7.4,2.063,.58,yuquan?0x983129:0xbeb59f);
@@ -347,7 +369,276 @@
      }
     }
    }
-   if(stop.id==='yuquan'||stop.id==='gate')gatehouse(stop.id==='yuquan');
+   // Wayside lamps, rests and service bays are placed by station. The
+   // façade of a bay faces the path. A sign or a lamp faces the climber.
+   function lamp(side,form){
+    const small=form==='low',twin=form==='twin',light=0xe9dfc9,paint=0xc8c5b7;
+    const x=side*(stop.w+(small?.177:.36));
+    box(x,-1.456,0,.33,3.12,.33,grey);
+    box(x,.155,0,.285,.126,.285,stone);
+    if(small){
+     post(x,0,.202,.686,.105,slate,.086,10);
+     post(x,0,.874,.316,.117,light,.116,10);
+     for(const y of [.89,1.17])post(x,0,y,.039,.129,ink,.132,10);
+     for(const t of sides)box(x+t*.105,1.034,0,.025,.28,.037,slate);
+     post(x,0,1.205,.089,.158,slate,.06,10);
+     return;
+    }
+    const h=twin?4.43:3.78;
+    post(x,0,.174,h,.076,paint,.053,10);
+    post(x,0,.185,.534,.124,ink,.095,10);
+    for(const y of [.205,.65,.713,h-.12,h+.105])post(x,0,y,.045,y<1?.13:.072,grey);
+    for(const dir of twin?sides:[-side]){
+     const a=[x,h-.07,0],b=[x+.211*dir,h+.146,0],c=[x+.563*dir,h+.187,0],d=[x+.73*dir,h+.11,0];
+     rod(a,b,.045,paint);rod(b,c,.043,paint);rod(c,d,.043,paint);
+     rod([x,h-.372,0],c,.024,slate);
+     const u=d[0];
+     post(u,0,h-.059,.177,.034,grey);
+     post(u,0,h-.247,.194,.247,slate,.066,12);
+     post(u,0,h-.283,.059,.259,ink,.258,12);
+     post(u,0,h-.425,.148,.104,light,.171,12);
+     post(u,0,h-.504,.083,.046,light,.108,12);
+     post(u,0,h-.553,.069,.081,slate,.094,12);
+    }
+   }
+   function bench(x,z,w,tint=0x80432d){
+    for(const sign of sides){
+     box(x+sign*w*.387,.24,z,.123,.458,.47,ink);
+     rod([x+sign*w*.387,.19,z-.12],[x+sign*w*.387,.934,z-.29],.036,grey);
+    }
+    for(let i=-1;i<=1;i++)box(x,.48,z+i*.144,w,.074,.134,tint);
+    for(const y of [.726,.889])box(x,y,z-.227,w,.133,.063,tint);
+   }
+   function bin(side){
+    const x=side*(stop.w+.487);
+    box(x,-1.174,0,.67,2.49,1.32,grey);
+    box(x,.122,0,.649,.12,1.23,ink);
+    for(const d of sides){
+     const z=d*.27;
+     box(x,.563,z,.424,.816,.522,d>0?0x455048:0x575451);
+     box(x,.724,z,.451,.125,.306,0x1c2420);
+     box(x-side*.222,.539,z,.029,.117,.243,d>0?teal:azure);
+     for(let j=-2;j<=2;j++)box(x-side*.219,.336,z+j*.076,.036,.27,.061,0x735541);
+    }
+    for(const d of [-.575,0,.575])box(x,.623,d,.531,.963,.066,wood);
+    box(x,1.079,0,.657,.1,1.32,0x555248);
+   }
+   function umbrella(x,z,blue=true,H=2.92){
+    const shade=blue?0x396b91:0xa25034;
+    post(x,z,-.196,H+.279,.036,0xcac6b6);
+    box(x,.13,z,.53,.24,.53,slate);
+    for(let i=0;i<10;i++){
+     const point=(u,r,h)=>[x+r*cos(u*PI*.2),h,z+r*sin(u*PI*.2)];
+     const a=point(i,1.49,H-.51),b=point(i+1,1.49,H-.51);
+     face([x,H,z],a,b,null,i%2?shade:blue?0x4b81ad:0xb96341);
+     face(a,b,add(b,[0,-.191,0]),add(a,[0,-.191,0]),shade,.84);
+     rod([x,H-.09,z],a,.018,edge,.014,5);
+    }
+   }
+   function outpost(kind){
+    const side=stop.side||1,stand=kind==='stall',seats=kind==='rest';
+    const {bay,path}=stop;
+    g.position.set(bay.x,bay.y,bay.z);
+    g.rotation.y-=side*PI*.5;
+    // Bridge the last few decimetres to the actual outside of the bend,
+    // not a straight tangent. +Z is now towards the walking surface.
+    const lip=bay.lip??2.354,level=bay.level??.168;
+    const internal=(u,h)=>[u,h,lip-.012];
+    const atRoad=u=>{
+     const p=path.at(stop.station-side*u);
+     const dx=p.x-bay.x+side*p.rx*(p.w-.014),dz=p.z-bay.z+side*p.rz*(p.w-.014);
+     return [-side*(dx*stop.rz-dz*stop.rx),p.y-bay.y-.005,-side*(dx*stop.rx+dz*stop.rz)];
+    };
+    for(let i=-4;i<4;i++){
+     const u=i*.403,v=u+.403,a=atRoad(u),b=atRoad(v);
+     face(a,b,internal(v,level),internal(u,level),stone,.89+.24*rand());
+     if(i===-4||i===3){
+      const c=i<0?a:b,d=internal(i<0?u:v,level);
+      face(c,d,add(d,[0,-1.3,0]),add(c,[0,-1.3,0]),grey);
+     }
+    }
+    if(seats){
+     masonry(0,0,4.05,2.39,-.061,-6);
+     bench(-.24,-.379,2.88,stop.blue?0x456479:0x75533c);
+     for(const k of sides){
+      box(1.79*k,.263,-.34,.416,.45,1.49,stone);
+      leafCluster(1.79*k,.452,-.34,.633,true);
+      post(k*1.76,-.891,.07,1.03,.079,wood);
+     }
+     for(const y of [.39,.93])rod([-1.78,y,-.886],[1.78,y,-.886],.047,wood);
+     return;
+    }
+    const W=stand?4.86:6.38,w=W*.5,h=stand?2.73:3.28;
+    masonry(0,-.092,W+.71,4.86,.057,-10);
+    box(0,h*.51,-1.63,W,h,.301,stand?0x735444:0xcfbfab);
+    for(const k of sides){
+     box(k*(w-.18),h*.5,-.46,.29,h,2.49,stand?0x59382a:0xc4b499);
+     post(k*(w-.265),1.084,.12,h,.123,red,.104);
+     box(k*(w-.265),.21,1.084,.361,.35,.36,grey);
+     box(k*(w-.265),h-.086,.284,.201,.201,2.243,wood);
+     if(!stand)lattice(k*1.824,1.672,.78,1.7,1.686);
+    }
+    box(0,h,1.231,W+.18,.224,.246,red);
+    if(stand){
+     box(0,h+.154,0,W+.59,.144,3.777,0x635342);
+     for(let i=-10;i<=10;i++)box(i*.259,h+.245,0,.15,.11,3.653,0x655245);
+     box(-.13,.566,1.278,3.749,.846,.72,wood);
+     box(-.13,1.016,1.278,3.83,.089,.79,0xb69d7e);
+     for(let i=0;i<19;i++){
+      const x=-1.65+i*.17,z=1.417-.246*rand(),t=rand()*.08;
+      post(x,z,1.056,.257+t,.057,0x9abdbc,.053,7);
+      post(x,z,1.101,.113,.059,i%4===0?red:teal,.057,7);
+      post(x,z,1.296+t,.043,.048,edge,.024,7);
+      post(x,z,1.332+t,.032,.023,azure,.023,7);
+     }
+     if(stop.blue)umbrella(1.52,1.07,true,3.19);
+    }else{
+     box(0,h*.5,.654,W-.43,h-.21,.207,0xc2b299);
+     box(0,1.49,.817,1.78,2.8,.24,wood);
+     for(const k of sides){
+      box(k*.42,1.42,.944,.78,2.46,.079,red);
+      post(k*.154,.998,1.17,.195,.049,gold);
+      lantern(k*1.932,h-.803,1.594,.64,.855);
+     }
+     roof(0,-.024,W+.774,4.322,h+.206,.82,false);
+    }
+    if(stop.label)board(stop.label,0,h-.394,1.397,1.842,.44,'#463227','#ffebc2');
+    if(path.id==='laojun-north'||path.id==='northRidge'){
+     // Two views of the hillside service area. Carry the stone portico
+     // across the level ascent only. The return side faces a steep flight.
+     const covered=path.id==='laojun-north';
+     const outer=bay.setback+stop.w+.48;
+     const end=covered?outer+.49:2.33;
+     const z=(end-1.92)*.5,depth=end+1.92;
+     box(0,3.286,z,6.211,.167,depth,0x433d34);
+     box(0,3.409,z,6.272,.113,depth+.13,slate);
+     for(let i=-15;i<=15;i++){
+      box(.202*i,3.48,z,.035,.045,depth+.106,0x848585);
+      if(i%2===0)box(.202*i,3.154,z,.076,.125,depth-.04,wood);
+     }
+     for(const side of sides){
+      const x=side*2.47;
+      box(x,2.964,z,.254,.271,depth-.23,0x634335);
+      box(x,2.853,z,.272,.036,depth-.21,0xbe9b62);
+      // A recessed window and a sill on the previously blank gable.
+      box(side*2.442,1.568,-.486,.091,1.374,1.598,0x333936);
+      for(let j=-3;j<=3;j++)box(side*2.496,1.568,-.486+j*.244,.054,1.397,.038,0x83614c);
+      for(const dy of [-.68,0,.68])box(side*2.513,1.568+dy,-.486,.102,.065,1.568,0x84634b);
+      box(side*2.508,.826,-.486,.268,.069,1.816,stone);
+      if(!covered)continue;
+      box(x,-2.86,outer,.55,6.001,.55,grey);
+      box(x,.217,outer,.638,.179,.638,stone);
+      box(x,1.48,outer,.384,2.36,.384,edge);
+      box(x,2.646,outer,.486,.149,.486,stone);
+      box(x,2.78,outer,.632,.123,.65,edge);
+      for(let j=-2;j<=2;j++)box(x,1.49,outer+j*.052,.397,2.123,.018,stone);
+      box(x,1.47,2.058,.228,2.97,.228,stone);
+      box(x,.181,2.058,.39,.348,.39,grey);
+     }
+     for(const i of [-1,1]){
+      const d=covered?bay.setback:1.46;
+      box(i*1.14,3.063,d,1.073,.081,.283,0xe8dbb5);
+     }
+     if(covered)box(0,2.965,outer,5.37,.27,.274,wood);
+    }
+   }
+   function gorgeEntry(path){
+    // Local +X points right. Fit the inscription to the actual graded curb,
+    // keeping it below the first chain post and clear of the stair treads.
+    const x=stop.w-.128;
+    post(x,0,.128,1.19,.026,0x85847b,.026,10);
+    box(x,1.197,.037,.387,.243,.025,0x503522);
+    for(const s of sides)box(x,1.197+s*.074,.006,.083,.023,.057,0xa39e8c);
+    if(typeof document==='undefined')return;
+    function lettering(name,w,h,geo,draw){
+     const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+     const ctx=canvas.getContext('2d');if(!ctx)return;
+     ctx.textAlign='center';ctx.textBaseline='middle';draw(ctx);
+     const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+     const label=new T.Mesh(geo,new T.MeshStandardMaterial({map,transparent:true,
+      side:T.DoubleSide,depthWrite:false,roughness:.86,polygonOffset:true,polygonOffsetFactor:-1,
+      emissive:0xffffff,emissiveMap:map,emissiveIntensity:.11}));
+     label.name=name;g.add(label);
+    }
+    lettering('上行',640,400,new T.PlaneGeometry(.38,.2375).translate(x,1.197,.051),ctx=>{
+     ctx.fillStyle='#643b28';ctx.fillRect(0,0,640,400);
+     ctx.fillStyle=ctx.strokeStyle='#fff6df';
+     for(const r of [14,28]){ctx.lineWidth=r===14?7:3;ctx.strokeRect(r,r,640-2*r,400-2*r)}
+     ctx.lineWidth=22;ctx.beginPath();ctx.moveTo(142,296);ctx.lineTo(142,112);
+     ctx.moveTo(73,182);ctx.lineTo(142,106);ctx.lineTo(211,182);ctx.stroke();
+     ctx.font='bold 157px "Microsoft YaHei",sans-serif';ctx.fillText('上行',411,207);
+    });
+    const vertices=[],uv=[],index=[];
+    // One stone spans two consecutive sections. Put a row of vertices at
+    // the pitch change to avoid clipping the strokes when looking down.
+    const start=path.points.findIndex((p,i)=>i%2===0&&p.s>2.7);
+    const a=path.points[start].s+.036,b=a+.74;
+    const cuts=[a,...path.points.filter(p=>p.s>a&&p.s<b).map(p=>p.s),b];
+    for(const [i,s] of cuts.entries()){
+     const t=(s-a)/(b-a),p=path.at(s);
+     for(const side of sides){
+      vertices.push(.108*side-(p.w-.132),p.y-stop.y+.191,stop.s-s);
+      uv.push((side+1)*.5,t);
+     }
+     const j=i*2;if(i)index.push(j-2,j-1,j,j,j-1,j+1);
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    geo.setIndex(index);geo.computeVertexNormals();
+    lettering('千尺幢',224,840,geo,ctx=>{
+     ctx.font='bold 205px "KaiTi","Kaiti SC","Noto Serif CJK SC",serif';
+     Array.from('千尺幢').forEach((ch,i)=>{
+      ctx.fillStyle='#e8d9be';ctx.fillText(ch,114,148+280*i);
+      ctx.fillStyle='#49352b';ctx.fillText(ch,111,143+280*i);
+     });
+    });
+   }
+   function marker(){
+    const {side,labels,form}=stop;
+    const rock=form==='stone',wall=form==='wall',x=side*(stop.w+(rock?-.021:wall?.023:.533));
+    g.position.x+=stop.rx*x;g.position.z+=stop.rz*x;
+    g.rotation.y-=side*(wall?PI*.5:.27);
+    if(rock){
+     box(0,-.401,0,.382,1.771,.296,grey);
+     board(labels[0],0,1.201,0,.284,1.28,'#d0c9ae','#275647');
+     box(0,1.916,0,.422,.071,.189,stone);
+    }else if(wall){
+     board(labels[0],0,1.531,.012,1.28,.364,'#4a3329','#ffedca');
+    }else{
+     box(0,-1.74,0,.313,3.93,.318,grey);
+     post(0,0,.19,1.85,.071,0x4c382a,.065,10,true);
+     post(0,0,2.038,.063,.092,0x967c46,.077,10,true);
+     labels.forEach((label,i)=>board(label,0,1.736-.42*i,.103,.972,.266,'#513528','#ffedca'));
+    }
+   }
+   // The small red entrance just before the exposed spine has an open
+   // central bay. Keep its lintel and the far eaves clear of the rising stair.
+   function ridgeCourt(){
+    for(const side of sides){
+     masonry(side*2.61,0,2.47,2.46,.19,-12);
+     box(side*2.64,1.97,0,2.34,3.37,1.47,0x953522);
+     for(const x of [1.61,3.59])for(const z of [-.77,.77]){
+      col(x*side,z,3.62,.153);bracket(x*side,3.59,z);
+     }
+     for(let j=0;j<2;j++)lattice(side*(2.21+j*.79),2.15,.742,.763,1.81);
+     lantern(side*1.62,2.83,1.494,.6,.66);
+    }
+    for(const z of [-.83,.83]){
+     box(0,3.37,z,7.14,.19,.21,red);
+     box(0,3.62,z,7.14,.29,.24,teal);
+     for(let i=-9;i<=9;i++)box(.342*i,3.62,z*1.153,.194,.09,.024,gold);
+    }
+    box(0,4,0,7.74,.446,2.59,wood);
+    roof(0,0,8.86,3.72,4.319,1.41,true);
+   }
+   if(stop.id==='marker')marker();
+   else if(stop.id==='ridgeCourt')ridgeCourt();
+   else if(stop.id==='lamp')lamp(stop.side,stop.form);
+   else if(stop.id==='bin')bin(stop.side);
+   else if(['rest','stall','house'].includes(stop.id))outpost(stop.id);
+   else if(stop.id==='qianchi-entry')gorgeEntry(stop.path);
+   else if(stop.id==='yuquan'||stop.id==='gate')gatehouse(stop.id==='yuquan');
    else if(stop.id==='wuli')pass();
    else if(stop.id==='qingke')terrace();
    else{
@@ -377,13 +668,71 @@
    g.add(shell);g.visible=false;scene.add(g);groups.push(g);
   }
   for(const stop of stops){
+   if(stop.id==='qianchi'){
+    const path=stop.adj.find(e=>e.id==='huixin-qianchi');
+    if(path){
+     const p=path.at(4.28);
+     build({...p,path,id:'qianchi-entry',name:'千尺幢入口',fx:p.rz,fz:-p.rx});
+    }
+   }
    if(['yuquan','gate','wuli','qingke'].includes(stop.id))build(stop);
    if(['shaluo','maonv','huixin','qianchi','baichi','laojun','wuyun','fork'].includes(stop.id)){
     build({...stop,side:['huixin','wuyun','baichi','qianchi'].includes(stop.id)?-1:1});
    }
   }
+  const paths=Object.fromEntries(stops.flatMap(n=>n.adj).map(e=>[e.id,e]));
+  function put(key,id,s,side,extra={}){
+   const p=paths[key].at(s);
+   build({...p,station:s,id,side,fx:p.rz,fz:-p.rx,name:extra.label||
+    ({lamp:'引路灯',bin:'分类箱',house:'灰瓦山房',rest:'歇脚石台',stall:'补给棚',marker:'引路牌'})[id],...extra});
+  }
+  // Negative values are on the left as seen walking from 玉泉院.
+  const standard={
+   'yuquan-gate':[-23,-76,-132,170,-208,-259,307,-352,-399,-453],
+   'gate-wuli':[-39,-102,-174,-221,-286,-343,-404,-465,-529,-591,-647,-714,-768,-828,-892,-954,
+    -1007,-1066,-1129,1186,1250,-1302],
+   'wuli-shaluo':[-35,92,-146,-211,-269,-316,-384,-453,-507,-570,-638,-694,-749,-816,-874,-932,-997,-1057,-1129,-1182],
+   'shaluo-maonv':[-54,-111,-178,-242,-302,-369,-433,-494,-564,-617,-674,-722,-795,-843,-925,-963],
+   'maonv-qingke':[-26,74,-138,228,-275,-323,-371,-438,501,-534,604,-633],
+   'qingke-huixin':[-28,79,-111,-171,-210,-250]
+  };
+  const short={
+   'baichi-laojun':[-38,-72,-115,144,-190,-230,278,308],
+   'laojun-north':[52,-88,131,-178,-212],
+   'caier-canglong':[-67,-148,202,-271,-347,-394],
+   'ridge':[-74,-93,-112,124],
+   'ctop-wuyun':[19,-45,95,-126,-183,-221],
+   'wuyun-jinsuo':[-15,-41,-62,-89,-118,-137,-164,-193,-218],
+   'jinsuo-fork':[29,-63,103],'fork-mBase':[-26,68,-107,144,-171],
+   'mBase-eBase':[-38,73,121,153,192,-229],'eBase-court':[122,-153],
+   'eFoot-southFork':[-50,-97,138,174,-204,-243,-293,339],
+   'southFork-sth':[25,77,115,166,215,289,-327],
+   'sth-blade':[33,-66,113,-183,-218,279,-335]
+  };
+  for(const [edges,low] of [[standard,false],[short,true]])for(const [id,stations] of Object.entries(edges))
+   for(const v of stations)put(id,'lamp',abs(v),Math.sign(v),{form:low?'low':id==='yuquan-gate'&&abs(v)>120?'twin':'single'});
+  for(const path of Object.values(paths))for(const bay of path.bays||[]){
+   const {s,kind,side,label,blue}=bay;
+   put(path.id,kind,s,side,{label,blue,path,bay});
+  }
+  put('canglong-cfoot','ridgeCourt',18.5,1,{label:'苍龙岭前 · 过门'});
+  // Captions give directions on this game's graph. The video establishes
+  // the type and position of the wayfinding, not the exact text.
+  for(const [key,s,side,labels,form] of [
+   ['maonv-qingke',540.74,-1,['青柯坪 ↑','北峰 ↑']],
+   ['qingke-huixin',56.5,-1,['回心石 ↑']],
+   ['qianchi-baichi',5.19,-1,['百尺峡'],'stone'],
+   ['laojun-north',119,-1,['北峰 ↑']],
+   ['ridge',103,-1,['五云峰 ↑']],
+   ['jinsuo-fork',115,1,['三峰口 ↑']],
+   ['fork-mBase',162,1,['中峰 ↑','东峰 ↑']],
+   ['court-eastGate',12.3,1,['南峰方向'],'wall'],
+   ['eFoot-southFork',348,1,['南天门 ↑','南峰 ↑']],
+   ['southFork-sth',136,1,['南峰 ↑']],
+   ['southFork-sth',268,1,['西峰 ↑','南峰 ↑']]
+  ])put(key,'marker',s,side,{labels,form,label:labels[0]});
   return function update(x,z){
-   for(const g of groups)g.visible=(g.position.x-x)**2+(g.position.z-z)**2<620**2;
+   for(const g of groups)g.visible=(g.position.x-x)**2+(g.position.z-z)**2<(g.userData.draw||620)**2;
   };
  };
 })(window);

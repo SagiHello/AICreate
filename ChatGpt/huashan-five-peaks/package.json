@@ -17,8 +17,9 @@
     "restore": "python3 tools/volumes.py",
     "inputs": "node tools/unpack.cjs",
     "standalone:climb": "node tools/climb-standalone.cjs",
-    "test:climb": "node tools/climb-test.cjs && node tools/climb-mesh-test.cjs",
-    "test:climb:browser": "node tools/play-test.cjs"
+    "report:climb": "npm run standalone:climb && node tools/journal-ui-test.cjs 华山五峰·攀登游戏.html --frames && node tools/hike-report.cjs",
+    "test:climb": "node tools/climb-test.cjs && node tools/transect-test.cjs && node tools/hiker-test.cjs && node tools/grip-test.cjs && node tools/climb-mesh-test.cjs && node tools/gate-test.cjs && node tools/forest-test.cjs",
+    "test:climb:browser": "node tools/play-test.cjs && node tools/trail-ui-test.cjs && node tools/journal-ui-test.cjs && node tools/grip-ui-test.cjs && node tools/chain-sound-test.cjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "0.1.100",

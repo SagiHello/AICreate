@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>华山行 · 五峰连登路书</title>
+<style>
+:root{--ink:#142f2b;--dark:#112e2b;--pine:#286457;--muted:#65756d;--paper:#f4f3ec;--line:#d8ddd1;--gold:#f8d997;--serif:"Songti SC",STSong,SimSun,"Noto Serif CJK SC",serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1370px;padding:0 clamp(16px,4vw,54px) 38px;margin:auto}
+button,input,a,select{font:inherit;color:inherit}
+button,a,select{cursor:pointer}
+button,a{text-decoration:none}
+button{border:none;background:transparent;padding:0}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:3px solid #db872b;outline-offset:3px}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font-family:var(--serif);line-height:1.33}
+header,.brand,nav,.row,.axis,.label,.actions,.tools,.sectionHead,.pills,.indexRow,footer,.pairNav{display:flex;align-items:center;gap:12px}
+header,.row,.sectionHead,.axis,footer,.pairNav{justify-content:space-between}
+header{padding:24px 0 20px}
+.mark{display:grid;place-items:center;line-height:1.04;width:32px;height:51px;border-radius:5px;color:#fff7dd;background:#a43c28;font:700 19px/1.08 KaiTi,var(--serif);border:1px solid #983522;outline:1px solid #eed9b6;outline-offset:-4px;transform:rotate(-2deg);flex-shrink:0}
+h1{font-size:clamp(24px,2.2vw,32px);letter-spacing:.08em}
+.brand p{font-size:12.5px;letter-spacing:.035em;color:var(--muted)}
+.pill,.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.3;white-space:nowrap;min-height:38px;border-radius:6px;border:1px solid #c7cec3;padding:9px 15px;font-size:14px;font-weight:600}
+.pill:hover{background:#fff}
+.pill svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+.hero{display:grid;grid-template-columns:1.66fr 1fr;overflow:hidden;background:var(--dark);color:#fffdf6;border-radius:15px;box-shadow:0 8px 29px #233d2e12}
+figure{position:relative;align-self:center;background:#102622;min-width:0}
+#photo{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
+.badge{position:absolute;top:16px;left:18px;background:#0b2425d9;border:1px solid #ffffff32;border-radius:5px;font-size:12px;letter-spacing:.07em;padding:5px 9px}
+figcaption{position:absolute;bottom:0;left:0;right:0;padding:52px 24px 16px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(transparent,#071c1bce);color:#f3efe0;font-size:13px}
+#stamp{font:600 clamp(19px,1.7vw,24px) Consolas,monospace;letter-spacing:.02em}
+#readout{display:flex;flex-direction:column;justify-content:space-between;gap:13px;min-width:0;padding:clamp(18px,2.1vw,32px)}
+.eyebrow{color:var(--gold);font-weight:600;font-size:13px;letter-spacing:.13em}
+#readout .row{gap:6px}
+#counter{color:#abc4b8;font-size:13px;font-family:Consolas,monospace;margin-left:auto;margin-right:6px}
+.arrow{display:inline-grid;place-items:center;width:34px;height:34px;line-height:1;border:1px solid #b3cbc75e;border-radius:50%;font-size:23px;font-family:Arial,sans-serif;flex-shrink:0}
+.arrow:hover:not(:disabled){background:#ffffff21}
+button:disabled{cursor:default;opacity:.28}
+h2{font-size:clamp(22px,1.88vw,28px);letter-spacing:.015em}
+#note{color:#e6eee8;line-height:1.78;margin-top:9px;font-size:clamp(14px,1.11vw,16px);min-height:5.34em}
+table{width:100%;border-spacing:0;border-collapse:collapse;font-size:14px;text-align:right}
+th,td{padding:7px 0;border-bottom:1px solid #d7ead62b}
+th{color:#afc8bf;font-size:12px;font-weight:400}
+th:first-child,td:first-child{text-align:left}
+tr:nth-child(2) td:first-child{color:#ffd59a}
+tr:nth-child(3) td:first-child{color:#86d5bd}
+#measure{border-bottom:1px dashed #86d5bd78;line-height:1.5}
+#measure:hover{color:#fff}
+.actions{gap:10px}
+.cta{flex:1;color:#19372f;background:var(--gold);border:none;min-height:43px;border-radius:7px}
+.cta:hover{background:#ffe7b9;text-decoration:none}
+.secondary{background:transparent;color:#f5f4e7;border:1px solid #9db6aa85}
+.secondary:hover{background:#ffffff12}
+.profile{margin-top:15px;padding:15px 20px 10px;border-radius:11px;border:1px solid var(--line);background:#fbfbf6}
+.axis{font-size:12px;gap:10px;color:var(--muted);flex-wrap:wrap}
+.label{gap:18px}
+.axis strong{font-size:14px;color:var(--ink)}
+.swatch{display:inline-block;width:20px;margin-right:6px;vertical-align:middle;border-top:3px solid #28705f}
+.dashed{border-top:2px dashed #b56a25}
+#profile{display:block;width:100%;height:117px;touch-action:none;cursor:crosshair}
+.sectionHead{margin:28px 0 14px;flex-wrap:wrap}
+h3{font-size:23px}
+#total{font-weight:400;color:var(--muted);font:13px "Microsoft YaHei",sans-serif}
+.tools{gap:9px;max-width:100%}
+select,input{min-width:0;max-width:100%;font-size:14px;background:#fffc;border:1px solid #c8d1c6;border-radius:7px;padding:9px 12px;min-height:40px}
+input{width:clamp(172px,23vw,340px)}
+#entries{border:1px solid var(--line);border-radius:9px;background:#fdfcf7;overflow:auto;max-height:min(66vh,630px);position:relative;scrollbar-color:#95a99f transparent;scrollbar-width:thin}
+.indexRow{width:100%;text-align:left;gap:17px;display:grid;grid-template-columns:84px 85px minmax(158px, .98fr) 2.3fr 18px;padding:11px 17px;border-top:1px solid #e5e7de}
+.indexRow:first-child{border-top:0}
+.indexRow time{font:600 16px Consolas,monospace;color:#36685c}
+.indexRow span{font-size:13px;color:var(--muted)}
+.indexRow strong{font-weight:500}
+.indexRow .snippet{font-size:14px;line-height:1.63;color:#495e55}
+.indexRow img{width:84px;aspect-ratio:16/9;border-radius:4px;object-fit:cover}
+.indexRow:hover{background:#f1f4ed}
+.indexRow[aria-current=true]{background:#e0ece3;box-shadow:inset 4px 0 0 #2a6a58}
+#empty{padding:30px;text-align:center;color:var(--muted)}
+footer{align-items:flex-start;margin-top:22px;gap:30px;color:#586c63;font-size:12.5px;line-height:1.85}
+footer>*{flex:1}
+footer a{color:#286457;text-decoration:underline;text-underline-offset:3px}
+dialog{width:min(1300px,96vw);max-width:none;max-height:96vh;padding:24px;border:0;border-radius:16px;color:#fffcf0;background:var(--dark)}
+dialog::backdrop{background:#061212ba;backdrop-filter:blur(4px)}
+.pairBody{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.pairBody img{display:block;width:100%;border-radius:7px;aspect-ratio:16/9}
+.pairBody p{color:var(--gold);font-size:14px;margin-bottom:7px}
+#pairTitle{font-size:21px}
+#pairInfo{font-size:13px;color:#bbd1c5}
+.pairNav .pill{border-color:#c2dcc87a}
+.pairNav .pill:hover{background:#ffffff20}
+[hidden]{display:none!important}
+@media(max-width:1060px){
+ .hero{grid-template-columns:1.47fr 1fr}
+ #readout{gap:8px;padding:16px}#note{min-height:0;font-size:14px}
+ table{font-size:13px}td,th{padding:5px 0}
+ .cta{padding:8px;font-size:13px}
+}
+@media(max-width:890px){
+ .hero{display:block}#readout{padding:18px 22px 22px;gap:13px}
+ #note{font-size:15px}header{padding-top:17px}h1{font-size:24px}
+ .axis>span{display:none}.pairBody{grid-template-columns:1fr}
+ .indexRow{grid-template-columns:76px 1fr 24px;gap:4px 12px}
+ .indexRow img{grid-row:span 2;width:76px}
+ .indexRow time{display:none}.indexRow span:first-of-type{display:block}
+ .indexRow .snippet{grid-column:2;font-size:13px}
+ .indexRow strong:before{content:attr(data-time);color:#336e60;font:600 14px Consolas,monospace;margin-right:12px}
+ .indexRow .tip{grid-column:3;grid-row:1 / span 2}
+ footer{display:block}footer p{margin-bottom:9px}
+}
+@media(max-width:640px){
+ header{align-items:flex-start;flex-wrap:wrap;gap:14px;padding-bottom:14px}
+ nav{width:100%;justify-content:space-between;gap:10px}
+ .brand p{font-size:12px}.mark{width:29px;height:46px;font-size:17px}
+ .pill{padding:8px 11px;font-size:13px}
+ nav .pill{flex:1}
+ .hero{border-radius:10px}
+ .badge{top:11px;left:11px;font-size:11px;padding:4px 7px}
+ figcaption{padding:27px 13px 10px;font-size:12px}
+ #readout{padding:14px 15px 18px;gap:11px}
+ .arrow{width:36px;height:36px}h2{font-size:21px}#note{font-size:14px;line-height:1.66;margin-top:6px}
+ .eyebrow{font-size:12px}.actions{gap:8px}.profile{padding:12px 11px 5px}
+ .label{gap:11px}.axis{font-size:11px}.axis strong{font-size:13px}.swatch{width:13px;margin-right:4px}
+ #profile{height:104px}.sectionHead{margin:19px 0 12px;gap:11px}
+ .tools{width:100%}input{flex:1}select{max-width:44%;padding:8px 6px}
+ .indexRow{padding:12px 10px;grid-template-columns:70px 1fr;gap:6px 10px}
+ .indexRow img{width:70px}.indexRow strong{font-size:13px}.indexRow strong:before{display:block;margin:0 0 3px}
+ .indexRow .tip{display:none}.indexRow .snippet{grid-column:1/-1}
+ dialog{padding:13px;width:94vw}.pairNav{flex-wrap:wrap;gap:7px}#pairTitle{font-size:17px}#pairInfo{width:100%;order:3}
+ .pairBody{gap:9px;margin:10px 0}.pairBody p{font-size:12px;margin:4px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand">
+  <span class="mark" aria-hidden="true">华<br>山</span>
+  <div><h1>华山行 · 五峰连登路书</h1><p>玉泉院至西峰　每 30 秒记录一次　共 264 处</p></div>
+ </div>
+ <nav>
+  <button class="pill" id="compare" hidden><svg viewBox="0 0 24 24"><path d="M12 2v20M8 5H3v14h5m8-14h5v14h-5"/></svg>更新前后</button>
+  <button class="pill" id="csv"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>导出 CSV</button>
+ </nav>
+</header>
+<section class="hero" aria-label="实景与游戏对照">
+ <figure>
+  <img id="photo" alt="游戏内第一人称视角" width="768" height="432">
+  <span class="badge">游戏内画面</span>
+  <figcaption><time id="stamp"></time><span id="floor"></span></figcaption>
+ </figure>
+ <div id="readout">
+  <div class="row">
+   <span class="eyebrow">原片观察</span><span id="counter"></span>
+   <button class="arrow" id="back" aria-label="上一条" title="上一条　←">‹</button>
+   <button class="arrow" id="forward" aria-label="下一条" title="下一条　→">›</button>
+  </div>
+  <div aria-live="polite"><h2 id="name"></h2><p id="note"></p></div>
+  <table aria-label="原片表显和模型读数">
+   <tr><th>数据来源</th><th>里程</th><th>海拔</th><th>坡度</th></tr>
+   <tr><td>原片表显</td><td id="km"></td><td id="alt"></td><td id="slope"></td></tr>
+   <tr><td><button id="measure" title="切换沿坡距离与水平距离" aria-label="切换沿坡距离与水平距离" aria-pressed="false">游戏沿坡 ⇄</button></td><td id="metres"></td><td id="level"></td><td id="grade"></td></tr>
+  </table>
+  <div class="actions">
+   <a id="source" class="cta secondary" target="_blank" rel="noopener noreferrer">看原片此处 ↗</a>
+   <a id="enter" class="cta" target="_blank" rel="noopener">从这里试走 ↗</a>
+  </div>
+ </div>
+</section>
+<section class="profile" aria-label="全程海拔剖面">
+ <div class="axis">
+  <div class="label">
+   <strong>沿途海拔 · 米</strong><span><i class="swatch dashed"></i>原片表显</span><span><i class="swatch"></i>游戏路面</span>
+  </div>
+  <span>拖动曲线定位　·　按 ← → 逐条查看</span>
+ </div>
+ <canvas id="profile" aria-label="按时间选择实景记录" role="slider" tabindex="0" aria-valuemin="1" aria-valuemax="264"></canvas>
+</section>
+<section>
+ <div class="sectionHead">
+  <h3>逐段记录 <span id="total"></span></h3>
+  <div class="tools">
+   <select id="section" aria-label="筛选路段"><option value="">全程</option></select>
+   <input id="query" type="search" autocomplete="off" placeholder="搜地点、景物或 00:37:00" aria-label="搜索时间、地点或景物">
+  </div>
+ </div>
+ <div id="entries"></div><p id="empty" hidden>没有匹配的记录，可以换个地名或清除筛选。</p>
+</section>
+<footer>
+ <p><strong>原片来源</strong>　兔爷的羊助理《<a target="_blank" rel="noopener noreferrer" href="https://www.bilibili.com/video/BV1V11vBBEqb?t=2.7">速通华山2小时10分！玉泉院-五峰连登</a>》。按视频从零开始计时，末条为 02:11:30，另有 6 秒至片尾。画面均由本地游戏生成。原片需联网查看。<br><strong>试走</strong>　按 F 跟随路书，T 调速，WASD 或摇杆随时接管。点「返回原进度」离开试走。</p>
+ <p><strong>读数说明</strong>　视频仪表有延迟或停顿。按地标和时间估算游戏位置，点击「游戏沿坡」可切换到水平投影，坡度按沿路前后各 2.5 米估算。<span id="fit"></span> 模型不用于实地导航。<br><strong>地图来源</strong>　© OpenStreetMap contributors · JAXA AW3D30 · Copernicus DEM。<a href="../../data/实景依据.md">查看制作依据</a></p>
+</footer>
+</main>
+<dialog id="pairs" aria-labelledby="pairTitle">
+ <div class="pairNav"><h2 id="pairTitle"></h2><button class="arrow" id="close" aria-label="关闭">×</button></div>
+ <div class="pairBody">
+  <div><p>更新前</p><img id="was" alt="同路段更新前游戏画面"></div>
+  <div><p>本次更新</p><img id="now" alt="同路段更新后游戏画面"></div>
+ </div>
+ <div class="pairNav">
+  <div class="row"><button class="arrow" id="previous" aria-label="上一组">‹</button><span id="pairNo"></span><button class="arrow" id="next" aria-label="下一组">›</button></div>
+  <span id="pairInfo">两侧均为游戏视角，取自对应路段。游戏里按 J 可直接试爬三处险道。</span>
+  <button class="pill" id="locate">定位到这条记录</button>
+ </div>
+</dialog>
+<script type="application/json" id="data"><!--RECORDS--></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {rows,images,game,csv,pairs=[],distance,along}=JSON.parse($('data').textContent);
+$('data').remove();
+const end=rows.length-1,clamp=x=>Math.max(0,Math.min(end,Math.round(x)));
+const pad=x=>String(x).padStart(3,'0'),pct=n=>(n>=.5?'+':'')+Math.round(n)+'%';
+const photo=i=>'data:image/webp;base64,'+images[i];
+const title=r=>r.from+' → '+r.to;
+const initial=()=>clamp((Number(new URLSearchParams(location.hash.slice(1)).get('t')??4740)||0)/30);
+const list=$('entries'),query=$('query'),section=$('section'),canvas=$('profile');
+let active=-1,items=[],margin=0,browse=0;
+const parts=[[0,'玉泉院 · 华山门'],[8,'华山门 · 五里关'],[27,'华山峪 · 莎萝坪'],[50,'莎萝坪 · 毛女洞'],
+ [72,'毛女洞 · 青柯坪'],[95,'青柯坪 · 回心石'],[109,'千尺幢 · 百尺峡'],[119,'老君犁沟 · 北峰'],
+ [142,'北峰 · 擦耳崖'],[146,'擦耳崖 · 苍龙岭'],[171,'五云峰 · 金锁关'],[190,'金锁关 · 中峰'],
+ [203,'中峰 · 东峰'],[210,'东峰 · 南天门'],[232,'南峰 · 落雁峰'],[247,'屈岭 · 西峰']];
+parts.forEach(([i,name],n)=>section.add(new Option(name,n)));
+const text=(id,s)=>$(id).textContent=s;
+const errors=rows.map(r=>Math.abs(r.alt-r.level)).sort((a,b)=>a-b);
+const km=m=>(m/1000).toFixed(2)+' km';
+text('fit','全程沿坡 '+km(along)+'，平距 '+km(distance)+'。两列海拔的绝对差中位数为 '+((errors[131]+errors[132])*.5).toFixed(1)+' 米，最大 '+errors.at(-1).toFixed(1)+' 米。');
+let flat=false;
+function measure(){
+ text('metres',km(rows[active][flat?'metres':'along']));
+ text('measure',flat?'游戏平距 ⇄':'游戏沿坡 ⇄');
+ $('measure').setAttribute('aria-pressed',flat);
+}
+$('measure').onclick=()=>{flat=!flat;measure()};
+const index=rows.map((r,i)=>{
+ const b=document.createElement('button');
+ b.className='indexRow';b.innerHTML='<img loading="lazy" alt=""><time></time><strong></strong><span class="snippet"></span><span class="tip">↗</span>';
+ const [img,tm,note,snippet]=b.children;
+ img.dataset.index=i;tm.textContent=r.clock;note.textContent=title(r);note.dataset.time=r.clock;
+ snippet.textContent=r.note;
+ b.setAttribute('aria-label',r.clock+' '+title(r)+' '+r.note);
+ b.onclick=()=>{show(i);window.scrollTo(0,0)};
+ list.append(b);return b;
+});
+const lazy=new IntersectionObserver(rows=>rows.forEach(e=>{
+ if(e.isIntersecting){
+  const img=e.target;img.src=photo(+img.dataset.index);lazy.unobserve(img);
+ }
+}),{root:list,rootMargin:'320px'});
+index.forEach(b=>lazy.observe(b.firstElementChild));
+const haystack=rows.map(r=>[r.clock,title(r),r.note,r.km.toFixed(2),r.surface].join(' '));
+function filter(prefer=active){
+ const keys=query.value.trim().replaceAll('：',':').split(/\s+/);
+ const part=section.value===''?-1:+section.value;
+ items=[];
+ index.forEach((b,i)=>{
+  const keep=part===-1||i>=parts[part][0]&&i<(parts[part+1]?.[0]??rows.length);
+  b.hidden=!keep||!keys.every(k=>haystack[i].includes(k));
+  if(!b.hidden)items.push(i);
+ });
+ text('total',items.length+' 条');list.hidden=!items.length;$('empty').hidden=!!items.length;
+ if(items.length)show(items.includes(prefer)?prefer:items[0]);
+ else $('back').disabled=$('forward').disabled=true;
+}
+function reset(i){query.value=section.value='';filter(i)}
+function show(i){
+ if(active>=0)index[active].removeAttribute('aria-current');
+ const r=rows[i],n=items.indexOf(i),b=index[i];active=i;
+ $('photo').src=photo(i);$('photo').alt=r.clock+' '+title(r)+' · 游戏内画面';
+ text('counter',pad(i+1)+' / '+rows.length);text('stamp',r.clock);
+ text('name',title(r));text('note',r.note);
+ text('floor',r.surface+'　·　宽 '+r.width.toFixed(1)+' 米');
+ text('km',r.km.toFixed(2)+' km');text('alt',r.alt+' m');text('slope',pct(r.slope));
+ measure();text('level',Math.round(r.level)+' m');text('grade',pct(r.grade));
+ $('source').href='https://www.bilibili.com/video/BV1V11vBBEqb?t='+r.time;
+ $('enter').href=game+'#t='+r.time;
+ $('back').disabled=n<=0;$('forward').disabled=n<0||n===items.length-1;
+ b.setAttribute('aria-current','true');canvas.setAttribute('aria-valuenow',i+1);canvas.setAttribute('aria-valuetext',r.clock);
+ const top=b.offsetTop-list.scrollTop;
+ if(top<1||top+b.offsetHeight>list.clientHeight)list.scrollTop=b.offsetTop-(list.clientHeight-b.offsetHeight)*.5;
+ try{history.replaceState(null,'','#t='+r.time)}catch{}
+ render();
+}
+function step(d){const n=items.indexOf(active);if(n>=0&&items[n+d]!=null)show(items[n+d])}
+$('back').onclick=()=>step(-1);$('forward').onclick=()=>step(1);
+query.oninput=()=>filter();section.onchange=()=>filter(-1);
+$('csv').onclick=()=>{
+ const link=document.createElement('a');link.download='华山行·30秒实景对照.csv';
+ link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+};
+function render(){
+ if(active<0)return;
+ const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(2,devicePixelRatio);
+ if(!w||!h)return;
+ canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+ const c=canvas.getContext('2d');c.scale(ratio,ratio);c.lineJoin='round';
+ const l=margin=35,r=w-8,b=h-21,X=i=>l+(r-l)*i/end,Y=v=>b-(v-310)*(b-16)/1900;
+ c.font='11px "Microsoft YaHei",sans-serif';c.textBaseline='middle';c.textAlign='right';
+ for(const v of [400,1200,2100]){
+  c.fillStyle='#687970';c.fillText(v,l-7,Y(v));
+  c.beginPath();c.moveTo(l,Y(v));c.lineTo(r,Y(v));c.strokeStyle='#dfe4da';c.lineWidth=1;c.stroke();
+ }
+ function plot(key){
+  c.beginPath();rows.forEach((row,i)=>i?c.lineTo(X(i),Y(row[key])):c.moveTo(X(i),Y(row[key])));
+ }
+ const grad=c.createLinearGradient(0,12,0,b);
+ grad.addColorStop(0,'#39796038');grad.addColorStop(1,'#39796004');
+ plot('level');c.lineTo(r,b);c.lineTo(l,b);c.closePath();c.fillStyle=grad;c.fill();
+ plot('level');c.strokeStyle='#20725e';c.lineWidth=2.6;c.stroke();
+ plot('alt');c.lineWidth=1.7;c.strokeStyle='#d58b39';c.setLineDash([5,4]);c.stroke();c.setLineDash([]);
+ c.textAlign='center';c.fillStyle='#46675a';
+ const landmarks=w<550?[[28,'五里关'],[142,'北峰'],[223,'东峰南坡']]:
+  [[26,'五里关'],[71,'毛女洞'],[108,'回心石'],[142,'北峰'],[w>940?169:171,'苍龙岭'],[189,'金锁关'],[209,'东峰'],[244,'南峰']];
+ for(const [i,label] of landmarks)c.fillText(label,X(i),Y(rows[i].level)-12);
+ for(const i of (w<500?[0,90,180,end]:[0,40,80,120,160,200,230,end])){
+  c.textAlign=i===0?'left':i===end?'right':'center';c.fillStyle='#66786c';c.fillText(rows[i].clock.slice(0,5),X(i),h-8);
+ }
+ const m=X(active);
+ c.strokeStyle='#a0452d';c.lineWidth=1;c.beginPath();c.moveTo(m,8);c.lineTo(m,b);c.stroke();
+ c.beginPath();c.arc(m,Y(rows[active].level),5,0,Math.PI*2);c.fillStyle='#a0452d';c.fill();c.lineWidth=2;c.strokeStyle='#fff';c.stroke();
+}
+function pick(e){
+ const ratio=(e.clientX-canvas.getBoundingClientRect().left-margin)/(canvas.clientWidth-margin-8);
+ const i=clamp(ratio*end);
+ if(section.value||query.value)reset(i);else if(i!==active)show(i);
+}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pick(e)};
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))pick(e)};
+new ResizeObserver(render).observe(canvas);
+function pair(n){
+ browse=(n+pairs.length)%pairs.length;
+ const {i,was,now,name}=pairs[browse];
+ $('was').src='data:image/webp;base64,'+was;$('now').src='data:image/webp;base64,'+now;
+ text('pairTitle',rows[i].clock+'　'+name);
+ text('pairNo',(browse+1)+' / '+pairs.length);
+}
+$('compare').hidden=!pairs.length;
+$('compare').onclick=()=>{
+ const idx=pairs.reduce((j,p,i)=>Math.abs(active-p.i)<Math.abs(active-pairs[j].i)?i:j,0);
+ pair(idx);$('pairs').showModal();
+};
+$('previous').onclick=()=>pair(browse-1);$('next').onclick=()=>pair(browse+1);
+$('close').onclick=()=>$('pairs').close();
+$('locate').onclick=()=>{$('pairs').close();reset(pairs[browse].i);window.scrollTo(0,0)};
+document.addEventListener('keydown',e=>{
+ if([query,section].includes(e.target)||e.ctrlKey||e.altKey||e.metaKey)return;
+ const d=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;
+ if(d){e.preventDefault();if($('pairs').open)pair(browse+d);else step(d)}
+ if(e.target===canvas&&(e.key==='Home'||e.key==='End')){
+  e.preventDefault();reset(e.key==='Home'?0:end);
+ }
+});
+window.onhashchange=()=>reset(initial());
+filter(initial());
+</script>
+</body>
+</html>

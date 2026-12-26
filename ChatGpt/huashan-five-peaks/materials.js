@@ -3,6 +3,8 @@ async function huashanMaterials(images){
  const T=THREE;
  const uniforms={sun:{value:new T.Vector3()},weights:{value:new T.Vector3()},mist:{value:1},detailCenter:{value:new T.Vector3(0,-100000,0)}};
  uniforms.middleCenter={value:new T.Vector3(0,-100000,0)};
+ // Terrain uses its own baked irradiance, independent of the scene hemisphere.
+ uniforms.trailFill={value:new T.Vector3()};
  const loader=new T.TextureLoader();
  await Promise.all(Object.entries(images).map(async ([id,data])=>{
   const tex=await loader.loadAsync(data);
@@ -144,6 +146,7 @@ async function huashanMaterials(images){
  centroid varying float treesCover;
  uniform sampler2D cliff_diff,cliff_nor_gl,stone,contact,rock_surface,rock_04,runoff,canopyMap;
  uniform vec4 lookouts[14];
+ uniform vec3 trailFill;
  float structureShade(vec2 p){
    for(int i=0;i<14;i++){
      vec4 area=lookouts[i];
@@ -335,6 +338,7 @@ async function huashanMaterials(images){
    float diffuse=max(0.,dot(bump,sun));
    diffuse=mix(diffuse,max(.03,dot(crownN,sun)),f*.7);
    vec3 skyLight=mix(vec3(.397,.466,.571),vec3(.531,.599,.682),noon)-vec3(.048,.057,.047)*dusk;
+   skyLight+=trailFill*(1.-smoothstep(150.,950.,d));
    vec3 ambient=skyLight*(.42+.58*amb)*(.83+.17*n.y)*(.84+.16*shadow);
    ambient*=1.-.139*roots*(1.-.53*f)-.107*wetness-.117*litter;
    // Patchy cloud cover breaks the light into layers across the ridges.
@@ -369,9 +373,10 @@ async function huashanMaterials(images){
     varying vec3 vPos;varying vec4 vI;
     varying float shade;
     varying vec2 canopyUV;
+    uniform vec4 treeRange;
     void main(){
       vPos=base;canopyUV=uv;
-      if(distance(detailCenter,base)<72.+32.*crown.w||distance(middleCenter,base)<329.+92.*crown.w){gl_Position=vec4(3.,3.,3.,1.);return;}
+      if(distance(detailCenter,base)<treeRange.x+treeRange.y*crown.w||distance(middleCenter,base)<treeRange.z+treeRange.w*crown.w){gl_Position=vec4(3.,3.,3.,1.);return;}
       vUV=vec2((uv.x+mod(crown.z,4.))*.25,(uv.y+1.-floor(crown.z*.25))*.5);shade=crown.w;vI=irradiance;
       vec4 mv=viewMatrix*vec4(base,1.);
       float tilt=clamp((cameraPosition.y-base.y)/length(mv.xyz),0.,1.);

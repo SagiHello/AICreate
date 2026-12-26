@@ -16,7 +16,7 @@
   const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const cache = new Map();
 
-  function build(kind) {
+  function build(kind,exitRail) {
     const group = new T.Group();
     group.name = 'Huashan_' + kind;
     let seed = 5393;
@@ -283,14 +283,19 @@
         box(0,level-.052,z+.19+i*.33,w+.06,.106,.37,stone,.9+random()*.13);
       }
     }
-    function strings(x,z,y,length,drop,count,locks) {
+    function strings(x,z,y,length,drop,count,locks,path) {
       // Chains sag between posts. Prayer ribbons have two differently bent tails.
-      const rail = t => [x,y+.91-drop*t,z+length*t];
+      const rail = path || (t => [x,y+.91-drop*t,z+length*t]);
+      const spread=path?.068:.09,fringe=path?.41:locks?.53:.19,wind=path?Math.sign(x):1;
       for(let i=0;i<=count;i++) {
         const p=rail(i/count);
         rod(add(p,[0,-1.06,0]),add(p,[0,.09,0]),.043,iron);
         rod(add(p,[0,.07,0]),add(p,[0,.14,0]),.061,base,8,.025);
         if(i===count) break;
+        // Turn the silk along a curved span and let the tails drift outwards.
+        const end=rail((i+1)/count);
+        const [s,,c]=unit([end[0]-p[0],0,end[2]-p[2]]);
+        const drape=([u,h,v])=>[u*c+v*s,h,v*c-u*s];
         const sag = u => add(rail((i+u)/count),[0,-.46*u*(1-u),0]);
         for(let j=0;j<6;j++) rod(sag(j/6),sag((j+1)/6),.019,iron,6,.019,false);
         for (let j=0;j<(locks?29:7);j++) {
@@ -304,9 +309,9 @@
           } else {
             box(...p,.068,.054,.062,c);
             for (const side of [-1,1]) {
-              const q = add(p,[.09*side,-.11-random()*.12,.02*dir]);
-              const b = add(q,[.11*random(),-.06-random()*(locks?.53:.19),.08*dir]);
-              const r=[0,0,locks?.083:.047];
+              const q = add(p,drape([spread*side,-.11-random()*.12,.02*dir]));
+              const b = add(q,drape([.11*random()*wind,-.06-random()*fringe,.08*dir]));
+              const r=drape([0,0,locks?.083:.047]);
               for (const [s,t] of [[p,q],[q,b]]) {
                 face(s,t,add(t,r),add(s,r),c);
                 face(add(s,r),add(t,r),t,s,c);
@@ -616,6 +621,98 @@
     function gold(){
       // Raised stone terrace, central approach and golden glazed tiles. 03-02/03.
       const light=0xd6cfc4,woodRed=0x9e3b2b;
+      const lime=0xe1dfd7,gilt=0xf3bb56;
+      // The flanking halls face the court. Their gable ends, rather than
+      // their long eaves, face the stairs in the aerial view at 14:00.
+      function wing(s){
+        const half=3.18,span=2.438,eave=3.48,rise=1.32,curl=.19;
+        blockwall(0,0,4.18,3.29,5.59,0,lime,10);
+        box(0,.14,0,4.29,.31,5.72,0x96918a);
+        box(0,3.211,0,4.32,.128,5.78,light);
+        const first=coordinates.length;
+        for(const d of [-1,1]){
+          lattice(d*1.18,2.147,1.62,1.24,1.735,woodRed);
+          const pane=coordinates.length;
+          lattice(d*1.42,2.149,1.86,.55,.972,woodRed);
+          for(let i=pane;i<coordinates.length;i+=3){
+            coordinates[i]*=-1;coordinates[i+2]*=-1;
+          }
+        }
+        gable(half,span,eave,rise,curl,true);
+        // Quarter turn about Y, keeping each window's UV projection local.
+        for(let i=first;i<coordinates.length;i+=3){
+          const x=coordinates[i];
+          coordinates[i]=-s*coordinates[i+2];coordinates[i+2]=s*x;
+        }
+        for(const end of [-1,1]){
+          box(0,3.244,end*2.984,4.82,.124,.432,woodRed);
+          for(const side of [-1,1]){
+            const point=(t,dy,dz)=>[side*span*(1-t),
+              eave+rise*(.42*t+.58*t*t)+curl*(1-.6*t)+dy,end*(half+dz)];
+            for(let i=0;i<10;i++){
+              const t=i/10,u=(i+1)/10;
+              // A carved red fascia under the swept tile cap, with gilt
+              // edging and raised nail heads following the roof curve.
+              for(const [lo,hi,tint] of [[-.356,-.323,gilt],[-.323,-.02,0xbb3822]]){
+                face(point(t,lo,.028),point(u,lo,.028),point(u,hi,.028),point(t,hi,.028),tint);
+              }
+              face(point(t,-.356,.028),point(u,-.356,.028),point(u,-.356,-.032),point(t,-.356,-.032),woodRed);
+              rod(point(t+.05,-.176,.025),point(t+.05,-.176,.086),.056,gilt,6,.03);
+            }
+          }
+        }
+      }
+      // Pair of square pavilions on the lower landing. Radial rows of
+      // glazed barrel tiles meet along the four curled hip ridges.
+      function forecourtPavilion(){
+        box(0,.181,0,2.15,.204,2.15,stone);
+        box(0,.327,0,2.22,.112,2.22,lime);
+        for(const s of [-1,1]){
+          for(const d of [-1,1]){
+            const x=s*.826,z=d*.826;
+            box(x,.56,z,.314,.4,.314,light);
+            post(x,z,.736,1.909,.108,0xb52b1b,.096,8);
+            post(x,z,2.442,.081,.111,brass,.111,8);
+            box(x,2.696,z,.397,.138,.397,teal);
+            box(x,2.803,z,.56,.104,.56,blue);
+            box(x,2.975,z,.365,.228,.365,woodRed);
+            box(x,3.143,z,.325,.168,.325,wood);
+            box(x,3.252,z,.205,.13,.205,wood);
+          }
+          for(const [y,h,w,r,c] of [[.685,.598,1.6,.096,woodRed],[.998,.092,1.75,.146,scarlet],
+            [2.569,.176,1.862,.178,blue],[2.67,.042,1.89,.207,gilt],[2.852,.074,2.216,.194,teal]]){
+            box(0,y,s*.826,w,h,r,c);
+            box(s*.826,y,0,r,h,1.652-r,c);
+          }
+        }
+        box(0,2.94,0,1.619,.161,1.619,wood);
+        const corners=[[-1,1],[1,1],[1,-1],[-1,-1]];
+        for(let i=0;i<4;i++){
+          const [a,b]=corners[i],[c,d]=corners[(i+1)%4];
+          const point=(u,t,dy=0)=>{
+            const r=1.384*(1-t),y=3.056+1.047*(.34*t+.66*t*t)+.317*(2*u-1)**4*(1-t)**2;
+            return [r*(a+(c-a)*u),y+dy,r*(b+(d-b)*u)];
+          };
+          for(let j=0;j<16;j++){
+            const l=j/16,r=(j+1)/16,shade=.93+.12*random();
+            face(point(l,0,-.146),point(r,0,-.146),point(r,0),point(l,0),0xbd7527,shade);
+            face(point(l,0,-.146),point(r,0,-.146),[0,3.174,0],null,wood,.65);
+            for(let k=0;k<4;k++){
+              const t=k/4,v=(k+1)/4;
+              for(let q=0;q<3;q++){
+                const u=l+q/48,w=u+1/48,off=q===0?.046:0,tip=q===2?.046:0;
+                face(point(u,t,off*(1-t)),point(w,t,tip*(1-t)),point(w,v,tip*(1-v)),point(u,v,off*(1-v)),
+                  q===1?0xc87c23:0xe8a63d,shade);
+              }
+            }
+          }
+          for(let k=0;k<6;k++)rod(point(0,k/6,.06),point(0,(k+1)/6,.06),.083,gilt,6,.083,false);
+          rod(point(0,0,.052),point(0,-.072,.312),.105,gilt,7,.024);
+        }
+        post(0,0,4.068,.192,.216,brass,.105);
+        post(0,0,4.26,.17,.098,gilt,.15);
+        post(0,0,4.43,.146,.15,0xe09a37,.031);
+      }
       blockwall(0,0,20.56,3.55,9.12,-.41,0xcac9c4,8);
       box(0,3.15,0,20.88,.18,9.38,light);
       for(let i=-6;i<=6;i++)for(let j=0;j<10;j++){
@@ -640,12 +737,7 @@
         for(const y of [3.452,3.96])box(6.11*s,y,4.435,7.672,.131,.163,light);
         railKnots(s*2.186,4.079,4.556,s*7.744,69);
         blockwall(s*4.604,.326,1.294,4.376,5.92,3.24,stone,12);
-        // Side halls are offset enough for the inner courts to remain legible.
-        moveParts(s*7.84,3.23,-.645,()=>{
-          blockwall(0,0,4.18,2.95,5.59,0,stone,9);
-          for(const d of [-1,1])lattice(d*1.065,2.851,1.412,1.24,1.735,woodRed);
-          gable(2.438,3.171,3.004,1.232,.119,true);
-        });
+        moveParts(s*7.84,3.23,-.645,()=>wing(s));
         for(let j=0;j<3;j++){
           const x=s*(1.569+j*.97);
           box(x,4.685,1.305,.956,2.776,.14,woodRed);
@@ -674,7 +766,23 @@
       glazedEnds(5.415,3.937,6.76,1.042,.203);
       glazedEnds(5.13,2.661,8.002,1.726,.146);
       plaque('金天宫',7.493,2.66,.541,.876);
-      ironBurner(-2.729,11.947,.088,1.17);
+      ironBurner(-3.739,6.876,.088,1.17);
+      for(const s of [-1,1]){
+        moveParts(s*3.64,0,11.36,forecourtPavilion);
+        // The existing east arch interrupts the tile-capped vermilion wall.
+        const inner=2.51,outer=s<0?9.97:4.35,x=s*(inner+outer)/2,w=outer-inner;
+        box(x,.362,9.163,w,.55,.584,stone);
+        box(x,1.312,9.163,w,1.376,.418,0xb43928);
+        box(x,2.026,9.163,w+.07,.118,.543,light);
+        box(x,2.122,9.163,w+.117,.098,.684,slate);
+        for(let k=0;k<w/.19;k++){
+          const u=s*(inner+.19*k);
+          rod([u,2.097,9.512],[u,2.238,9.163],.062,clay,6);
+          rod([u,2.238,9.163],[u,2.097,8.814],.062,clay,6);
+        }
+        box(s*inner,1.121,9.163,.216,2.109,.576,woodRed);
+        box(s*inner,2.213,9.163,.324,.16,.712,slate);
+      }
       // Recessed arch, stone jambs and bands of coloured under-eave timber.
       moveParts(7.46,0,9.163,()=>{
         const R=1.412,h=1.724;
@@ -793,13 +901,80 @@
           for(const y of [.35,1.053])rod(p(0,y),p(n,y),.078,scarlet,8);
         }
         railing([w,-d],[w,d],8);railing([-w,d],[w,d],6);
-        railing([-w,-d],[w,-d],6);railing([-w,-d],[-w,2.6],6);
+        railing([-w,-d],[w,-d],6);railing([-w,-d],[-w,-4.79],1);
+        railing([-w,-2.98],[-w,d],6);
+        // Short landing across to the uphill bend. The other three edges
+        // stay fenced all the way to the corner posts.
+        box(-5.976,-.114,-3.885,2.113,.304,1.79,wood);
+        for(let i=0;i<8;i++)box(-5.063-i*.262,.082,-3.885,.253,.096,1.79,0x95785a);
+        for(const z of [-4.79,-2.98]){
+          railing([-7.016,z],[-w,z],2);
+          rod([-6.91,-.182,z],[-4.29,-3.87,z],.112,wood,7);
+          box(-4.29,-2.07,z,.321,4.08,.32,wood);
+        }
         for(const s of [-1,1])for(let i=-2;i<=2;i++)
           pillar(s*2.93,2.422*i,.122,2.814,.162,false);
         for(const h of [2.93,3.137])box(0,h,0,6.472,.234,10.4,h<3?claret:teal);
         roof(3.78,5.7,3.409,1.532,0,.279,false);
         box(0,1.283,-3.628,5.216,2.528,2.297,wood);
         for(let i=-2;i<=2;i++)lattice(i*.943,-2.46,1.611,.764,1.464,scarlet);
+      });
+      // The oblique aerial view shows two separate roofs astride the stair
+      // and a pale terrace in front of the hall. All levels here are local
+      // to the gallery, after the vertical adjustment to the older building.
+      function stoneRail(x,z,dx,dz,y,n){
+        const pale=0xd2c9b8;
+        for(let i=0;i<=n;i++){
+          const u=x+dx*i/n,v=z+dz*i/n;
+          box(u,y+.42,v,.214,.85,.214,pale);
+          box(u,y+.864,v,.264,.079,.264,stone);
+          post(u,v,y+.903,.131,.114,pale,.056,8);
+          if(i===n)break;
+          const w=abs(dx)/n,d=abs(dz)/n;
+          const a=u+dx/(2*n),b=v+dz/(2*n);
+          box(a,y+.366,b,w+.103,.41,d+.103,0xb2a999);
+          for(const h of [.156,.665])box(a,y+h,b,w+.168,.143,d+.168,pale);
+        }
+      }
+      // Staggered granite paving and the stair down to the forecourt.
+      function flags(x,z,w,d,y,n,m){
+        for(let i=0;i<m;i++)for(let j=0;j<n+i%2;j++){
+          const a=max(0,j-.5*(i%2)),b=min(n,j+1-.5*(i%2));
+          box(x+(a+b)*w/(2*n),y-.096,z+d*(i+.5)/m,(b-a)*w/n-.012,.192,d/m-.011,
+            0xc3baac,.81+.2*random());
+        }
+      }
+      blockwall(-.515,8.51,13.64,2.32,8.64,-2.185,0x968976,9);
+      flags(-7.35,4.195,13.67,8.681,.309,13,13);
+      stoneRail(-4.48,12.73,10.64,0,.309,8);
+      stoneRail(6.16,12.73,0,-8.48,.309,6);
+      // The forecourt opens west onto the bend, not down the fall line.
+      flags(-6.77,12.876,2.44,1.53,.287,3,2);
+      box(-5.55,-.56,13.65,2.41,1.36,1.5,0x968976);
+      stoneRail(-4.48,14.26,-2.08,0,.287,2);
+      // Lower lookout on the bare rock opposite the timber deck. Its
+      // battered stone plinth disappears below the granite on the high side.
+      moveParts(-11.022,-2.46,24.01,()=>{
+        blockwall(0,0,8.596,5.91,6.94,-6.073,0xaba190,19);
+        box(0,-.179,0,8.849,.213,7.093,0xc1b5a1);
+        flags(-4.45,-3.617,8.9,7.232,.069,9,11);
+        stoneRail(-4.29,3.445,8.58,0,.069,6);
+        stoneRail(-4.29,3.445,0,-6.91,.069,5);
+        stoneRail(4.29,3.445,0,-3.48,.069,3);
+        stoneRail(-4.29,-3.465,8.58,0,.069,6);
+        for(const s of [-1,1]){
+          for(const r of [-1,1])pillar(s*2.24,r*1.71,.069,2.54,.155,false);
+          box(0,2.654,s*1.71,5.113,.278,.297,teal);
+          box(s*2.24,2.651,0,.297,.279,4.061,claret);
+          box(0,2.516,s*1.71,5.117,.045,.325,brass);
+          for(let j=-3;j<=3;j++)brackets(j*.746,2.733,s*1.71,.673);
+          box(s*2.24,.548,0,.147,.134,3.37,wood);
+          for(let j=-4;j<=4;j++)box(s*2.24,.298,j*.33,.071,.46,.071,claret);
+        }
+        box(0,2.962,0,5.68,.165,4.682,wood);
+        roof(3.14,2.65,3.113,1.291,1.26,.34,false);
+        blockwall(5.032,-1.68,1.22,3.45,1.69,-3.585,stone,11);
+        flags(4.45,-2.53,1.27,1.71,.069,2,3);
       });
     }
 
@@ -863,7 +1038,7 @@
             box(x,4.528,z,.219,.345,.359,0xbab5a8);
           }
         }
-        strings(d*2.21,-11.2,.03,9.7,-.29,9,true);
+        strings(d*2.21,-11.2,.03,9.7,-.29,9,true,exitRail&&(t=>exitRail(d,t)));
       }
       blockwall(0,0,4.978,.92,3.04,wall-.004,ashlar,3);
       for(const z of [-1,1]){
@@ -906,7 +1081,7 @@
     function temple() {
       box(0,-1,0,12.85,3.36,8.15,base);
       box(0,.65,0,13.07,.23,8.37,stone);
-      stairs(3.96,4.19,.75,5);
+      stairs(3.96,4.19,.75,4);
       box(0,2.71,-.58,10.94,3.92,5.86,wood);
       for(const d of [-1,1]) {
         box(d*5.48,2.71,-.58,.15,3.92,5.86,0x933e2e);
@@ -1203,8 +1378,9 @@
     return group;
   }
 
-  window.makeHuashanLandmark = function (kind) {
+  window.makeHuashanLandmark = function (kind,exitRail) {
     if (!['pavilion','gate','temple','shrine','hall','chess','gold','arch','eastGate','southGate'].includes(kind)) throw new TypeError('Unknown Huashan landmark: '+kind);
+    if (exitRail) return build(kind,exitRail);
     if (!cache.has(kind)) cache.set(kind,build(kind));
     return cache.get(kind).clone();
   };

@@ -75,6 +75,28 @@ const HUAS = (() => {
   const attrs={position:new T.BufferAttribute(pos,3),normal:new T.BufferAttribute(normals,3,true),
    rootPatch:new T.BufferAttribute(field.growth,2,true),
    profile:new T.BufferAttribute(profile,2,true),weather:new T.BufferAttribute(field.weather,4,true),cover:new T.BufferAttribute(veg,1,true),irradiance:new T.BufferAttribute(light,4,true)};
+  // Reuse the complete surface on a patch that meets this terrain. Interpolate
+  // over the very same triangle as height(), including its baked lighting.
+  field.drape=(g,blend)=>{
+   const p=g.attributes.position,channels=[];
+   for(const [id,src] of Object.entries(attrs)){
+    if(id==='position')continue;
+    const out=g.attributes[id]||new T.BufferAttribute(new src.array.constructor(p.count*src.itemSize),src.itemSize,src.normalized);
+    g.setAttribute(id,out);channels.push({id,src,out});
+   }
+   for(let n=0;n<p.count;n++){
+    const x=p.getX(n),z=p.getZ(n),i=find(X,x),j=find(Z,z);
+    const a=clamp((x-X[i])/(X[i+1]-X[i]),0,1),b=clamp((z-Z[j])/(Z[j+1]-Z[j]),0,1);
+    const sign=a+b<=1?1:-1,k=i+j*W+(sign===1?0:W+1);
+    const u=sign===1?a:1-a,v=sign===1?b:1-b;
+    for(const {id,src,out} of channels)for(let c=0;c<src.itemSize;c++){
+     let value=(1-u-v)*src.getComponent(k,c)+u*src.getComponent(k+sign,c)+v*src.getComponent(k+sign*W,c);
+     if(id==='normal')value=T.MathUtils.lerp(out.getComponent(n,c),value,blend[n]);
+     if(id==='cover'||id==='rootPatch')value*=blend[n];
+     out.setComponent(n,c,value);
+    }
+   }
+  };
   const tiles=[],S=128;
   for(let j=0;j<H-1;j+=S)for(let i=0;i<W-1;i+=S){
    let lo=9000,hi=0;
@@ -95,8 +117,9 @@ const HUAS = (() => {
     if(!mesh.visible)continue;
     let s=dist<1100?1:dist<3300?2:4;
     if(box.max.x-box.min.x>680||box.max.z-box.min.z>650)s=dist<6500?1:2;
+    if(field.pathPines&&!still&&dist>460)s=dist<2400?2:dist<5200?4:8;
     if(still&&dist<3900)s=1;
-    if(moving&&dist>250)s=Math.min(s*(dist>1900?4:2),8);
+    if(moving&&dist>250)s=field.pathPines?Math.max(s,dist>1900?4:2):Math.min(s*(dist>1900?4:2),8);
     if(!idx[s])idx[s]=new T.BufferAttribute(patch(S,s).map(i=>i+base),1);
     mesh.geometry.setIndex(idx[s]);
    }
@@ -108,6 +131,11 @@ const HUAS = (() => {
  // The far canopy and real three-dimensional trees share a seed, silhouette and location.
  function forest(scene,field,material,nodes,routeCorridor,ridge,nearStairs){
   const {X,Z,veg,light,height}=field,rnd=random(93247),groups=[];
+  // First-person views need fine needles at the roadside. Use the lighter
+  // boughs further up the path. Match all three distances exactly across
+  // the CPU instance lists, canopy billboards and their depth pass.
+  const range=field.pathPines?new T.Vector4(37,20,164,67):new T.Vector4(72,32,329,92);
+  material.uniforms.treeRange={value:range};
   const surfaces=Object.values(nodes),summits=['north','west','south','east','middle'].map(k=>nodes[k]);
   const quad=new T.PlaneGeometry(1,1);
   // In the shadow pass expose each projected crown to the sun. The camera
@@ -118,14 +146,15 @@ const HUAS = (() => {
   treeDepth.onBeforeCompile=shader=>{
    shader.uniforms.detailCenter=material.uniforms.detailCenter;
    shader.uniforms.middleCenter=material.uniforms.middleCenter;
+   shader.uniforms.treeRange=material.uniforms.treeRange;
    shader.uniforms.treeSheet=material.uniforms.trees;
-   shader.vertexShader='attribute vec3 base;attribute vec4 crown;uniform vec3 detailCenter,middleCenter;varying vec2 treeUV;\n'+shader.vertexShader;
+   shader.vertexShader='attribute vec3 base;attribute vec4 crown;uniform vec3 detailCenter,middleCenter;uniform vec4 treeRange;varying vec2 treeUV;\n'+shader.vertexShader;
    shader.fragmentShader='uniform sampler2D treeSheet;varying vec2 treeUV;\n'+shader.fragmentShader.replace(
     '#include <map_fragment>','if(texture2D(treeSheet,treeUV).a<.38) discard;');
    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
      treeUV=vec2((uv.x+mod(crown.z,4.))*.25,(uv.y+1.-floor(crown.z*.25))*.5);
    `).replace('#include <project_vertex>',`
-     if(distance(detailCenter,base)<72.+32.*crown.w||distance(middleCenter,base)<329.+92.*crown.w){gl_Position=vec4(3.,3.,3.,1.);return;}
+     if(distance(detailCenter,base)<treeRange.x+treeRange.y*crown.w||distance(middleCenter,base)<treeRange.z+treeRange.w*crown.w){gl_Position=vec4(3.,3.,3.,1.);return;}
      vec4 mvPosition=modelViewMatrix*vec4(base,1.);
      float cs=clamp(viewMatrix[1].z,0.,1.);
      float side=fract(crown.w*31.17)<.5?-1.:1.;
@@ -147,6 +176,7 @@ const HUAS = (() => {
   }
   const meetRock=HuashanRoots.paint(X,Z,field.Y,field.growth);
   const arranged=MountainPines.summitPines(height,routeCorridor).filter(t=>!nearStairs(t.x,t.z,t.width));
+  if(field.pathPines)arranged.push(...field.pathPines);
   for(let row=-13;row<4;row++)for(let col=-5;col<5;col++){
    let coords=[],style=[],lit=[],cx=col*400+200,cz=row*400+200;
    for(const {x,y,z,size,width,variant,tint} of arranged){
@@ -218,10 +248,12 @@ const HUAS = (() => {
   const look=new T.Vector3(),lastLook=new T.Vector3();
   // Keep a margin for shadows just beyond the frame. The camera may move
   // a few metres before re-packing the instance buffers.
-  const frustum=new T.Frustum(),viewProj=new T.Matrix4(),bound=new T.Sphere(new T.Vector3(),67);
+  const frustum=new T.Frustum(),viewProj=new T.Matrix4(),bound=new T.Sphere(new T.Vector3(),field.pathPines?41:67);
   const obj=new T.Object3D(),color=new T.Color(),origin=material.uniforms.detailCenter.value;
   let previousLight=-1;
-  function refresh(cam,useDetailed,useMiddle){
+  // The climbing scene measures both real mesh levels before the first draw.
+  // Keep model creation lazy in the orbit viewer.
+  function prepareModels(){
    if(!models.length){
     for(let i=0;i<8;i++){
      const set=MountainPines.geometry(T,i).map((g,j)=>{
@@ -235,6 +267,13 @@ const HUAS = (() => {
      }));
     }
    }
+  }
+  field.pineModels=()=>{
+   prepareModels();
+   return models.map((pair,i)=>pair.concat(intermediate[i]).map(m=>m.geometry));
+  };
+  function refresh(cam,useDetailed,useMiddle){
+   prepareModels();
    const centers=Array(8).fill(0),mids=Array(8).fill(0);
    if(useDetailed)origin.copy(cam.position);
    if(useMiddle)middleCenter.copy(cam.position);
@@ -244,10 +283,11 @@ const HUAS = (() => {
     if(cam.position.distanceTo(mesh.geometry.boundingSphere.center)>1120)continue;
     const {base,crown,irradiance}=mesh.geometry.attributes;
     for(let i=0;i<count;i++){
+     if(base.getY(i)<-1000)continue;
      obj.position.fromBufferAttribute(base,i);
      const tint=crown.getW(i),s=crown.getX(i);
-     const nearest=obj.position.distanceToSquared(origin)<(72+32*tint)**2;
-     if(!nearest&&obj.position.distanceToSquared(middleCenter)>=(329+92*tint)**2)continue;
+     const nearest=obj.position.distanceToSquared(origin)<(range.x+range.y*tint)**2;
+     if(!nearest&&obj.position.distanceToSquared(middleCenter)>=(range.z+range.w*tint)**2)continue;
      bound.center.copy(obj.position);
      if(!frustum.intersectsSphere(bound))continue;
      const id=crown.getZ(i),counts=nearest?centers:mids,n=counts[id];
@@ -282,7 +322,7 @@ const HUAS = (() => {
    if(!useMiddle)middleCenter.set(0,-100000,0);
    if(useDetailed||useMiddle){
     cam.getWorldDirection(look);
-    if(switchMode||middleCenter.distanceToSquared(cam.position)>121||lighting!==previousLight||lastLook.dot(look)<.9982){
+    if(switchMode||middleCenter.distanceToSquared(cam.position)>(field.pathPines?36:121)||lighting!==previousLight||lastLook.dot(look)<.9982){
       refresh(cam,useDetailed,useMiddle);
     }
     previousLight=lighting;

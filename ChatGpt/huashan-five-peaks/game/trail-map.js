@@ -1,5 +1,5 @@
 // Shaded relief and wayfinding are drawn directly from the live height grid.
-window.HuaTrailMap=function(road,h,field){
+window.HuaTrailMap=function(road,h,field,select){
  'use strict';
  const pi=Math.PI,tau=pi*2,turn=HuaHiker.turn,labels=['北','东北','东','东南','南','西南','西','西北'];
  const compass=document.querySelector('#compass'),mini=document.querySelector('#mini'),big=document.querySelector('#bigmap');
@@ -47,15 +47,88 @@ window.HuaTrailMap=function(road,h,field){
    const l=Math.min(1,Math.max(0,(height-420)/1690))*.34+Math.min(.36,Math.max(-.24,hill*.25))+(contour?.13:0);
    map.data[k++]=13+62*l;map.data[k++]=45+71*l;map.data[k++]=48+55*l;map.data[k++]=255;
   }
-  g.putImageData(map,0,0);cache.set(id,c);return c;
+  g.putImageData(map,0,0);
+  if(cache.size>=4)cache.delete(cache.keys().next().value);
+  cache.set(id,c);return c;
  }
+ // Lay labels out on either side of the route. Keep the true dot and its
+ // offset label as separate hit targets, especially in the narrow summit loop.
+ const overview=['yuquan','gate','wuli','shaluo','maonv','qingke','north','canglong','jinsuo','west','middle','east','south'];
+ const upper=['canglong','ctop','wuyun','jinsuo','fork','middle','east','south','west','southPass','chess','eastGate','tower','blade'];
+ const left=new Set(['start','yuquan','wuli','maonv','qingke','huixin','qianchi','baichi','wuyun','tower','west','blade','south']);
+ let pins=[],hover='',currentZoom=0,choice='';
+ function markers(g,screen,w,H,zoom,target){
+  const compact=H<650,size=compact?22:25,halfWidth=size*2+12;
+  const tags=zoom?upper:overview;
+  pins=[];
+  for(const id of new Set([...tags,target])){
+   const node=road.nodes[id],[x,y]=screen(node);
+   if(x<0||y<0||x>w||y>H)continue;
+   const peak=HuaTrail.peaks.includes(id),visited=h.marks.has(id);
+   const side=left.has(id)?-1:1;
+   const width=size*node.name.length+(peak?34:0)+22;
+   pins.push({id,x,y,side,peak,visited,width,hot:id===target||id===hover});
+  }
+  for(const side of [-1,1]){
+   const group=pins.filter(p=>p.side===side).sort((a,b)=>a.y-b.y);
+   const offset=Math.max(halfWidth+33,...pins.map(p=>side*(p.x-w/2)+33));
+   const gap=Math.min(compact?44:54,(H-50)/Math.max(1,group.length-1));
+   let prev=25-gap;
+   // The second pass shifts a crowded column back into the map from below.
+   for(const p of group){
+    p.ty=prev=Math.max(p.y,prev+gap);
+    p.tx=w/2+side*Math.min(w/2-p.width-9,offset);
+   }
+   let next=H-25+gap;
+   for(const p of group.reverse()){
+    p.ty=next=Math.min(p.ty,next-gap);
+    line(g,[[p.x,p.y],[p.tx,p.ty]],p.hot?gold:'#d6e5d18a',p.hot?3:1.8);
+   }
+  }
+  for(const p of pins){
+   const {id,x,y,side,peak,visited,hot,width,tx,ty}=p;
+   const color=hot||peak?gold:visited?'#a4e9ce':'#f6f4e3';
+   if(hot)dot(g,x,y,19,'#ffda8a55');
+   dot(g,x,y,hot?12:8,ink);dot(g,x,y,hot?8:5,peak&&visited?'#ed7954':color);
+   const cx=tx+side*width/2;
+   if(hot||peak){
+    g.fillStyle=peak&&visited?'#862f24':hot?'#102c2f':'#112c2fcd';
+    g.strokeStyle=hot?gold:'#ffdb9788';g.lineWidth=hot?2.6:1.5;
+    g.beginPath();g.roundRect(cx-width/2,ty-19,width,38,8);g.fill();g.stroke();
+   }
+   if(peak){
+    const a=cx-width/2+23;
+    line(g,visited?[[a-9,ty],[a-2,ty+7],[a+10,ty-7]]:[[a-11,ty+8],[a,ty-10],[a+11,ty+8],[a-11,ty+8]],gold,3);
+   }
+   type(g,cx+(peak?16:0),ty+size*.33,road.nodes[id].name,size,color);
+  }
+ }
+ function hit(e){
+  const rect=big.getBoundingClientRect();
+  const x=(e.clientX-rect.left)*big.width/rect.width,y=(e.clientY-rect.top)*big.height/rect.height;
+  let id='',nearest=25;
+  for(const p of pins){
+   if(Math.abs(x-p.tx-p.side*p.width/2)<=p.width/2&&Math.abs(y-p.ty)<=21)return p.id;
+   const d=Math.hypot(x-p.x,y-p.y);
+   if(d<nearest){nearest=d;id=p.id}
+  }
+  return id;
+ }
+ function highlight(id){
+  if(hover===id)return;
+  hover=id;big.style.cursor=id?'pointer':'';
+  plot(big,currentZoom,choice);
+ }
+ big.onpointermove=e=>highlight(hit(e));
+ big.onpointerleave=()=>highlight('');
+ big.onclick=e=>{const id=hit(e);if(id)select(id)};
  function plot(canvas,zoom,target){
   const g=canvas.getContext('2d'),small=canvas===mini,p=h.pos;
   if(!small){canvas.width=canvas.clientWidth*2;canvas.height=canvas.clientHeight*2}
   const w=canvas.width,H=canvas.height;
   if(w<1||H<1)return;
-  const x=small?p.x:zoom?0:-240,z=small?p.z:zoom? -38:-2250;
-  const s=small?2.1:Math.min(w/(zoom?910:1550),H/(zoom?1530:6120));
+  const x=small?p.x:zoom?0:-130,z=small?p.z:zoom? -129:-2250;
+  const s=small?2.1:Math.min(Math.max(50,w-320)/(zoom?660:930),H/(zoom?1370:6120));
   const screen=q=>[w/2+(q.x-x)*s,H/2+(q.z-z)*s];
   g.clearRect(0,0,w,H);g.save();g.lineCap='round';g.lineJoin='round';
   if(small){
@@ -80,19 +153,12 @@ window.HuaTrailMap=function(road,h,field){
    for(let j=start+d*1.5;(end-j)*d>0;j+=d*1.5)path.push(e.at(j));
    path.push(e.at(end));line(g,path.map(screen),gold,small?7:4);
   }
-  const tags=zoom?['canglong','wuyun','jinsuo','middle','east','south','west','southPass','chess','eastGate','tower']:
-    ['yuquan','gate','wuli','shaluo','maonv','qingke','north','canglong','jinsuo','south'];
-  for(const id of new Set([...tags,target])){
-   const n=road.nodes[id],[i,j]=screen(n);
+  if(!small)markers(g,screen,w,H,zoom,target);
+  else for(const id of new Set([...overview,target])){
+   const [i,j]=screen(road.nodes[id]);
    if(i<0||j<0||i>w||j>H)continue;
    const a=id===target?gold:h.marks.has(id)?'#92e0ca':'#f2ebd8';
    dot(g,i,j,id===target?12:7,ink);dot(g,i,j,id===target?8:4,a);
-   if(!small){
-    const side=zoom?(['tower','west','middle','south','wuyun'].includes(id)?-1:1):(tags.indexOf(id)%2?-1:1);
-    const tx=Math.max(57,Math.min(w-57,i+side*(zoom?64:83)));
-    const ty=j+(['eastGate','southPass'].includes(id)?28:0);
-    type(g,tx,ty+8,n.name,Math.min(24,w*.044),a);
-   }
   }
   const [u,v]=screen(p);
   g.save();g.translate(u,v);g.rotate(-h.yaw+pi);
@@ -103,5 +169,9 @@ window.HuaTrailMap=function(road,h,field){
   else{type(g,41,51,'北',21,gold);line(g,[[41,66],[41,102]],gold,2);line(g,[[34,78],[41,66],[48,78]],gold,2)}
   g.restore();
  }
- return {heading,mini:()=>plot(mini,0,h.goal),large:(zoom,target)=>plot(big,zoom,target)};
+ function large(zoom,target){
+  currentZoom=zoom;choice=target;hover='';big.style.cursor='';
+  plot(big,zoom,target);
+ }
+ return {heading,mini:()=>plot(mini,0,h.goal),large};
 };
