@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Race, STEP } from '../src/race.js'
 import { circuits, cars, TAU, clamp, mod } from '../src/circuits.js'
-import { collect, available, spinAngle, catalogue } from '../src/items.js'
+import { collect, useItem, itemHint, available, spinAngle, catalogue } from '../src/items.js'
 import { roadBounds, manifold } from '../src/contact.js'
 
 const wait = (r, seconds, input = {}) => {
@@ -18,7 +18,13 @@ const scenario = (track = 0) => {
   })
   return r
 }
-const take = (r, type, d = r.player) => collect(r, d, { type, used: 0 })
+const grab = (r, type, d = r.player) => collect(r, d, { type, used: 0 })
+function activate(r, type, d = r.player) {
+  grab(r, type, d)
+  assert.equal(d.held, type)
+  assert.equal(useItem(r, d), true)
+  assert.equal(d.held, null)
+}
 
 test('Only item races populate the five tracks, with reusable stations and time trials always clean', () => {
   for (const track of circuits) {
@@ -40,18 +46,187 @@ test('Only item races populate the five tracks, with reusable stations and time 
     p.x = item.x
     p.speed = 86
     race.step({ throttle: true })
-    assert.equal(p.shield, 8)
-    assert.equal(p.uses, 1)
+    assert.equal(p.shield, 0)
+    assert.equal(p.held, 'shield')
+    assert.equal(p.uses, 0)
     assert.ok(!available(item, p, 0) && available(item, p, 1))
     wait(race, 0.06, { throttle: true })
+    assert.equal(p.uses, 0)
+    assert.equal(useItem(race), true)
+    assert.equal(p.shield, 8)
     assert.equal(p.uses, 1)
     p.s = track.length + item.s - 0.14
     p.x = item.x
     p.route = 0
     race.lap = 2
     race.step({ throttle: true })
+    assert.equal(p.uses, 1)
+    assert.equal(p.held, 'shield')
+    assert.equal(useItem(race), true)
     assert.equal(p.uses, 2)
     assert.equal(available(item, p, 1), false)
+  }
+})
+
+test('All four pickups stay inert until explicitly released and never fire twice', () => {
+  for (const type of ['shield', 'smoke', 'pulse', 'rocket']) {
+    const r = scenario()
+    const p = r.player
+    assert.equal(useItem(r), false)
+    p.speed = 30
+    r.pickups = [{ type, s: p.s + 0.1, x: 0, used: 0 }]
+    r.step({ throttle: true })
+    assert.equal(p.held, type)
+    assert.equal(r.bursts.at(-1).type, 'pickup')
+    assert.equal(r.drain().filter((e) => e.type === 'pickup' && e.value === type).length, 1)
+    // Even the shield's entire lifetime can pass while the item is stored.
+    wait(r, 8.5, { throttle: true })
+    assert.equal(p.held, type)
+    assert.equal(p.uses, 0)
+    assert.equal(p.shield, 0)
+    assert.deepEqual([r.clouds.length, r.missiles.length, r.bursts.length], [0, 0, 0])
+    assert.ok(r.rivals.every((d) => !d.jam && !d.blind && !d.stun))
+    const a = r.rivals[0]
+    a.s = p.s + 15
+    a.invulnerable = 0
+    assert.equal(useItem(r), true)
+    assert.equal(useItem(r), false)
+    assert.equal(p.held, null)
+    assert.equal(p.uses, 1)
+    if (type === 'smoke') {
+      assert.equal(r.clouds.length, 1)
+      assert.equal(r.clouds[0].s, p.s - 5)
+      assert.equal(r.clouds[0].x, p.x)
+    }
+    if (type === 'shield') assert.equal(p.shield, 8)
+    if (type === 'rocket') assert.equal(r.missiles.length, 1)
+    if (type === 'pulse') {
+      assert.equal(r.bursts.at(-1).type, 'pulse')
+      assert.ok(a.jam > 1)
+    }
+  }
+})
+
+test('Full slot keeps the chosen item across laps. Stored shields do not cancel peel traps', () => {
+  const r = scenario()
+  const p = r.player
+  grab(r, 'shield')
+  const spare = { type: 'rocket', used: 0 }
+  collect(r, p, spare)
+  assert.equal(p.held, 'shield')
+  assert.equal(spare.used, 0)
+  p.speed = 40
+  p.s = r.course.length - 0.1
+  r.step()
+  assert.equal(r.lap, 2)
+  assert.equal(p.held, 'shield')
+  grab(r, 'peel')
+  assert.ok(p.spin > 0 && !p.shield && p.slips === 1 && p.blocks === 0)
+  assert.equal(p.held, 'shield')
+  wait(r, 1)
+  assert.ok(useItem(r))
+  collect(r, p, spare)
+  assert.equal(p.held, 'rocket')
+  assert.equal(p.uses, 1)
+  assert.equal(p.shield, 8)
+})
+
+test('Rocket preview tracks overtakes, only samples randomness on use, and converts if the lead changes', () => {
+  const r = scenario()
+  const p = r.player
+  const [a, b] = r.rivals
+  a.s = p.s + 33
+  let rolls = 0
+  r.roll = () => {
+    rolls++
+    return 0
+  }
+  grab(r, 'rocket')
+  assert.match(itemHint(r), /1 辆/)
+  b.s = p.s + 30
+  assert.match(itemHint(r), /2 辆/)
+  a.s = p.s - 12
+  assert.match(itemHint(r), /1 辆/)
+  assert.equal(rolls, 0)
+  assert.equal(useItem(r), true)
+  assert.equal(r.missiles[0].target, b)
+  assert.equal(rolls, 1)
+  grab(r, 'rocket')
+  assert.match(itemHint(r), /护盾/)
+  useItem(r)
+  assert.equal(p.shield, 8)
+  assert.equal(rolls, 1)
+})
+
+test('Pulse preview and damage both follow the current road and distance at release', () => {
+  const r = scenario(3)
+  const f = r.course.forks[0]
+  const p = r.player
+  p.s = (f.start + f.end) / 2
+  p.x = 3
+  const [a, b] = r.rivals
+  a.x = b.x = 4
+  a.s = p.s + 21
+  b.s = p.s - 65
+  grab(r, 'pulse')
+  assert.match(itemHint(r), /1 辆/)
+  a.x = -4
+  assert.match(itemHint(r), /无车/)
+  b.s = p.s - 25
+  assert.match(itemHint(r), /1 辆/)
+  useItem(r)
+  assert.ok(!a.jam && b.jam)
+  assert.equal(p.strikes, 1)
+})
+
+test('A held shield can be activated at the last moment to block an incoming rocket', () => {
+  const r = scenario()
+  const p = r.player
+  grab(r, 'shield')
+  const a = r.rivals[0]
+  a.s = p.s - 30
+  activate(r, 'rocket', a)
+  assert.match(itemHint(r), /火箭来袭/)
+  wait(r, r.missiles[0].duration - 0.04)
+  assert.ok(!p.shield && !p.blocks)
+  assert.equal(useItem(r), true)
+  wait(r, 0.07)
+  assert.equal(p.blocks, 1)
+  assert.ok(!p.shield && !p.stun && !a.strikes)
+})
+
+test('Time trials, classic racing and completed races ignore inventory input. Restart clears the slot', () => {
+  for (const r of [new Race({ items: false }), new Race({ mode: 1, items: true })]) {
+    grab(r, 'pulse')
+    assert.equal(r.player.held, null)
+    assert.equal(useItem(r), false)
+  }
+  const r = scenario()
+  const p = r.player
+  grab(r, 'rocket')
+  r.lap = 2
+  p.s = r.target - 0.02
+  p.speed = 49
+  r.step()
+  assert.ok(r.finished)
+  assert.equal(useItem(r), false)
+  assert.equal(p.uses, 0)
+  assert.equal(scenario().player.held, null)
+})
+
+test('Rivals keep smoke and pulse charges until another driver approaches', () => {
+  for (const type of ['smoke', 'pulse']) {
+    const r = scenario()
+    const a = r.rivals[0]
+    a.s = 155
+    grab(r, type, a)
+    wait(r, 1.1)
+    assert.equal(a.held, type)
+    assert.equal(a.uses, 0)
+    r.player.s = a.s - 26
+    wait(r, 0.24)
+    assert.equal(a.held, null)
+    assert.equal(a.uses, 1)
   }
 })
 
@@ -86,7 +261,7 @@ test('Smoke remains behind the releasing car, blinds the pursuer once, then clea
     p = r.player,
     a = r.rivals[0]
   a.s = 26
-  take(r, 'smoke', a)
+  activate(r, 'smoke', a)
   assert.ok(r.clouds[0].s < a.s)
   r.step()
   assert.ok(p.blind > 1.35 && !a.blind)
@@ -99,7 +274,7 @@ test('Smoke remains behind the releasing car, blinds the pursuer once, then clea
   const other = scenario()
   other.rivals[0].s = 5
   other.rivals[1].s = 17
-  take(other, 'smoke')
+  activate(other, 'smoke')
   other.step()
   assert.ok(other.rivals[0].blind && !other.player.blind && !other.rivals[1].blind)
 })
@@ -115,7 +290,7 @@ test('Missiles randomly select a live car ahead, never behind or finished, with 
     r.rivals[2].s = 114
     r.rivals[3].s = 126
     r.rivals[3].finished = 1
-    take(r, 'rocket')
+    activate(r, 'rocket')
     const { target, duration } = r.missiles[0]
     choices.add(target.id)
     wait(r, duration - 0.08)
@@ -133,12 +308,12 @@ test('Missiles randomly select a live car ahead, never behind or finished, with 
   }
   assert.deepEqual([...choices], [0, 1, 2])
   const r = scenario()
-  take(r, 'rocket')
+  activate(r, 'rocket')
   assert.ok(!r.missiles.length && r.player.shield === 8)
   r.player.shield = 0
   r.rivals[0].s = -15
   r.player.speed = 41
-  take(r, 'rocket', r.rivals[0])
+  activate(r, 'rocket', r.rivals[0])
   assert.ok(r.drain().some((e) => e.type === 'lock'))
   wait(r, 1.09, { throttle: true, boost: true })
   assert.ok(r.player.stun && !r.player.speed && !r.player.boosting && r.player.invulnerable)
@@ -150,19 +325,19 @@ test('Shield absorbs a missile in flight and one peel or pulse. Jam interrupts b
     p = r.player,
     a = r.rivals[0]
   a.s = 87
-  take(r, 'rocket')
-  take(r, 'shield', a)
+  activate(r, 'rocket')
+  activate(r, 'shield', a)
   wait(r, 1.46)
   assert.ok(!a.shield && !a.stun && a.blocks === 1)
-  take(r, 'shield')
-  take(r, 'peel')
+  activate(r, 'shield')
+  grab(r, 'peel')
   assert.ok(!p.spin && !p.shield && p.blocks === 1)
   wait(r, 2)
   p.speed = 36
   p.boosting = true
   r.rivals[1].s = p.s + 15
   r.rivals[1].x = 4
-  take(r, 'pulse', r.rivals[1])
+  activate(r, 'pulse', r.rivals[1])
   assert.ok(!p.boosting && p.jam > 1 && p.speed < 28)
   wait(r, 0.54, { throttle: true, boost: true })
   assert.ok(!p.boosting)
@@ -172,8 +347,8 @@ test('Shield absorbs a missile in flight and one peel or pulse. Jam interrupts b
   q.rivals[0].s = q.player.s - 15
   q.rivals[1].s = q.player.s + 22
   q.rivals[2].s = q.player.s + 90
-  take(q, 'shield', q.rivals[1])
-  take(q, 'pulse')
+  activate(q, 'shield', q.rivals[1])
+  activate(q, 'pulse')
   assert.equal(q.player.strikes, 1)
   assert.ok(q.rivals[0].jam && !q.rivals[1].jam && !q.rivals[2].jam)
 })
@@ -182,9 +357,15 @@ test('A single station cannot launch an AI salvo and allies cannot eat a player 
   const r = scenario()
   const item = { type: 'rocket', used: 0 }
   for (const d of r.rivals) collect(r, d, item)
-  assert.equal(r.missiles.length, 1)
+  assert.equal(r.missiles.length, 0)
+  assert.equal(r.rivals.filter((d) => d.held === 'rocket').length, 1)
   assert.ok(available(item, r.player, 0))
   collect(r, r.player, item)
+  wait(r, 0.67)
+  assert.equal(r.missiles.length, 1)
+  assert.equal(r.player.uses, 0)
+  assert.equal(r.player.held, 'rocket')
+  assert.equal(useItem(r), true)
   assert.equal(r.player.uses, 1)
   assert.equal(available(item, r.player, 0), false)
 })
@@ -246,9 +427,9 @@ test('Seven junctions have two continuous physical decks, a shorter cut and a lo
       r.player.x = 0.6
       d.x = -0.6
       assert.equal(manifold(r.player, d, c), null)
-      take(r, 'pulse')
+      activate(r, 'pulse')
       assert.equal(d.jam, 0)
-      take(r, 'smoke', d)
+      activate(r, 'smoke', d)
       r.step()
       assert.equal(r.player.blind, 0)
     }
@@ -282,6 +463,7 @@ test('60 item races with drivers on both decks reach the podium with bounded car
             -1,
             1
           )
+          if (p.held && r.time - p.pickedAt >= 0.72) assert.equal(useItem(r), true)
           r.step({
             throttle: true,
             steer,

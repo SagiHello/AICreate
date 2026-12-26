@@ -1,4 +1,5 @@
-import { $ } from './panels.js'
+import { $, itemIcon } from './panels.js'
+import { catalogue, itemHint } from './items.js'
 import { timeAtDistance } from './race.js'
 import { drawMap } from './maps.js'
 import { recordKey } from './profile.js'
@@ -215,6 +216,11 @@ export class Instruments {
     this.priorityUntil = 0
     $('junction').hidden = true
     $('effect-state').hidden = true
+    const slot = $('use-item')
+    slot.hidden = !r.items
+    slot.disabled = true
+    slot.dataset.item = ''
+    $('drive').classList.toggle('item-race', r.items)
     $('drive').classList.toggle('trial', !!r.mode)
     document.querySelector('.place-block').hidden = !!r.mode
     $('lap-title').textContent = r.mode ? '计时挑战' : '圈数'
@@ -253,8 +259,39 @@ export class Instruments {
       this.labels[id] = value
     }
   }
-  update(r, count) {
+  item(r, pad = false) {
+    if (!r.items) return
+    const slot = $('use-item')
+    if (r.finished) {
+      slot.hidden = true
+      slot.disabled = true
+      return
+    }
+    const held = r.player.held
+    const key = pad ? 'B' : 'E'
+    const status = (held || 'empty') + (this.p.touch ? 'touch' : key)
+    if (status !== this.labels.slot) {
+      this.labels.slot = status
+      const entry = catalogue[held]
+      slot.disabled = !entry
+      slot.dataset.item = held || ''
+      slot.style.setProperty('--item', entry?.color ?? '#adc2d9')
+      slot.setAttribute('aria-label', entry ? '释放道具 · ' + entry.name : '道具槽为空，驶过道具拾取')
+      $('item-symbol').innerHTML = entry
+        ? itemIcon(held)
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7Z M8 12h8m-4-4v8"/></svg>'
+      this.text('item-name', entry ? (this.p.touch ? '释放' + entry.short : entry.name) : '道具槽')
+      this.text('item-key', key)
+      this.slotAt = -1
+    }
+    if (this.slotAt < 0 || r.time - this.slotAt >= 0.08) {
+      this.slotAt = r.time
+      this.text('item-tip', !held && this.p.touch ? '等待拾取' : itemHint(r))
+    }
+  }
+  update(r, count, pad = false) {
     const p = r.player
+    this.item(r, pad)
     const speed = Math.round(p.speed * 3.6)
     this.text('place', pad2(r.place))
     this.text('timer', r.time > 0 ? timeText(r.time) : '00:00.000')

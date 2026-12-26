@@ -160,6 +160,10 @@ export class Mixer {
         this.hiss(420, 5900, 0.58, 0.38)
         this.tone(212, 1332, 0.44, 0.11)
         break
+      case 'pickup':
+        this.tone(550, 1830, 0.17, 0.12, 'triangle')
+        this.tone(1140, 1780, 0.095, 0.058, 'sine', 0.075)
+        break
       case 'shield':
       case 'block':
         this.tone(381, 1680, 0.24, 0.15, 'triangle')

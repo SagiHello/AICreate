@@ -2,15 +2,31 @@ import { clamp, mod, randomSource, TAU } from './circuits.js'
 
 // The same catalogue drives the in-world models, HUD and instructions.
 export const catalogue = {
-  peel: { name: '香蕉皮', color: '#ffdf34', tip: '绕开黄色香蕉皮，压中会打滑旋转一圈并失速。' },
-  smoke: { name: '烟雾弹', color: '#d48bff', tip: '在身后留下紫色烟幕。追车穿过时会短暂失去视野。' },
+  peel: { name: '香蕉皮', color: '#ffdf34', tip: '压中会旋转一圈并减速。' },
+  smoke: {
+    name: '烟雾弹',
+    short: '烟幕',
+    color: '#d48bff',
+    tip: '在身后留下烟幕，遮挡后车视线。',
+  },
   rocket: {
     name: '追踪火箭',
+    short: '火箭',
     color: '#ff6045',
-    tip: '随机锁定一辆前车，命中后短暂停车。没有目标时转为护盾。',
+    tip: '释放时随机炸停一辆前车。无目标时转为护盾。',
   },
-  shield: { name: '离子护盾', color: '#37faff', tip: '保护 8 秒，可抵挡一次道具攻击或香蕉皮。' },
-  pulse: { name: '电磁脉冲', color: '#6bff77', tip: '干扰同一路段内 48 米范围的对手，减速并中断氮气。' },
+  shield: {
+    name: '离子护盾',
+    short: '护盾',
+    color: '#37faff',
+    tip: '开启后 8 秒内可挡一次攻击或香蕉皮。',
+  },
+  pulse: {
+    name: '电磁脉冲',
+    short: '脉冲',
+    color: '#6bff77',
+    tip: '让同路段 48 米内的对手减速并中断氮气。',
+  },
 }
 const SPIN = 0.94
 export function armDriver() {
@@ -23,6 +39,9 @@ export function armDriver() {
     shield: 0,
     invulnerable: 0,
     recovery: 0,
+    held: null,
+    pickedAt: 0,
+    nextDecision: 0,
     uses: 0,
     strikes: 0,
     slips: 0,
@@ -83,7 +102,8 @@ export function placeItems(course) {
     const fork = course.forkAt(s)
     let pair = patterns[i ? 1 + ((i - 1 + course.id * 2) % (patterns.length - 1)) : 0]
     if (i && rand() > 0.51) pair = [pair[1], pair[0]]
-    const x = i === 0 ? 3.45 : course.half * 0.5
+    // Keep the opening pair close to the grid lanes, before the first fork.
+    const x = i === 0 ? 2.75 : course.half * 0.5
     for (let k = 0; k < 2; k++) {
       const middle = !fork && i !== 0 && i % 3 === 1
       const center = middle && k === Math.floor(i / 3) % 2
@@ -104,8 +124,8 @@ const roadsApart = (c, a, b) => a.x * b.x < 0 && c.forkAt(a.s) && c.forkAt(b.s)
 const alert = (r, type, driver, text, tone = 'energy') => {
   if (driver === r.player) r.events.push({ type, text, tone })
 }
-const flash = (r, d, type, duration = 0.66) =>
-  r.bursts.push({ type, s: d.s, x: d.x, left: duration, duration, driver: d })
+const flash = (r, d, type, duration = 0.66, color) =>
+  r.bursts.push({ type, s: d.s, x: d.x, left: duration, duration, driver: d, color })
 function interrupt(r, d, clearSteering = false) {
   if (d === r.player) {
     r.kick = 0
@@ -135,7 +155,10 @@ function protect(r, d, label) {
 export function collect(r, d, item) {
   const type = item.type
   const lap = lapOf(r, d)
-  if (d.finished || !available(item, d, lap)) return
+  // A held item survives the lap line, collisions and other pickups. Peels
+  // still hit a full slot, and a stored shield offers no passive protection.
+  if (!r.items || r.finished || d.finished || !available(item, d, lap)) return
+  if (type !== 'peel' && d.held) return
   // A pack shares one AI charge at a station so one pickup cannot launch a
   // five-rocket salvo. Every player still gets their own chance at that site.
   if (d.id >= 0 && type !== 'peel') {
@@ -144,8 +167,7 @@ export function collect(r, d, item) {
     d.armedAt = r.time + [5.1, 3.65, 2.65][r.difficulty]
   }
   item.used |= bit(d, lap, type === 'peel')
-  if (type !== 'peel') d.uses++
-  flash(r, d, type === 'pulse' ? 'pulse' : 'pickup', 0.48)
+  flash(r, d, 'pickup', 0.45, catalogue[type].color)
   if (type === 'peel') {
     if (resisted(r, d, type)) return
     d.spin = SPIN
@@ -156,7 +178,68 @@ export function collect(r, d, item) {
     d.recovery = SPIN + 0.85
     interrupt(r, d, true)
     alert(r, 'peel', d, '压到香蕉皮 · 打滑', 'warn')
-  } else if (type === 'smoke') {
+    return
+  }
+  d.held = type
+  d.pickedAt = r.time
+  if (d === r.player) r.emit('pickup', type)
+  else d.nextDecision = r.time + [0.82, 0.58, 0.38][r.difficulty] + 0.04 * d.id
+}
+
+// All targeting is resolved at the moment of use. Reading the preview must
+// never advance the race's random generator or reserve a target.
+function canLock(r, d, q) {
+  return (
+    !q.finished &&
+    q.s > d.s + 1 &&
+    q.invulnerable <= 0 &&
+    (d === r.player || (r.time >= r.rocketReady && q.s - d.s < [82, 135, 201][r.difficulty])) &&
+    !r.missiles.some((m) => m.target === q)
+  )
+}
+function inPulse(r, d, q) {
+  return (
+    q !== d && !q.finished && q.invulnerable <= 0 && Math.abs(q.s - d.s) <= 48 && !roadsApart(r.course, q, d)
+  )
+}
+function followerGap(r, d) {
+  let gap = Infinity
+  for (const q of r.drivers) {
+    if (q.s < d.s && !q.finished && !roadsApart(r.course, q, d)) gap = Math.min(gap, d.s - q.s)
+  }
+  return gap
+}
+
+export function itemHint(r) {
+  const d = r.player
+  switch (d.held) {
+    case 'rocket': {
+      const n = r.rivals.filter((q) => canLock(r, d, q)).length
+      return n ? '可锁定 ' + n + ' 辆' : '将转为护盾'
+    }
+    case 'pulse': {
+      const n = r.rivals.filter((q) => inPulse(r, d, q)).length
+      return n ? '范围内 ' + n + ' 辆' : '范围内无车'
+    }
+    case 'smoke': {
+      const gap = followerGap(r, d)
+      return gap <= 150 ? '后车 ' + Math.ceil(gap) + ' m' : '后方无近车'
+    }
+    case 'shield':
+      if (d.shield > 0) return '可重置 8 秒'
+      return r.missiles.some((m) => m.target === d) ? '火箭来袭' : '防御 8 秒'
+    default:
+      return '驶过图标拾取'
+  }
+}
+
+export function useItem(r, d = r.player) {
+  if (!r.items || r.finished || d.finished || !d.held) return false
+  const type = d.held
+  d.held = null
+  d.uses++
+  if (type === 'pulse') flash(r, d, 'pulse', 0.48)
+  if (type === 'smoke') {
     // The smoke is anchored to the road behind its owner, never to the camera.
     const s = d.s - 5
     r.clouds.push({ s, x: d.x, owner: d, left: 3.6, hit: 0 })
@@ -164,29 +247,21 @@ export function collect(r, d, item) {
   } else if (type === 'shield') {
     protect(r, d, '离子护盾 · 已启用')
   } else if (type === 'rocket') {
-    const targets = r.drivers.filter(
-      (q) =>
-        !q.finished &&
-        q.s > d.s + 1 &&
-        q.invulnerable <= 0 &&
-        (d === r.player || r.time >= r.rocketReady) &&
-        !r.missiles.some((m) => m.target === q) &&
-        (d === r.player || q.s - d.s < [82, 135, 201][r.difficulty])
-    )
+    const targets = r.drivers.filter((q) => canLock(r, d, q))
     if (!targets.length) {
       protect(r, d, '无可用目标 · 转为护盾')
-      return
+      return true
     }
     const target = targets[Math.floor(r.roll() * targets.length)]
     if (d !== r.player) r.rocketReady = r.time + [10, 6.3, 4.1][r.difficulty]
     const duration = clamp(0.79 + (target.s - d.s) / 145, 0.93, 2.5)
     r.missiles.push({ owner: d, target, s: d.s + 1.5, x: d.x, left: duration, duration })
     alert(r, 'rocket', d, '火箭锁定 · ' + target.name)
-    alert(r, 'lock', target, '火箭来袭 · 寻找护盾', 'warn')
+    alert(r, 'lock', target, target.held === 'shield' ? '火箭来袭 · 快开护盾' : '火箭来袭 · 寻找护盾', 'warn')
   } else if (type === 'pulse') {
     let num = 0
     for (const q of r.drivers) {
-      if (q === d || Math.abs(q.s - d.s) > 48 || roadsApart(r.course, q, d) || resisted(r, q, type)) continue
+      if (!inPulse(r, d, q) || resisted(r, q, type)) continue
       interrupt(r, q)
       q.jam = 1.35
       q.speed *= 0.74
@@ -197,6 +272,31 @@ export function collect(r, d, item) {
     }
     alert(r, 'pulse', d, num ? '电磁脉冲 · 命中 ' + num + ' 辆' : '电磁脉冲 · 范围内无目标')
   }
+  return true
+}
+
+// Rivals also carry one item. Give each a reaction time and wait for a useful
+// opening instead of firing immediately when the pack crosses a station.
+function decideItem(r, d) {
+  if (!d.held || r.time < d.nextDecision || d.finished || d.stun || d.spin) return
+  d.nextDecision = r.time + 0.13
+  const heldFor = r.time - d.pickedAt
+  switch (d.held) {
+    case 'rocket':
+      if (!r.drivers.some((q) => canLock(r, d, q)) && (heldFor < 4 || d.shield > 0)) return
+      break
+    case 'shield':
+      if (d.shield > 0 || d.invulnerable > 0) return
+      if (heldFor < 1.4 && !r.missiles.some((m) => m.target === d)) return
+      break
+    case 'pulse':
+      if (!r.drivers.some((q) => inPulse(r, d, q))) return
+      break
+    case 'smoke':
+      if (followerGap(r, d) > 52) return
+      break
+  }
+  useItem(r, d)
 }
 
 function explode(r, m) {
@@ -237,6 +337,7 @@ export function tickItems(r, dt) {
     d.oldS = d.s
     for (const k of timers) if (d[k] > 0) d[k] = Math.max(d[k] - dt, 0)
   }
+  for (const ai of r.rivals) decideItem(r, ai)
   for (const a of [r.clouds, r.bursts, r.missiles]) {
     for (let i = a.length - 1; i >= 0; i--) {
       const event = a[i]
@@ -299,7 +400,8 @@ export function seekItem(r, ai, line) {
     if (it.type === 'peel' && !ai.shield && Math.abs(it.x - line) < 2 && (ai.id + Math.round(it.s)) % 4) {
       return it.x + (it.x >= 0 ? -3.5 : 3.5)
     }
-    if (it.type !== 'peel' && Math.abs(it.x - line) < 4.3 && (ai.id + Math.round(it.s)) % 3 === 0) return it.x
+    if (!ai.held && it.type !== 'peel' && Math.abs(it.x - line) < 4.3 && (ai.id + Math.round(it.s)) % 3 === 0)
+      return it.x
   }
   return line
 }

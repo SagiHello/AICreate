@@ -307,7 +307,7 @@ export class ItemEffects {
   }
   burst(r, b, reduced) {
     const k = 1 - b.left / b.duration
-    const color = b.type === 'blast' ? '#ff6524' : b.type === 'pulse' ? '#75ff80' : '#2cefff'
+    const color = b.color ?? (b.type === 'blast' ? '#ff6524' : b.type === 'pulse' ? '#75ff80' : '#2cefff')
     const p = r.course.sample(b.s, b.x)
     if (b.type !== 'pickup' || !reduced) {
       const ring = this.take('burst', () => markerRing(white))

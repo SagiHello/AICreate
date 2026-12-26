@@ -67,6 +67,8 @@ try {
   await act('guide')
   await check('#modal.guide')
   assert.equal(await p.locator('.guide-items>div').count(), 5)
+  assert.match(await p.textContent('.guide-items'), /按 E/)
+  assert.match(await p.textContent('.controls-table'), /释放道具/)
   await p.keyboard.press('Escape')
   await act('settings')
   await act('quality', 1)
@@ -92,6 +94,31 @@ try {
   await act('returnGarage')
   await check('#inspector', false)
   await act('drive')
+
+  // A held key must not spend the first pickup, even on keyboard auto-repeat.
+  // Expose only actual UI state to this test, so it runs on production too.
+  await beforeRace()
+  const slot = p.locator('#use-item')
+  assert.ok(await slot.isDisabled())
+  await p.keyboard.down('e')
+  await p.waitForSelector('#use-item[data-item=rocket]:enabled')
+  await p.keyboard.down('e')
+  await p.keyboard.up('e')
+  await p.waitForTimeout(460)
+  assert.equal(await slot.getAttribute('data-item'), 'rocket')
+  assert.equal(await p.textContent('#item-key'), 'E')
+  await shot('stored-rocket')
+  await act('pause')
+  await p.keyboard.press('e')
+  assert.equal(await slot.getAttribute('data-item'), 'rocket')
+  await act('resume')
+  await p.keyboard.press('e')
+  assert.equal(await slot.getAttribute('data-item'), '')
+  assert.ok(await slot.isDisabled())
+  await shot('released-rocket')
+  await act('pause')
+  await act('home')
+  console.log('Keyboard held through pickup, repeat suppression, pause and E release passed')
   await act('events')
   assert.equal(await p.locator('button.track-card').count(), 5)
   assert.equal(await p.locator('[data-action="mode"][aria-pressed=true]').getAttribute('data-value'), '2')
@@ -126,6 +153,7 @@ try {
   await act('mode', 1)
   await act('acceptRace')
   await beforeRace()
+  await check('#use-item', false)
   await p.waitForSelector('dialog.results[open]', { timeout: 150000 })
   await shot('time-trial')
   const saved = await p.evaluate(() => ({
@@ -155,6 +183,7 @@ try {
     await act('difficulty', 1)
     await act('acceptRace')
     await beforeRace()
+    await check('#use-item', false)
     await p.waitForFunction(() => document.querySelector('#lap b').textContent === '02', null, {
       timeout: 120000,
     })
@@ -274,8 +303,67 @@ try {
   await phone.beforeRace()
   await phone.check('#junction')
   await phone.shot('mobile-jade')
+  const phoneSlot = handheld.locator('#use-item')
+  await handheld.waitForSelector('#use-item[data-item=rocket]:enabled')
+  assert.equal(await handheld.textContent('#item-name'), '释放火箭')
+  await phone.shot('mobile-item-ready')
+  await phone.act('pause')
+  await phone.act('settings')
+  await phone.act('toggle', 'automatic')
+  await phone.act('close')
+  await phone.act('resume')
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [360, 720],
+    [768, 1024],
+    [844, 390],
+  ]) {
+    await handheld.setViewportSize({ width, height })
+    await handheld.waitForTimeout(225)
+    assert.equal(await phoneSlot.getAttribute('data-item'), 'rocket')
+    const clear = await phoneSlot.evaluate((el) => {
+      const b = el.getBoundingClientRect()
+      return (
+        b.width >= 44 &&
+        b.height >= 44 &&
+        b.top >= 0 &&
+        b.bottom <= innerHeight &&
+        b.left >= 0 &&
+        b.right <= innerWidth &&
+        el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) &&
+        [...document.querySelectorAll('#touch [data-hold],#map,.dashboard')].every((other) => {
+          const a = other.getBoundingClientRect()
+          return a.left >= b.right || a.right <= b.left || a.top >= b.bottom || a.bottom <= b.top
+        })
+      )
+    })
+    assert.equal(clear, true, 'accessible item button ' + width + 'x' + height)
+  }
+  await phone.shot('mobile-item-wide')
+  // A tap while two other fingers are already down must not release either
+  // steering or the manual accelerator. No compatibility click may re-fire.
+  const fingers = []
+  for (const selector of ['[data-hold=gas]', '[data-hold=left]', '#use-item']) {
+    const box = await handheld.locator(selector).boundingBox()
+    fingers.push({ x: box.x + box.width / 2, y: box.y + box.height / 2, id: 40 + fingers.length })
+  }
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers.slice(0, 2) })
+  assert.equal(await handheld.locator('.pressed').count(), 2)
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers })
+  await handheld.waitForSelector('#use-item:disabled')
+  assert.equal(await phoneSlot.getAttribute('data-item'), '')
+  assert.equal(await handheld.locator('.pressed').count(), 2)
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  assert.equal(await handheld.locator('.pressed').count(), 0)
+  await phone.act('pause')
+  await phone.act('restart')
+  await handheld.waitForSelector('#drive:visible')
+  assert.ok(await phoneSlot.isDisabled())
+  assert.equal(await phoneSlot.getAttribute('data-item'), '')
   await phone.act('pause')
   await phone.act('home')
+  console.log('Mobile held item across rotation, three-finger release, and restart passed')
   console.log(
     'Both preset URLs, six viewports, touch steering, multitouch, manual throttle and cancellation passed'
   )

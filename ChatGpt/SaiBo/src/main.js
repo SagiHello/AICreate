@@ -1,4 +1,5 @@
 import { Race, STEP } from './race.js'
+import { catalogue, useItem } from './items.js'
 import { View } from './renderer.js'
 import { chassis } from './chassis.js'
 import { circuits, cars, mod, clamp } from './circuits.js'
@@ -231,6 +232,15 @@ async function full() {
 function act(action, param) {
   const n = Number(param)
   if (screen === 'loader') return
+  if (action === 'useItem') {
+    // Resolve once on the input edge, outside the fixed-step loop. An empty
+    // press cannot be spent on a pickup that arrives during a later step.
+    if (phase === 'racing' && keysActive() && useItem(race)) {
+      hud.item(race, controls.padActive)
+      for (const event of race.drain()) handleEvent(event)
+    }
+    return
+  }
   if (action !== 'sound')
     mixer.cue(
       ['close', 'home'].includes(action)
@@ -387,6 +397,7 @@ function key(code, target) {
     if (['Escape', 'KeyP'].includes(code)) act('pause')
     else if (code === 'KeyR') act('restart')
     else if (code === 'KeyC') act('camera')
+    else if (code === 'KeyE') act('useItem')
     else return code === 'Tab'
     return true
   }
@@ -417,6 +428,7 @@ function gamepad(i) {
   if (keysActive()) {
     if (i === 9) act('pause')
     else if (i === 3) act('camera')
+    else if (i === 1) act('useItem')
     return
   }
   if (i === 9 && phase === 'paused') {
@@ -442,7 +454,7 @@ function gamepad(i) {
 function draw(dt) {
   if (!race || !view) return
   view.race(race, dt, t, profile)
-  hud.update(race, count)
+  hud.update(race, count, controls.padActive)
   fx.draw(race, view, profile, t, dt)
 }
 function handleEvent(event) {
@@ -459,6 +471,12 @@ function handleEvent(event) {
     return
   }
   switch (event.type) {
+    case 'pickup': {
+      const name = catalogue[event.value].name
+      const prompt = profile.touch ? '点按释放' : controls.padActive ? '按 B 释放' : '按 E 释放'
+      hud.message(race, '已拾取' + name + ' · ' + prompt, 'energy', 1.38)
+      break
+    }
     case 'hit':
       if (event.value > 0.21) {
         const label = { wall: '撞上护栏', nose: '追尾减速', side: '侧面碰撞', rear: '后方受撞' }[event.kind]

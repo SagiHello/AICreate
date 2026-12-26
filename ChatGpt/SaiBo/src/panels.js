@@ -4,7 +4,7 @@ import { drawMap } from './maps.js'
 import { catalogue } from './items.js'
 import { symbols } from './item-fx.js'
 const raceName = (p) => (p.items && !p.mode ? '道具竞速' : modes[p.mode])
-const itemIcon = (key) =>
+export const itemIcon = (key) =>
   '<svg class="item-symbol" style="color:' +
   catalogue[key].color +
   '" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="' +
@@ -80,6 +80,7 @@ const guideRows = [
   ['左右转向', 'A D', '← →', '左摇杆'],
   ['漂移', 'SPACE', '', 'A'],
   ['氮气加速', 'SHIFT', 'X', 'X'],
+  ['释放道具', 'E', '', 'B'],
   ['切换视角', 'C', '', 'Y'],
   ['暂停 / 继续', 'ESC', 'P', '菜单'],
 ]
@@ -108,34 +109,40 @@ function guide(touch) {
         '</span></div>'
     )
     .join('')
-  return (
-    heading('操作指南', 'HOW TO RACE') +
-    '<div class="guide-content' +
-    (touch ? ' on-phone' : '') +
-    '">' +
-    (touch
-      ? '<div class="phone-tip"><b>双手触控</b><span>左手按住方向键，左右滑动换向。右手可同时按漂移或氮气。</span><span>默认自动加速。关闭设置中的自动油门后，按住右下角油门起步。</span></div>'
-      : '<div class="controls-table"><div><strong>动作</strong><span>键盘</span><span>手柄</span></div>' +
-        keys +
-        '</div>') +
-    '<div class="tips"><h3>' +
-    icon('wheel') +
-    ' 驾驶技巧</h3>' +
+  const table =
+    '<div class="controls-table"><div><strong>动作</strong><span>键盘</span><span>手柄</span></div>' +
+    keys +
+    '</div>'
+  const tips =
+    '<div class="tips">' +
+    (touch ? '' : '<h3>' + icon('wheel') + ' 驾驶技巧</h3>') +
     '<p><b>入弯</b> 跟随路边箭头转向，急弯前松油或轻刹。撞上护栏会损失速度。</p>' +
     '<p><b>漂移</b> 时速超过 58 km/h 后，转向时按住漂移键蓄能。持续 0.35 秒再松开，可短暂提速。</p>' +
     '<p><b>氮气</b> 驶过青色加速带或跟在对手车尾都能蓄能。直道按住氮气键冲刺。</p>' +
-    (touch
-      ? ''
-      : '<p><b>触屏</b> 在设置中打开触屏按键和自动油门。左手按住方向键可滑动换向，右手控制踏板。</p>') +
-    '<p><b>分岔</b> 提前靠左或靠右选路。青色高架有加速带，金色捷径更短。</p></div></div>' +
-    '<section class="guide-items"><h3>道具竞速 <small>驶过自动触发，留意路面图标</small></h3>' +
+    (touch ? '' : '<p><b>触屏</b> 在设置中打开触屏按键和自动油门。左手滑动换向，右手控制踏板。</p>') +
+    '<p><b>分岔</b> 提前靠左或靠右选路。青色高架有加速带，金色捷径更短。</p></div>'
+  const items =
+    '<section class="guide-items"><h3>道具竞速 <small>' +
+    (touch ? '拾取后点按释放' : '按 E 或手柄 B 释放') +
+    '</small></h3><p>一次携带一个道具，可以留到下一圈。释放后才能再捡。香蕉皮会立即触发。</p>' +
     props +
-    '</section>' +
+    '</section>'
+  const phone =
+    '<div class="phone-tip"><b>双手触控</b>' +
+    '<span>左手滑动换向，右手控制漂移、刹车和氮气。</span>' +
+    '<span>道具键亮起后，点按释放。转向时也能用。</span>' +
+    '<span>默认自动给油，可在设置中切换为手动。</span></div>'
+  const more =
+    '<div class="extra-guides"><details class="other-input"><summary>驾驶技巧与分岔选路</summary>' +
+    tips +
+    '</details><details class="other-input"><summary>键盘与手柄操作</summary>' +
+    table +
+    '</details></div>'
+  return (
+    heading('操作指南', 'HOW TO RACE') +
     (touch
-      ? '<details class="other-input"><summary>键盘与手柄操作</summary><div class="controls-table"><div><strong>动作</strong><span>键盘</span><span>手柄</span></div>' +
-        keys +
-        '</div></details>'
-      : '') +
+      ? '<div class="guide-content on-phone">' + phone + items + more + '</div>'
+      : '<div class="guide-content">' + table + tips + '</div>' + items) +
     '<div class="dialog-foot"><small>' +
     (touch ? '支持横屏和竖屏' : 'F 全屏　 M 静音　 R 重新比赛') +
     '</small>' +
@@ -184,6 +191,7 @@ export class Panels {
   home() {
     const p = this.p,
       t = circuits[p.track]
+    $('item-shortcut').hidden = !p.items || !!p.mode || p.touch
     $('course-no').textContent = pad2(p.track + 1) + ' / ' + pad2(circuits.length)
     $('now-course').textContent = t.name
     $('now-info').textContent = raceName(p) + '  ·  ' + (p.mode ? '1 圈' : '2 圈')
@@ -289,7 +297,9 @@ export class Panels {
         (d.mode
           ? '独自跑完一圈，挑战自己的最快纪录。'
           : d.items
-            ? '驶过即触发道具，小心香蕉皮。'
+            ? this.p.touch
+              ? '拾取后点按释放，避开香蕉皮。'
+              : '拾取后按 E 释放，避开香蕉皮。'
             : '六车两圈，仅保留氮气加速带。') +
         '</p></div>' +
         '<div class="course-set">' +

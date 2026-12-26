@@ -25,6 +25,7 @@ export class Controls {
     window.addEventListener('keydown', (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
       const code = e.code
+      this.padActive = false
       const racing = actions.racing()
       if (racing && keys[code]) {
         e.preventDefault()
@@ -35,11 +36,24 @@ export class Controls {
       if (actions.key(code, e.target)) e.preventDefault()
     })
     window.addEventListener('keyup', (e) => this.keys.delete(e.code))
+    // Touch-down, including a second/third finger, is the activation edge.
+    // A synthetic click with detail 0 is the keyboard/assistive-tech fallback.
+    const item = document.getElementById('use-item')
+    item.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !actions.racing() || item.disabled) return
+      e.preventDefault()
+      this.padActive = false
+      actions.do('useItem')
+    })
+    item.addEventListener('click', (e) => {
+      if (e.detail === 0 && actions.racing() && !item.disabled) actions.do('useItem')
+    })
     const touch = document.querySelector('#touch')
     touch.addEventListener('pointerdown', (e) => {
       const btn = e.target.closest('[data-hold]')
       if (!btn || !actions.racing()) return
       e.preventDefault()
+      this.padActive = false
       btn.setPointerCapture(e.pointerId)
       this.pointers.set(e.pointerId, btn.dataset.hold)
       this.highlight()
