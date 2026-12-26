@@ -114,7 +114,21 @@
       <div id="paints"></div>
       <button class="primary" data-action="drive"><svg><use href="#i-tick"/></svg>确认选用</button>
     </div>
-    <div class="rotate-tip"><svg><use href="#i-rotate"/></svg>拖动旋转</div>
+    <div class="rotate-tip"><span><svg><use href="#i-rotate"/></svg>拖动旋转</span>
+      <button data-action="inspect" class="inspect-button"><svg><use href="#i-camera"/></svg>近看车身</button>
+    </div>
+    <section id="inspector" aria-label="车辆细节" hidden>
+      <button class="back" data-action="returnGarage"><svg><use href="#i-back"/></svg>返回车库</button>
+      <div class="showroom-info"><strong id="inspector-name"></strong><span id="inspector-info"></span></div>
+      <div class="showroom-nav" role="group" aria-label="查看角度">
+        <button data-action="inspectAngle" data-value="0">车头</button>
+        <button data-action="inspectAngle" data-value="1">侧面</button>
+        <button data-action="inspectAngle" data-value="2">车尾</button>
+        <button data-action="inspectAngle" data-value="3">轮毂</button>
+        <button data-action="magnify" data-value="-1" aria-label="缩小">−</button>
+        <button data-action="magnify" data-value="1" aria-label="放大">+</button>
+      </div>
+    </section>
   </section>
 <section id="drive" class="screen" aria-label="比赛" hidden>
     <div id="hud">

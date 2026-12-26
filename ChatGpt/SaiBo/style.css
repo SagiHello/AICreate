@@ -704,7 +704,7 @@ kbd:last-of-type {
 .garage-shade {
   pointer-events: none;
   background:
-    linear-gradient(90deg, #030715f5 0%, #070b1fea 19%, #06091da1 35%, transparent 54%),
+    linear-gradient(90deg, #030715f5 0%, #070b1fea 19%, #06091da1 30%, transparent 42%),
     linear-gradient(0deg, #04061896, transparent 39%);
 }
 .garage-text {
@@ -1984,4 +1984,144 @@ kbd:last-of-type {
 .no-motion * {
   animation-duration: 0.01ms !important;
   transition: none !important;
+}
+
+/* An uncluttered orbit view of the same meshes used on the track. */
+.rotate-tip span,
+.inspect-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  white-space: nowrap;
+}
+.inspect-button {
+  padding: 0.58em 1.05em;
+  color: var(--acid);
+  background: #041020d9;
+  border: 1px solid #caff525e;
+  border-radius: 0.35em;
+  pointer-events: auto;
+  margin-left: 0.52em;
+}
+.inspect-button svg {
+  width: 1.32em;
+  height: 1.32em;
+}
+.inspect-button:hover {
+  background: var(--acid);
+  color: #060921;
+}
+.inspecting .garage-shade,
+.inspecting .garage-text,
+.inspecting > .back,
+.inspecting .rotate-tip {
+  display: none;
+}
+.inspecting #rotate-area {
+  inset: 0;
+}
+#inspector {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #050b25aa, transparent 24%, transparent 72%, #050b25c4);
+}
+#inspector button,
+.showroom-nav {
+  pointer-events: auto;
+}
+.showroom-nav {
+  position: absolute;
+  left: 50%;
+  bottom: var(--foot);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.34em;
+  padding: 0.34em;
+  background: #050c21eb;
+  border: 1px solid var(--edge);
+  border-radius: 0.61em;
+}
+.showroom-nav button {
+  min-height: 2.64em;
+  min-width: 4.55em;
+  border-radius: 0.28em;
+  white-space: nowrap;
+}
+.showroom-nav [data-action='magnify'] {
+  font: 700 1.55em var(--type);
+  min-height: 1.7em;
+  min-width: 1.7em;
+  background: #1b304f;
+}
+.showroom-nav button:hover {
+  background: #3e506b;
+}
+.showroom-nav button[aria-pressed='true'] {
+  background: var(--acid);
+  color: var(--ink);
+}
+.showroom-info {
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  text-align: center;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 0.33em;
+  text-shadow: 0 2px 5px var(--ink);
+  white-space: nowrap;
+}
+.showroom-info strong {
+  font: italic 900 1.6em/1.2 var(--type);
+  letter-spacing: 0.038em;
+}
+.showroom-info span {
+  font: 700 0.92em var(--type);
+  color: #c8ebff;
+}
+@media (max-width: 840px) {
+  .showroom-info {
+    font-size: 0.84em;
+  }
+  .showroom-nav {
+    font-size: 0.94em;
+  }
+}
+@media (max-width: 620px) {
+  .showroom-info {
+    top: calc(var(--top) + 4.4em);
+    font-size: 0.95em;
+  }
+  .showroom-nav {
+    width: min(94vw, 33em);
+    gap: 0.21em;
+    font-size: 0.95em;
+  }
+  .showroom-nav button {
+    min-width: 0;
+    flex: 1;
+    min-height: 3em;
+  }
+  .showroom-nav button[data-action='magnify'] {
+    min-width: 0;
+    min-height: 1.93em;
+    flex: 0.78;
+  }
+  .inspect-button {
+    padding: 0.62em 0.87em;
+  }
+}
+@media (max-height: 490px) {
+  .showroom-info {
+    top: var(--top);
+    font-size: 0.82em;
+  }
+  .rotate-tip {
+    bottom: 3vh;
+  }
+  .showroom-nav {
+    bottom: 3vh;
+  }
 }
