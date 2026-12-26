@@ -6,3 +6,12 @@ Thumbs.db
 .artifacts/
 playwright-report/
 test-results/
+
+# Local Android signing credentials
+.signing/
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.dpapi
+*.idsig

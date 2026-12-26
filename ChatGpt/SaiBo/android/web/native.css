@@ -1,0 +1,128 @@
+/* Android's system bars are hidden by the host window. */
+[data-action='full'] {
+  display: none !important;
+}
+html,
+body {
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+#game {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+}
+#drive {
+  touch-action: none;
+}
+@supports not (translate: 1px) {
+  #navigator {
+    transform: translateX(-50%);
+  }
+  #race-call,
+  #race-note {
+    transform: translate(-50%, -50%);
+  }
+  #race-call.pop {
+    animation: none;
+  }
+  #start-hint {
+    transform: translateX(-50%);
+  }
+  .switch[aria-checked='true'] i {
+    transform: translateX(1.5em);
+  }
+  @media (max-aspect-ratio: 1/1) {
+    button.current,
+    button.current:active:not(:disabled) {
+      transform: translateX(50%);
+    }
+  }
+  @media (max-aspect-ratio: 13/20) {
+    .touch-on #use-item,
+    .touch-on #use-item:active {
+      transform: translateX(-50%);
+    }
+  }
+}
+.old-flex .tools > button + button,
+.old-flex .race-right > button + button,
+.old-flex .dialog-foot > button + button,
+.old-flex .steering > button + button,
+.old-flex .pedals > button + button {
+  margin-left: min(1.26vw, 8px);
+}
+.old-flex .race-right .timer {
+  margin-right: 1.22em;
+}
+.old-flex .lap-block {
+  margin-left: 1.25em;
+}
+.old-flex .trial .lap-block {
+  margin-left: 0;
+}
+.old-flex #paints > button + button {
+  margin-left: 0.39em;
+}
+.old-flex #junction span,
+.old-flex #radar-text {
+  margin: 0 0.45em;
+}
+.old-flex .current .course-body {
+  margin-top: 0.45em;
+}
+.old-flex .timer + button {
+  margin-left: 6px;
+}
+.old-flex .ghost svg,
+.old-flex .primary svg,
+.old-flex #navigator svg {
+  margin-right: 0.45em;
+}
+.old-flex .dialog .seg > button + button {
+  margin-left: 3px;
+}
+.old-flex .touch-on #use-item .slot-icon {
+  margin-right: 0.3em;
+}
+@media (max-aspect-ratio: 13/20) {
+  .old-flex .touch-on #use-item .slot-icon {
+    margin: 0 0 0.25em;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .old-flex .race-right .timer {
+    margin-right: 0;
+  }
+  .old-flex .event-mode p,
+  .old-flex .event-foot .primary {
+    margin-top: 0.5em;
+  }
+}
+
+/* Keep touch controls spaced on pre-gap versions of Android WebView. */
+.old-flex .series > * + * {
+  margin-left: 0.74rem;
+}
+.old-flex #equipped::before {
+  margin-right: 0.43em;
+}
+.old-flex .course-line svg {
+  margin-right: 0.45em;
+}
+.old-flex .course-body > span {
+  margin-left: 0.8rem;
+}
+.old-flex #loading-name,
+.old-flex .dialog header span {
+  margin-left: 0.85rem;
+}
+.old-flex .muted svg,
+.old-flex .inspect-button svg,
+.old-flex button.back svg {
+  margin-right: 0.36em;
+}
+@media (min-width: 700px) and (min-height: 491px), (orientation: landscape) and (max-height: 490px) {
+  .old-flex .field-results .buttons > button + button {
+    margin-left: 0.6em;
+  }
+}

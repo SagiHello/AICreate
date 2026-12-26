@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060a17">
+  <title>霓虹疾速 · NEON APEX 2.2.0 | Android 离线版下载</title>
+  <meta name="description" content="下载霓虹疾速 Android 安装包。4 辆赛车、5 条夜间赛道，横竖屏都能跑，离线也能玩。">
+  <link rel="icon" href="../assets/icon.svg">
+  <style>
+    @font-face {font-family: Rajdhani; src: url('../assets/rajdhani-700.woff2') format('woff2'); font-weight:700; font-display:swap}
+    :root {color-scheme:dark; --ink:#060a17; --lime:#e4ff13; --muted:#b1c0d7; --line:#35415c}
+    * {box-sizing:border-box}
+    body {margin:0; color:#f5f8ff; background:var(--ink); font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+    a {color:inherit; text-underline-offset:4px}
+    a:hover,summary:hover {color:var(--lime)}
+    :focus-visible {outline:3px solid #37ecff; outline-offset:5px}
+    header, main, footer {width:min(1110px,90%); margin:auto}
+    header, .brand, .game-link, .download, footer {display:flex; align-items:center}
+    header, footer {justify-content:space-between; gap:12px}
+    header {height:80px}
+    .brand,.kicker,.size, .version, .rules {font:700 20px/1 Rajdhani,sans-serif; letter-spacing:.1em}
+    .brand {gap:12px; text-decoration:none; font-size:23px}
+    .brand img {width:41px}
+    .game-link {gap:7px; text-decoration:none; font-weight:700; font-size:14px; min-height:44px}
+    .game-link svg {color:var(--lime)}
+    svg {width:1.35em; height:1.35em; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+    .hero {position:relative; background:#0c1120; isolation:isolate; overflow:hidden; padding:clamp(30px,5vw,70px) 5%; clip-path:polygon(21px 0,100% 0,100% calc(100% - 21px),calc(100% - 21px) 100%,0 100%,0 21px)}
+    .hero::before,.hero::after {content:"";position:absolute;z-index:-1;inset:0}
+    .hero::before {background:url('../assets/ignition.webp') center right /cover no-repeat}
+    .hero::after {background:linear-gradient(90deg,#060b1afc,rgba(6,11,26,.88) 26%,rgba(6,11,26,.35) 45%,transparent 67%)}
+    .kicker {display:flex;align-items:center;gap:12px;color:var(--lime);font-size:17px}
+    .kicker::before {content:"";width:32px;height:13px;transform:skewX(-22deg);background:repeating-linear-gradient(90deg,var(--lime) 0 5px,transparent 5px 9px)}
+    h1 {font-weight:950; font-size:clamp(60px,6vw,83px); line-height:1.1; letter-spacing:.02em; margin:24px 0 8px; transform:skew(-10deg); width:fit-content; text-shadow:0 4px 16px #060a1733}
+    .sub {font-size:19px;font-weight:650;margin:0;color:#d8e3f7}
+    .version {font-size:18px;letter-spacing:.04em;margin-left:.5em;color:var(--lime)}
+    .spec {color:#e4ebfa;font-size:15px;letter-spacing:.04em;margin:22px 0}
+    .download {justify-content:space-between; background:var(--lime); color:#080d16; text-decoration:none; width:min(100%,349px); min-height:69px; font-size:21px; font-weight:850; padding:10px 23px; clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+    .download:hover,.download:focus-visible {color:#080d16; background:#f3ff9b}
+    .download:focus-visible {box-shadow:inset 0 0 0 4px #14b7ca}
+    .download span:first-of-type {flex:auto; margin-left:10px}
+    .size {font-size:18px; letter-spacing:.02em}
+    .backup {display:inline-block;font-size:14px;color:#d5deef;margin-top:11px; padding:3px 0}
+    .more {display:grid;grid-template-columns:212px 1fr;gap:clamp(30px,5vw,62px);margin:36px 5% 35px}
+    figure {margin:0;text-align:center}
+    figure img {display:block;width:100%;height:auto;image-rendering:pixelated}
+    figcaption {font-weight:650;font-size:14px;margin-top:9px}
+    h2 {font-size:22px; line-height:1.25;margin:0 0 14px}
+    .instructions p {margin:8px 0;color:var(--muted);font-size:15px}
+    strong {color:white}
+    details {margin-top:17px;border-top:1px solid var(--line)}
+    summary {cursor:pointer;padding:13px 0;font-weight:650;font-size:14px;color:#d9e3f8}
+    code {overflow-wrap:anywhere; font-size:14px; color:#a0f7ff}
+    footer {padding:19px 0 26px; border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+    .rules {font-size:14px}
+    @media (max-width:950px) {
+      .hero::after {background:linear-gradient(90deg,#060b1afc,rgba(6,11,26,.8) 34%,transparent 75%)}
+      .more {margin:32px 0;grid-template-columns:193px 1fr}
+    }
+    @media (max-width:720px) {
+      header {height:64px}
+      .brand {gap:7px;font-size:19px}
+      .brand img {width:33px}
+      .hero {padding:47vw 5% 25px;background:#0c1426}
+      .hero::before {background-size:100% auto;background-position:top center}
+      .hero::after {background:linear-gradient(transparent 30vw,#0c1426 51vw)}
+      .kicker {font-size:15px}
+      h1 {font-size:clamp(45px,12vw,68px);margin:16px 0 6px}
+      .sub {font-size:17px}
+      .spec {font-size:14px;letter-spacing:0;margin:14px 0 20px}
+      .download {width:100%;min-height:61px;padding:9px 17px;font-size:19px}
+      .size {font-size:16px}
+      .backup {display:block;text-align:center;padding:9px 0;margin:5px 0 -7px}
+      .more {display:flex;flex-direction:column-reverse;gap:18px;margin:26px 5%}
+      .instructions p {font-size:14px}
+      figure {width:190px;margin:0 auto 7px}
+      .rules {letter-spacing:.04em}
+    }
+    @media (orientation:landscape) and (max-height:490px) and (min-width:568px) {
+      header {height:48px}
+      .hero {padding:20px 5%;background:#0c1426}
+      .hero::before {background-position:center right;background-size:cover}
+      .hero::after {background:linear-gradient(90deg,#060b1afc,rgba(6,11,26,.88) 37%,transparent 83%)}
+      h1 {font-size:44px;margin:10px 0 3px}
+      .kicker {font-size:14px}
+      .sub,.version {font-size:16px}
+      .spec {margin:8px 0 12px;font-size:13px;letter-spacing:0}
+      .download {min-height:51px;width:267px;font-size:18px;padding:8px 14px}
+      .backup {margin-top:4px;padding:5px 0;text-align:left}
+    }
+    @media (max-width:365px) {
+      .spec {font-size:12px}
+      .download {font-size:17px}
+      .brand {letter-spacing:.05em}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../?v=2.2.0"><img src="../assets/icon.svg" alt="">NEON APEX</a>
+    <a class="game-link" href="../?v=2.2.0">玩网页版 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div class="kicker">NIGHT SERIES &nbsp;/&nbsp; 2099</div>
+      <h1 id="title">霓虹疾速</h1>
+      <p class="sub">Android 离线版 <span class="version">v2.2.0</span></p>
+      <p class="spec">4 辆赛车　/　5 条赛道　/　3 种模式</p>
+      <a class="download" href="./Neon-Apex-2.2.0.apk" download="Neon-Apex-2.2.0.apk">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        <span>下载 APK</span><span class="size">5.32 MB</span>
+      </a>
+      <a class="backup" href="https://github.com/SagiHello/AICreate/raw/refs/heads/main/ChatGpt/SaiBo/android/Neon-Apex-2.2.0.apk">从 GitHub 备用地址下载</a>
+    </section>
+    <div class="more">
+      <figure>
+        <a href="./Neon-Apex-2.2.0-QR.png" aria-label="查看完整尺寸的安装包二维码">
+          <img src="./Neon-Apex-2.2.0-QR.png" width="530" height="530" alt="手机扫描二维码下载霓虹疾速 Android 安装包">
+        </a>
+        <figcaption>用安卓手机扫码下载</figcaption>
+      </figure>
+      <section class="instructions" aria-labelledby="guide">
+        <h2 id="guide">第一次上赛道</h2>
+        <p><strong>安装</strong>　需要 Android 8.0 及以上，设备和系统 WebView 需支持 WebGL 2。下载后点开 APK，按系统提示安装。如果微信里没有开始下载，可从菜单选择用浏览器打开。</p>
+        <p><strong>驾驶</strong>　默认自动给油。左右键控制方向，转向时按住漂移键过弯。捡到道具后点按道具图标释放，香蕉皮会直接让车打滑。按系统返回键暂停。</p>
+        <p><strong>离线游玩</strong>　全部赛道已装进游戏，支持横竖屏。成绩和设置保存在应用内，独立于网页版。卡顿时可在设置中选「流畅」。</p>
+        <details>
+          <summary>查看安装包校验信息</summary>
+          <p>包名　<code>io.github.sagihello.saibo</code></p>
+          <p>APK SHA-256　<a href="./Neon-Apex-2.2.0.apk.sha256" download>下载校验文件</a></p>
+          <code>47d461ca1b71d8d5a4dcd97ed0b978256cb7b69e47ae704dcbd1804483d24e0c</code>
+        </details>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <span class="rules">NEON APEX &nbsp;/&nbsp; ANDROID</span>
+    <a href="https://github.com/SagiHello/AICreate/tree/main/ChatGpt/SaiBo/android">GitHub 源码</a>
+  </footer>
+</body>
+</html>

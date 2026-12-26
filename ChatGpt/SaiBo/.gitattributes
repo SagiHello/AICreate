@@ -3,4 +3,6 @@
 *.mp3 binary
 *.woff2 binary
 *.zip binary
+*.apk binary
+*.png binary
 game.js linguist-generated=true

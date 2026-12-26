@@ -4,6 +4,16 @@
 
 **[在线直接开赛](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?v=2.2.0)**　·　**[下载离线游戏 ZIP](https://github.com/SagiHello/AICreate/raw/refs/heads/main/ChatGpt/SaiBo/Neon-Apex.zip)**　·　[查看车库](./previews/garage.webp)　·　[主菜单](./previews/lobby.webp)　·　[美术与声音](./assets/CREDITS.md)
 
+## Android 离线版
+
+**[直接下载 APK · 2.2.0 · 5.32 MB](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/Neon-Apex-2.2.0.apk)**　·　[手机安装说明与备用下载](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/)　·　[Android 工程与校验信息](./android/README.md)
+
+<img src="./android/Neon-Apex-2.2.0-QR.png" width="212" height="212" alt="安卓手机扫码下载霓虹疾速 APK">
+
+用安卓手机扫码下载，完成安装后可断网游玩。需要 Android 8.0 及以上，设备及系统 WebView 需支持 WebGL 2。比赛中按系统返回键暂停。应用和网页版各自保存成绩与设置。
+
+## 网页版手机直达
+
 **分岔赛道直达**　[翡翠熔炉 · 能源岛](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?race=jade)　·　[绯樱回廊 · 花见街](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?race=sakura)
 
 两个链接都预选竞速红「赤焰」和道具竞速。用手机扫描下方任一二维码，或打开上面的链接，点 **开始比赛** 即可出发。
