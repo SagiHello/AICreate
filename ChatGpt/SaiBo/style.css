@@ -1085,7 +1085,7 @@ kbd:last-of-type {
     display: none;
   }
 }
-@media (orientation: landscape) and (max-height: 570px) {
+@media (orientation: landscape) and (max-height: 705px) {
   .settings-actions {
     margin-top: 0.72rem;
   }
@@ -4232,4 +4232,373 @@ button {
 .field-results .final-times span {
   white-space: nowrap;
   padding-inline: 0.55em;
+}
+
+/* Short routes form one row. Both endurance routes get space for the
+   jump count, grip-breaking corners and a wider real-time route outline. */
+#race-note[data-tone='jump'] {
+  color: #ffe36a;
+  border-color: #ffcd36;
+  font-variant-numeric: tabular-nums;
+}
+.course-features {
+  display: none;
+}
+.events .endurance .course-title span {
+  color: #ffdf66;
+}
+@media (orientation: landscape) {
+  .events .course-set {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+  .events .track-card {
+    grid-column: span 2;
+  }
+  .events .endurance {
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
+    grid-column: span 5;
+    align-items: center;
+    grid-template-rows: auto auto auto auto;
+  }
+  .events .endurance .course-art {
+    height: 100%;
+    min-height: 6rem;
+    grid-row: 1/5;
+  }
+  .events .endurance .course-art canvas {
+    height: 84%;
+    top: 8%;
+    width: 78%;
+    left: 11%;
+  }
+  .events .endurance .best {
+    margin-top: 0.36em;
+    padding: 0.42em 0;
+  }
+  .events .endurance .course-meta {
+    margin-top: 0.18em;
+  }
+  .events .course-features {
+    display: block;
+    color: #bfcbe4;
+    margin: 0 0.83rem;
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+  .events .course-art {
+    height: clamp(5.5rem, 15vh, 9rem);
+  }
+  .events .best {
+    padding: 0.59em 0;
+    margin-top: 0.53em;
+  }
+  .events .course-set {
+    margin: 0.96rem 0 0.7rem;
+  }
+  .events .course-title {
+    margin-top: 0.39rem;
+  }
+  .events .course-meta {
+    margin-top: 0.31rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 695px), (orientation: landscape) and (max-width: 860px) {
+  .events {
+    padding: 0.85rem 1.1rem;
+  }
+  .events .course-set {
+    margin: 0.68rem 0;
+    gap: 0.42rem;
+  }
+  .events .best {
+    padding: 0.35rem 0;
+    margin-top: 0.28rem;
+  }
+  .events .course-art {
+    height: clamp(3.95rem, 12vh, 6rem);
+  }
+  .events .endurance .course-art {
+    min-height: 5.25rem;
+  }
+  .events .endurance .course-title,
+  .events .endurance .course-meta,
+  .events .endurance .best,
+  .events .endurance .course-features {
+    margin-inline: 0.64rem;
+  }
+  .events .course-features {
+    font-size: 0.73rem;
+  }
+  .events .course-meta {
+    margin-top: 0.15rem;
+  }
+  .events .event-foot {
+    margin-top: 0.5rem;
+  }
+  .events header {
+    margin-bottom: 0.65rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 494px), (orientation: landscape) and (max-width: 695px) {
+  .events .item-ribbon,
+  .events .course-features,
+  .events .event-mode p {
+    display: none;
+  }
+  .events .event-mode .seg {
+    flex: 1;
+  }
+  .events .event-mode .seg button {
+    flex: 1;
+    min-height: 36px;
+  }
+  .events .endurance .course-art {
+    min-height: clamp(44px, 16vh, 71px);
+    grid-row: 1/4;
+  }
+  .events .endurance {
+    grid-template-rows: repeat(3, auto);
+    grid-template-columns: 36% minmax(0, 1fr);
+  }
+  .events .course-art {
+    height: clamp(38px, 12vh, 58px);
+  }
+  .events .course-art .index {
+    top: 0.24rem;
+    left: 0.28rem;
+    font-size: 0.91rem;
+  }
+  .events .course-art canvas {
+    height: 87%;
+    top: 6%;
+    left: 11%;
+    width: 78%;
+  }
+  .events .track-card .course-title,
+  .events .track-card .course-meta,
+  .events .track-card .best {
+    margin-inline: 0.32rem;
+  }
+  .events .track-card .course-title {
+    margin-top: 0.17rem;
+  }
+  .events .track-card .best {
+    margin-top: 0.1rem;
+    padding: 0.13rem 0;
+  }
+  .events .track-card .course-meta {
+    margin-top: 0;
+  }
+  .events .course-title b {
+    font-size: clamp(11px, 1.67vw, 14px);
+  }
+  .events .track-card .course-title span {
+    font-size: clamp(10px, 1.28vw, 12px);
+  }
+  .events .track-card .best,
+  .events .track-card .course-meta {
+    font-size: clamp(10px, 1.32vw, 13px);
+  }
+  .events .best b {
+    font-size: 1.06em;
+  }
+  .events .event-foot {
+    margin-top: 0;
+  }
+  .events .course-set {
+    margin: 0.45rem 0;
+    gap: max(4px, 0.46vw);
+  }
+  .events header {
+    margin-bottom: 0.33rem;
+  }
+}
+@media (orientation: landscape) and (max-width: 630px) {
+  .events .course-meta {
+    font-size: 10px;
+  }
+  .events .track-card:not(.endurance) .course-title span {
+    display: none;
+  }
+  .events .track-card .best {
+    font-size: 0;
+    gap: 0;
+  }
+  .events .track-card .best b {
+    font-size: 10px;
+    margin: auto;
+  }
+  .events .track-card .course-title b {
+    font-size: 11px;
+  }
+}
+@media (orientation: landscape) and (max-height: 354px) {
+  .events {
+    padding: 0.42rem 0.6rem;
+  }
+  .events .course-set {
+    margin: 0.32rem 0;
+  }
+  .events .track-card .best {
+    display: none;
+  }
+  .events .endurance .course-art {
+    min-height: 41px;
+    grid-row: 1/3;
+  }
+  .events .track-card .course-meta {
+    margin-bottom: 0.2rem;
+  }
+  .events .endurance {
+    grid-template-rows: 1fr 1fr;
+  }
+}
+@media (orientation: portrait) {
+  .events .course-set {
+    gap: clamp(4px, 0.56vh, 0.48rem);
+    margin: 0.58rem 0;
+  }
+  .events .track-card .course-art {
+    min-height: clamp(45px, 7.4vh, 105px);
+  }
+  .events .course-art canvas {
+    height: 91%;
+    top: 5%;
+    width: 80%;
+    left: 10%;
+  }
+  .events .track-card .best {
+    padding: 0.12rem 0;
+    margin-top: 0;
+  }
+  .events .course-title {
+    margin-top: 0.18rem;
+  }
+}
+@media (orientation: portrait) and (max-height: 805px) {
+  .events .event-mode p {
+    display: none;
+  }
+  .events .track-card {
+    grid-template-rows: auto auto;
+  }
+  .events .track-card .course-art {
+    grid-row: 1/3;
+    min-height: clamp(44px, 7.79vh, 63px);
+  }
+  .events .track-card .best {
+    display: none;
+  }
+  .events .track-card[aria-pressed='true'] .best {
+    display: flex;
+    margin: 0.02rem 0.5rem 0.14rem;
+    grid-column: 2;
+    border: 0;
+    padding: 0;
+  }
+  .events .track-card[aria-pressed='true'] .course-art {
+    grid-row: 1/4;
+  }
+  .events .track-card .course-meta {
+    margin: 0 0.5rem 0.14rem;
+  }
+  .events .track-card .course-title {
+    margin: 0.14rem 0.5rem 0;
+  }
+}
+@media (orientation: portrait) and (max-height: 625px) {
+  .events {
+    padding: 0.5rem 0.75rem;
+  }
+  .events .event-foot {
+    gap: 0.33rem;
+    margin: 0;
+  }
+  .events header {
+    margin-bottom: 0.39rem;
+  }
+  .events .course-set {
+    gap: 3px;
+    margin: 5px 0;
+  }
+  .events .track-card .course-art {
+    min-height: 40px;
+  }
+  .events .track-card .course-meta {
+    font-size: 0.77rem;
+  }
+  .events .track-card .course-title b {
+    font-size: 0.93rem;
+  }
+  .events .event-foot .setting {
+    min-height: 2.55rem;
+  }
+}
+
+.events .course-meta em:last-of-type {
+  display: inline;
+}
+@media (orientation: landscape) and (max-width: 760px) {
+  .events .track-card:not(.endurance) .course-zone {
+    display: none;
+  }
+  .events .track-card .course-meta em {
+    margin-inline: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  .dialog.records {
+    padding: 0.45rem 0.8rem;
+  }
+  .records .record-list li {
+    padding: 0;
+  }
+  .records .record-list {
+    margin-top: 2px;
+  }
+  .records .record-note {
+    margin: 0;
+    line-height: 1.25;
+  }
+  .records .dialog-foot {
+    margin-top: 0.25rem;
+  }
+  .records header {
+    margin-bottom: 0.24rem;
+  }
+  .records header .close {
+    height: 34px;
+    width: 34px;
+  }
+}
+@media (orientation: portrait) and (max-height: 531px) {
+  .events .course-set {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.29rem;
+  }
+  .events .track-card:last-child {
+    grid-column: 1/-1;
+  }
+  .events .track-card .course-title span,
+  .events .track-card .course-zone,
+  .events .track-card[aria-pressed='true'] .best {
+    display: none;
+  }
+  .events .track-card .course-meta,
+  .events .track-card .course-title {
+    margin-inline: 0.29rem;
+  }
+  .events .track-card .course-art,
+  .events .track-card[aria-pressed='true'] .course-art {
+    min-height: 49px;
+    grid-row: 1/3;
+  }
+  .events .track-card .course-art i {
+    font-size: 0.54rem;
+  }
+  .events .track-card .course-art canvas {
+    width: 100%;
+    left: 0;
+  }
 }
