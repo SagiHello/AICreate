@@ -1,0 +1,176 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
+import { mkdir } from 'node:fs/promises'
+
+const root = new URL('../', import.meta.url)
+const standalone = process.argv.includes('--portable')
+const all = process.argv.includes('--full')
+const url = new URL(standalone ? '.artifacts/Neon-Apex.html' : 'index.html', root).href
+const folder = new URL('.artifacts/checks/', root)
+await mkdir(folder, { recursive: true })
+const args = ['--disable-background-networking', '--enable-unsafe-swiftshader']
+const browser = await chromium.launch(
+  process.env.CHROME_PATH
+    ? { executablePath: process.env.CHROME_PATH, headless: true, args }
+    : { channel: 'chrome', headless: true, args }
+)
+const errors = []
+async function open(touch = false) {
+  const p = await browser.newPage({
+    viewport: touch ? { width: 390, height: 844 } : { width: 1366, height: 768 },
+    hasTouch: touch,
+    isMobile: touch,
+  })
+  p.setDefaultTimeout(18000)
+  p.on('pageerror', (err) => errors.push(err.message))
+  p.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text().slice(0, 330))
+  })
+  p.on('request', (req) => {
+    if (!/^(file:|data:|blob:)/.test(req.url())) errors.push('external request ' + req.url().slice(0, 90))
+  })
+  await p.goto(url)
+  await p.evaluate(() => document.fonts.ready)
+  const act = (action, n) => {
+    const selector =
+      'button[data-action="' + action + '"]' + (n === undefined ? '' : '[data-value="' + n + '"]') + ':visible'
+    return p.locator(selector).first()[touch ? 'tap' : 'click']()
+  }
+  const shot = async (name) => {
+    await p.waitForTimeout(235)
+    await p.screenshot({ path: fileURLToPath(new URL(name + '.png', folder)) })
+  }
+  const check = async (id, cond = true) => assert.equal(await p.locator(id).isVisible(), cond, id)
+  const beforeRace = async () => {
+    await act('start')
+    await p.waitForSelector('#drive:visible')
+    await p.waitForFunction(() => Number(document.querySelector('#speed').textContent) > 36)
+  }
+  return { p, act, shot, check, beforeRace }
+}
+try {
+  const { p, act, shot, check, beforeRace } = await open()
+  await shot('home')
+  await act('guide')
+  await check('#modal.guide')
+  await p.keyboard.press('Escape')
+  await act('settings')
+  await act('quality', 1)
+  await act('toggle', 'automatic')
+  await act('close')
+  await act('garage')
+  await p.waitForSelector('#garage:visible')
+  await act('nextCar')
+  await act('paint', 1)
+  await p.locator('#rotate-area').hover()
+  await p.mouse.down()
+  await p.mouse.move(880, 400, { steps: 5 })
+  await p.mouse.up()
+  await shot('garage')
+  await act('drive')
+  await act('events')
+  await act('track', 1)
+  await act('difficulty', 2)
+  await act('acceptRace')
+  await beforeRace()
+  await p.keyboard.down('Shift')
+  await shot('port')
+  await p.keyboard.up('Shift')
+  await p.keyboard.down('Space')
+  await p.keyboard.down('ArrowLeft')
+  await p.waitForTimeout(425)
+  await p.keyboard.up('Space')
+  await p.keyboard.up('ArrowLeft')
+  await p.keyboard.press('c')
+  await shot('pov')
+  await p.keyboard.press('c')
+  await p.keyboard.press('Escape')
+  await check('#modal.pause')
+  const frozen = await p.locator('#timer').textContent()
+  await p.waitForTimeout(350)
+  assert.equal(await p.locator('#timer').textContent(), frozen)
+  await act('resume')
+  await p.waitForFunction(
+    () => !document.querySelector('audio').paused && document.querySelector('audio').currentTime > 0.25
+  )
+  await act('pause')
+  await act('home')
+  await act('events')
+  await act('track', 0)
+  await act('mode', 1)
+  await act('acceptRace')
+  await beforeRace()
+  await p.waitForSelector('dialog.results[open]', { timeout: 150000 })
+  await shot('time-trial')
+  const saved = await p.evaluate(() => ({
+    record: JSON.parse(localStorage.getItem('neon-apex:v1')),
+    replay: JSON.parse(localStorage.getItem('neon-apex:ghost:v1:0')),
+  }))
+  assert.equal(saved.record.car, 1)
+  assert.equal(saved.record.colors[1], 1)
+  assert.equal(saved.record.records['0-3'].time, saved.replay.time)
+  assert.ok(saved.replay.trace.length > 900)
+  console.log('Time trial and replay recorded', saved.replay.time)
+  await p.reload()
+  await beforeRace()
+  await p.keyboard.down('s')
+  await p.waitForFunction(() => document.querySelector('#record').className === 'behind')
+  await p.waitForTimeout(680)
+  await shot('replay')
+  await p.keyboard.up('s')
+  await p.keyboard.press('r')
+  await p.waitForSelector('#drive:visible')
+  await p.waitForFunction(() => document.querySelector('#race-call').textContent === '3')
+  await act('pause')
+  await act('home')
+  if (all) {
+    await act('events')
+    await act('mode', 0)
+    await act('difficulty', 1)
+    await act('acceptRace')
+    await beforeRace()
+    await p.waitForFunction(() => document.querySelector('#lap b').textContent === '02', null, {
+      timeout: 120000,
+    })
+    await shot('lap-two')
+    await p.waitForSelector('dialog.results[open]', { timeout: 120000 })
+    await shot('results')
+    const times = await p.evaluate(() => JSON.parse(localStorage.getItem('neon-apex:v1')).records)
+    assert.ok(times['0-1'].time > 40 && times['0-3'].time === saved.replay.time)
+    console.log('Two-lap race recorded', times['0-1'].time)
+  }
+  await p.close()
+
+  const phone = await open(true)
+  await phone.act('garage')
+  await phone.p.waitForSelector('#garage:visible')
+  await phone.shot('mobile-garage')
+  await phone.act('home')
+  await phone.act('events')
+  await phone.act('track', 2)
+  await phone.act('acceptRace')
+  await phone.beforeRace()
+  await phone.check('[data-hold=gas]', false)
+  await phone.shot('mobile-race')
+  const session = await phone.p.context().newCDPSession(phone.p)
+  const touchPoints = []
+  for (const name of ['right', 'drift', 'boost']) {
+    const box = await phone.p.locator('[data-hold=' + name + ']').boundingBox()
+    touchPoints.push({ x: box.x + box.width / 2, y: box.y + box.height / 2, id: touchPoints.length + 1 })
+  }
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints })
+  await phone.p.waitForTimeout(460)
+  assert.equal(await phone.p.locator('.pressed').count(), 3)
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  assert.equal(await phone.p.locator('.pressed').count(), 0)
+  await phone.p.setViewportSize({ width: 844, height: 390 })
+  await phone.shot('mobile-wide')
+  await phone.act('pause')
+  await phone.act('home')
+  await phone.p.close()
+  assert.deepEqual(errors, [])
+  console.log('All browser checks passed. No external asset requests.')
+} finally {
+  await browser.close()
+}

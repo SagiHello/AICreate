@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#060a17">
+  <meta name="description" content="霓虹疾速 NEON APEX，三条未来都市赛道、六车街头赛与个人幽灵计时挑战。">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <title>霓虹疾速 · NEON APEX</title>
+</head>
+<body>
+<svg id="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-flag" viewBox="0 0 24 24">
+    <path d="M3.5 22 7 3m-.1 1C12-1 16 8 22 3l-2 11c-6 5-10-4-15 1"/>
+    <path fill="currentColor" stroke="none" d="M7 4q2-1 5 0l-.65 3.7q-3-1-5 0zm4.35 3.7 4.6 1-.7 3.5-4.56-.85zM16.6 5q2 1 5-1l-.7 3.7q-2 2-5 1zM5.8 11.1q2-1 4.9.25l-.64 3.5q-3-1-5 0zm9.45 1.1q2 1 5-1l-.6 3.5q-2 2-5 1z"/>
+  </symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 0 6 6m0-6-6 6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9.7 2-.48 2.54-2.14 1.24-2.4-.84-2.25 3.95 1.93 1.69v2.84l-1.93 1.69 2.25 3.95 2.4-.84 2.14 1.24L9.7 22h4.6l.48-2.54 2.14-1.24 2.4.84 2.25-3.95-1.93-1.69v-2.84l1.93-1.69-2.25-3.95-2.4.84-2.14-1.24L14.3 2Z"/><circle cx="12" cy="12" r="3.55"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+  <symbol id="i-contract" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.8"/><circle cx="12" cy="12" r="2"/><path d="M2 11q10-4 20 0M3 13q7.5-.5 8 8m10-8q-7.5-.5-8 8"/></symbol>
+  <symbol id="i-guide" viewBox="0 0 24 24"><path d="M5 6h14l3 4v6.4a2.1 2.1 0 0 1-3.6 1.5l-2.8-3H8.4l-2.8 3A2.1 2.1 0 0 1 2 16.4V10zM6 10.5h4m-2-2v4m9-3h.1m-2.1 2h.1"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="m3 11 2.7-6h12.6l2.7 6m-19 0h20v7H2zm2 7v2h2v-2m12 0v2h2v-2M1 9l2 1m20-1-2 1M5 14l3 .4m11-.4-3 .4M10 17h4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.1"/><path d="M9 2h6m-3 0v3m6.5 3.5 1.9-2M12 9v5l3 1"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 1 1-12 0ZM6 5H2q0 7 5.3 7M18 5h4q0 7-5.3 7M12 15v5m-5 1h10"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15.5 4-8 8 8 8"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m8.5 4 8 8-8 8"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m10 4-8 8 8 8M3 12h19"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m4 4 7 8-7 8m9-16 7 8-7 8" stroke-width="3"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M2 8h18l-5-5m7 13H4l5 5"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9Z" fill="currentColor"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h6l-1 8 11-13h-7Z" fill="currentColor"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path d="m4 12 5 6L20 5" stroke-width="3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m2 11 10-8 10 8m-18-1v11h6v-7h4v7h6V10"/></symbol>
+  <symbol id="i-track" viewBox="0 0 24 24"><path d="M3 8a5 5 0 0 1 5-5h9a4 4 0 0 1 2 7l-5 4v4a4 4 0 0 1-7 2l-4-8Z"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 24 24"><path d="M5 22v-8q0-6 6-6h10m-6-6 6 6-6 6" stroke-width="3"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M9 16C-5 14 2 7 12 7s17 7 3 9m2-3-3 3 3 3"/></symbol>
+</svg>
+
+<main id="game" data-screen="home">
+  <section id="home" class="screen" aria-label="主菜单">
+    <div id="keyart"></div>
+    <div class="art-shade"></div>
+    <canvas id="weather" aria-hidden="true"></canvas>
+    <div class="series">
+      <svg viewBox="0 0 60 34" fill="currentColor" aria-hidden="true"><path d="M0 33 27 1H42L55 33H42l-9-22-18 22zm21 0 10-12 5 12zM1 22 18 1h6L1 28Z"/></svg>
+      <span>NIGHT SERIES</span><i></i><b>2099</b>
+    </div>
+
+    <div class="lobby">
+      <h1 aria-label="NEON APEX 霓虹疾速">
+        <svg class="title-logo" viewBox="0 0 535 216" role="img" aria-label="NEON APEX">
+          <g transform="translate(55 4) skewX(-14)" fill-rule="evenodd">
+            <g fill="#f5f8ff">
+              <path d="M0 97V0h38l45 53V0h33v97H79L33 44v53Z"/>
+              <path d="M126 0h109l-5 23h-68v14h62v21h-62v15h73v24H126Z"/>
+              <path d="M258 0h89l15 15v67l-15 15h-89l-15-15V15Zm25 24-5 5v39l5 5h39l5-5V29l-5-5Z"/>
+              <path d="M372 97V0h38l45 53V0h33v97h-37l-46-53v53Z"/>
+            </g>
+            <g transform="translate(0 106)" fill="var(--acid)">
+              <path d="M-2 97 46 0h51l37 97H95l-5-16H44l-8 16Zm58-39h27L72 24Z"/>
+              <path d="M139 0h100l14 15v45l-14 14h-64v23h-36Zm36 24v26h37l6-6V30l-6-6Z"/>
+              <path d="M263 0h108l-6 24h-66v13h61v21h-61v15h71v24H263Z"/>
+              <path d="M373 0h43l21 26 25-26h42l-48 49 42 48h-44l-23-27-26 27h-42l51-51Z"/>
+            </g>
+          </g>
+        </svg>
+        <span class="title-cn"><i></i>霓虹疾速<i></i></span>
+      </h1>
+      <div class="actions">
+        <button class="primary start" data-action="start"><svg><use href="#i-flag"/></svg><span>开始比赛</span><svg class="tail"><use href="#i-next"/></svg></button>
+        <div class="buttons">
+          <button class="ghost" data-action="garage"><svg><use href="#i-car"/></svg>车库</button>
+          <button class="ghost" data-action="guide"><svg><use href="#i-guide"/></svg>操作指南</button>
+        </div>
+      </div>
+    </div>
+    <button id="current" class="current" data-action="events" aria-label="选择赛道与比赛模式">
+      <span class="course-line"><svg><use href="#i-track"/></svg>赛事选择 <small id="course-no">01 / 03</small></span>
+      <span class="course-body"><canvas id="mini-course" aria-hidden="true"></canvas>
+        <span><strong id="now-course"></strong><span id="now-info"></span></span>
+        <svg class="go"><use href="#i-right"/></svg>
+      </span>
+    </button>
+    <div class="shortcuts"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 驾驶</span><span><kbd>SPACE</kbd> 漂移</span><span><kbd>SHIFT</kbd> 氮气</span></div>
+  </section>
+  <canvas id="world" aria-hidden="true" hidden></canvas>
+  <canvas id="motion" aria-hidden="true" hidden></canvas>
+  <nav class="tools" aria-label="快捷设置">
+    <button data-action="sound" class="icon" title="静音 (M)" aria-label="静音"><svg><use id="audio-icon" href="#i-sound"/></svg></button>
+    <button data-action="settings" class="icon" title="设置" aria-label="设置"><svg><use href="#i-settings"/></svg></button>
+    <button data-action="full" class="icon" title="全屏 (F)" aria-label="全屏"><svg><use id="full-icon" href="#i-expand"/></svg></button>
+  </nav>
+
+  <section id="garage" class="screen" aria-label="车库" hidden>
+    <div class="garage-shade"></div>
+    <button class="back" data-action="home"><svg><use href="#i-back"/></svg> 返回</button>
+    <div id="rotate-area" aria-label="拖动旋转赛车"></div>
+    <div class="garage-text">
+      <div class="eyebrow">车库 <span>/</span> GARAGE</div>
+      <div class="car-name">
+        <button class="icon" data-action="prevCar" aria-label="上一辆车"><svg><use href="#i-left"/></svg></button>
+        <div><h2 id="car-name"></h2><p id="car-model"></p></div>
+        <button class="icon" data-action="nextCar" aria-label="下一辆车"><svg><use href="#i-right"/></svg></button>
+      </div>
+      <div id="car-stats"></div>
+      <div class="paint-title"><b>车身涂装</b><span id="color-name"></span></div>
+      <div id="paints"></div>
+      <button class="primary" data-action="drive"><svg><use href="#i-tick"/></svg>确认选用</button>
+    </div>
+    <div class="rotate-tip"><svg><use href="#i-rotate"/></svg>拖动旋转</div>
+  </section>
+<section id="drive" class="screen" aria-label="比赛" hidden>
+    <div id="hud">
+      <div class="race-left">
+        <div class="place-block"><label>名次</label><div><b id="place"></b><em> / 06</em></div></div>
+        <div class="lap-block"><label id="lap-title">圈数</label><div id="lap"></div></div>
+      </div>
+      <div class="race-right">
+        <div class="timer"><span id="timer">00:00.000</span><small id="record"></small></div>
+        <button class="icon" data-action="camera" aria-label="切换视角" title="切换视角 (C)"><svg><use href="#i-camera"/></svg></button>
+        <button class="icon" data-action="pause" aria-label="暂停" title="暂停 (Esc)"><svg><use href="#i-pause"/></svg></button>
+      </div>
+      <div id="navigator" hidden><svg><use href="#i-turn"/></svg><span></span></div>
+      <canvas id="map" aria-label="路线与车辆位置"></canvas>
+      <div class="dashboard">
+        <div class="digits"><span id="gear">1</span><strong id="speed">000</strong><span class="unit">KM/H</span></div>
+        <div class="rpm"><div id="rpm"></div></div>
+        <div class="nos"><svg><use href="#i-bolt"/></svg><span>N₂O</span><i><b id="charge"></b></i></div>
+      </div>
+    </div>
+    <div id="race-call"></div>
+    <div id="start-hint"></div>
+    <div id="race-note"></div>
+    <div id="touch">
+      <div class="steering">
+        <button data-hold="left" aria-label="左转"><svg><use href="#i-left"/></svg></button>
+        <button data-hold="right" aria-label="右转"><svg><use href="#i-right"/></svg></button>
+      </div>
+      <div class="pedals">
+        <button data-hold="boost"><svg><use href="#i-bolt"/></svg>氮气</button>
+        <button data-hold="drift">漂移</button>
+        <button data-hold="brake">刹车</button>
+        <button data-hold="gas">油门</button>
+      </div>
+    </div>
+  </section>
+  <section class="screen" id="loader" hidden><div><i></i><b id="loading-name">赛道准备中</b></div></section>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="snack" role="status"></div>
+</main>
+<audio id="score" src="assets/afterburn.mp3" preload="none" loop></audio>
+<noscript>请启用 JavaScript 后重新打开游戏。</noscript>
+<script src="game.js" defer></script>
+</body>
+</html>
