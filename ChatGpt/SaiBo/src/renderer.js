@@ -306,6 +306,9 @@ export class View {
     v.project(this.cam)
     return { x: (v.x + 1) * this.w * 0.5, y: (1 - v.y) * this.h * 0.5, show: v.z > 0 && v.z < 1 }
   }
+  roadAnchor(course, s, x, route) {
+    return this.project(vec(point(course.sample(s, x, route), 0.04)))
+  }
   playerAnchor(x, y, z) {
     return this.project(this.fleet[0].group.localToWorld(new T.Vector3(x, y, z)))
   }

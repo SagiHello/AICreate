@@ -1,6 +1,7 @@
 import { armDriver, initItems, tickItems, checkItems, disabledMotion, seekItem } from './items.js'
 import { contacts, settle } from './contact.js'
 import { chassis } from './chassis.js'
+import { driftBoost, driftLevel } from './drift.js'
 import { circuits, cars, clamp, lerp, damp, mod, opponents, wrapAngle } from './circuits.js'
 
 export const STEP = 1 / 120
@@ -121,6 +122,7 @@ export class Race {
           lane: (i % 2 ? 1 : -1) * (2.2 + i * 0.54),
         }))
     this.routes = []
+    this.routeChoice = null
     this.items = !!items && !mode
     initItems(this, seed)
     this.time = 0
@@ -196,9 +198,10 @@ export class Race {
       this.driftSide = Math.sign(p.steer)
       this.nitro += dt * 17.5
     } else if (this.driftTime > 0) {
-      if (!p.jam && this.driftTime > 0.35 && p.hit <= 0 && !input.brake) {
-        this.kick = Math.max(this.kick, Math.min(0.93, 0.2 + this.driftTime * 0.23))
-        this.emit('drift', this.driftTime)
+      const boost = driftBoost(this.driftTime)
+      if (boost && !p.jam && p.hit <= 0 && !input.brake) {
+        this.kick = Math.max(this.kick, boost)
+        this.events.push({ type: 'drift', level: driftLevel(this.driftTime), value: boost })
       }
       this.driftTime = 0
     }
@@ -440,6 +443,7 @@ export class Race {
     }
   }
   nextFork() {
+    if (this.player.route) return null
     const c = this.course,
       s = mod(this.player.s, c.length)
     for (const f of c.forks) {

@@ -1510,6 +1510,7 @@ kbd:last-of-type {
 /* In-race instruments */
 #drive {
   --side: clamp(20px, 3.9vw, 95px);
+  --floor: max(4.65dvh, calc(var(--safe-b) + 10px));
   --margin: clamp(23px, 5.1vh, 84px);
   touch-action: none;
   text-shadow: 0 0.1em 0.33em #020619b5;
@@ -1729,8 +1730,7 @@ kbd:last-of-type {
   background: white;
 }
 #race-call,
-#start-hint,
-#race-note {
+#start-hint {
   position: absolute;
   left: 50%;
   translate: -50% -50%;
@@ -1760,8 +1760,7 @@ kbd:last-of-type {
     transform: scale(1.48);
   }
 }
-#start-hint,
-#race-note {
+#start-hint {
   background: #061027d9;
   clip-path: var(--cut);
   font-weight: 800;
@@ -1785,12 +1784,6 @@ kbd:last-of-type {
   border: 0;
   text-shadow: none;
   margin: 0 0.24em;
-}
-#race-note {
-  top: 24%;
-  color: var(--acid);
-  font-size: 1.1em;
-  font-style: italic;
 }
 #race-note[data-tone='warn'] {
   color: #ff97ac;
@@ -2267,8 +2260,8 @@ kbd:last-of-type {
   text-align: center;
 }
 #effect-state {
-  top: calc(var(--margin) + 5.5rem);
-  left: var(--side);
+  top: var(--feed-top);
+  right: var(--side);
   padding: 0.5em 1.1em 0.58em;
   letter-spacing: 0.06em;
   font-size: 0.97rem;
@@ -2433,14 +2426,9 @@ button {
   }
   #effect-state {
     font-size: clamp(11px, 2.8vw, 16px);
-    top: calc(var(--margin) + 5.55 * clamp(10px, 2.54vw, 17px));
   }
   #navigator {
     top: calc(var(--margin) + 7rem);
-  }
-  #race-note {
-    top: max(25.7%, calc(var(--margin) + 11rem));
-    font-size: clamp(12px, 3.34vw, 18px);
   }
 }
 @media (max-height: 570px) and (orientation: landscape) {
@@ -2497,7 +2485,6 @@ button {
   }
   #effect-state {
     font-size: 1rem;
-    top: calc(var(--margin) + 5.25em);
   }
 }
 @media (max-width: 765px) and (orientation: landscape) {
@@ -2568,7 +2555,6 @@ button {
   #drive {
     --side: max(3.6vw, calc(var(--safe-x) + 9px));
     --margin: max(4dvh, calc(var(--safe-t) + 7px));
-    --floor: max(4.65dvh, calc(var(--safe-b) + 10px));
   }
   .race-right .icon,
   .tools .icon,
@@ -2633,10 +2619,6 @@ button {
   }
   .touch-on:not(.auto) .dashboard {
     bottom: calc(var(--floor) + clamp(61px, 19.5dvh, 96px) + 0.7rem);
-  }
-  #race-note {
-    font-size: 1.11rem;
-    top: 25.3%;
   }
   #touch button {
     font-size: clamp(13px, 3.36dvh, 17px);
@@ -2713,10 +2695,6 @@ button {
   #navigator {
     top: calc(var(--margin) + 6.78rem);
     font-size: 0.83rem;
-  }
-  #race-note {
-    top: calc(var(--margin) + 10.35rem);
-    font-size: 0.87rem;
   }
   #drive .timer {
     top: 2.15em;
@@ -2842,7 +2820,6 @@ button {
     gap: 0.5em;
   }
   #effect-state {
-    top: calc(var(--margin) + 4.56em);
     font-size: 0.92rem;
   }
   .touch-on .dashboard,
@@ -3238,10 +3215,6 @@ button {
     top: calc(var(--margin) + 5.6rem);
     font-size: 0.9rem;
   }
-  #race-note {
-    top: max(24%, calc(var(--margin) + 9.8rem));
-    font-size: 0.93rem;
-  }
 }
 @media (max-aspect-ratio: 1/1) {
   .timer {
@@ -3605,14 +3578,6 @@ button {
   border-bottom: 2px solid #c589ff;
   font-style: normal;
 }
-.trial #race-note[data-tone='ghost'] {
-  top: 19%;
-}
-@media (orientation: portrait) {
-  .trial #race-note[data-tone='ghost'] {
-    top: max(25.5%, calc(var(--margin) + 9.9rem));
-  }
-}
 
 /* The cover is key art. This button always names the car in the garage. */
 .equipped {
@@ -3778,4 +3743,282 @@ button {
     min-height: 3em;
     transform: none;
   }
+}
+
+/* Race feedback. Leave the road and gantry clear all the way to the horizon. */
+#drive {
+  --feed-top: calc(var(--margin) + 5.85rem);
+}
+#drive .race-right .icon {
+  min-width: 44px;
+  min-height: 44px;
+}
+#race-feed {
+  position: absolute;
+  left: var(--side);
+  top: var(--feed-top);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 31vw;
+  font-size: clamp(13px, 1rem, 22px);
+}
+#race-note {
+  font-weight: 800;
+  color: var(--acid);
+  line-height: 1.28;
+  white-space: normal;
+  letter-spacing: 0.03em;
+  text-align: left;
+  padding: 0.49em 0.8em;
+  border-left: 3px solid currentColor;
+  max-width: 100%;
+  background: #040d24eb;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+#drift-meter {
+  --stage: #d4efff;
+  font: 700 1em/1.15 var(--type);
+  width: 11.7em;
+  max-width: 100%;
+  margin-bottom: 0.36em;
+  padding: 0.52em 0.72em 0.59em;
+  background: linear-gradient(105deg, #06152cf5, #080d23ec);
+  border-left: 3px solid var(--stage);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  color: var(--stage);
+}
+#drift-meter > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#drift-label {
+  font-size: 0.96em;
+  font-weight: 850;
+}
+#drift-seconds {
+  font:
+    italic 700 1.17em/1 Raj,
+    sans-serif;
+  color: #fff;
+}
+.drift-segments {
+  margin-top: 0.42em;
+}
+.drift-segments i {
+  background: #7283aa5e;
+  position: relative;
+  height: max(4px, 0.29em);
+  width: 31.4%;
+  transform: skew(-20deg);
+}
+.drift-segments i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--band);
+  box-shadow: 0 0 0.44em var(--band);
+  transform: scaleX(var(--fill, 0));
+  transform-origin: left;
+}
+#route-confirm {
+  position: absolute;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  left: 50%;
+  top: var(--margin);
+  transform: translateX(-50%);
+  padding: 0.44em 0.88em;
+  color: #4cffff;
+  background: #041f2df5;
+  font: 800 1.06rem/1.24 var(--type);
+  border-bottom: 2px solid currentColor;
+  clip-path: var(--cut);
+  white-space: nowrap;
+}
+#route-confirm.low {
+  color: #ffcc54;
+  background: #2d1b07f5;
+}
+#route-confirm b {
+  font-size: 1.36em;
+  margin-right: 0.4em;
+  line-height: 1;
+}
+.rim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #32f8ff;
+  box-shadow:
+    inset 0 0 max(26px, 6vh) currentColor,
+    inset 0 0 4px currentColor;
+}
+#warning-rim {
+  color: #d467ff;
+  box-shadow:
+    inset 0 0 max(30px, 7vh) currentColor,
+    inset 0 0 8px #ff477f;
+}
+#warning-rim.missile {
+  color: #ff6645;
+}
+#counter {
+  padding: 0.24em 0.55em;
+  color: #001e25;
+  font-weight: 850;
+  background: #85ffff;
+  border-radius: 3px;
+  margin-left: 0.18em;
+  text-shadow: none;
+}
+#drive #use-item {
+  transition-property: background-color, color, border-color, filter;
+}
+#drive #use-item.defend {
+  --item: #42fdff !important;
+  color: var(--item);
+}
+@media (orientation: landscape) and (max-height: 570px) {
+  #drive {
+    --feed-top: calc(var(--margin) + 5.8rem);
+  }
+  #race-feed {
+    font-size: clamp(12px, 3.4dvh, 16px);
+    max-width: 28vw;
+  }
+  #route-confirm {
+    font-size: clamp(11px, 1.79vw, 15px);
+  }
+}
+@media (orientation: landscape) and (max-width: 635px) and (max-height: 479px) {
+  #junction,
+  #route-confirm,
+  #navigator {
+    left: 45%;
+    font-size: 11px;
+    gap: 0.48em;
+    padding-inline: 0.64em;
+  }
+}
+@media (orientation: landscape) and (max-height: 450px) {
+  #drive.touch-on .dashboard {
+    font-size: clamp(8px, 2.36dvh, 11px);
+    bottom: calc(var(--floor) + clamp(48px, 15.1dvh, 74px) + 1rem);
+  }
+  #drive.touch-on:not(.auto) .dashboard {
+    bottom: calc(var(--floor) + clamp(61px, 19.5dvh, 96px) + 1rem);
+  }
+  #drive.touch-on #use-item {
+    bottom: 50%;
+    right: calc(100% + clamp(12px, 2.2vw, 24px));
+    transform: translateY(50%);
+    height: clamp(46px, 14dvh, 61px);
+    width: clamp(96px, 13.66vw, 131px);
+    font-size: clamp(12px, 3.46dvh, 15px);
+  }
+  #drive.touch-on.item-race:not(.auto) #start-hint {
+    bottom: var(--floor);
+    left: 39%;
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  #drive {
+    --feed-top: calc(var(--margin) + 4.8rem);
+  }
+  #drive.touch-on .dashboard {
+    font-size: 7.6px;
+  }
+  #drive.touch-on #use-item {
+    width: clamp(88px, 15vw, 104px);
+    right: calc(100% + 11px);
+  }
+  #race-feed {
+    max-width: 30vw;
+  }
+}
+@media (orientation: landscape) and (max-height: 450px) and (max-aspect-ratio: 19/10) {
+  #drive.touch-on #use-item {
+    bottom: calc(100% + 0.88rem);
+    right: 0;
+    transform: none;
+  }
+}
+@media (orientation: landscape) and (max-width: 760px) {
+  #radar:not([data-kind='rear']) {
+    font-size: clamp(11px, 1.8vw, 13px);
+    padding: 0.42em 0.6em;
+    gap: 0.3em;
+  }
+}
+@media (orientation: portrait), (orientation: landscape) and (max-width: 547px) {
+  #radar:not([data-kind='rear']) {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    row-gap: 0.26em;
+  }
+  #counter {
+    margin-left: 0;
+    text-align: center;
+    grid-column: 1 / -1;
+  }
+}
+@media (orientation: landscape) and (min-height: 480px) and (max-width: 827px) {
+  #route-confirm {
+    top: calc(var(--margin) + 5.6rem);
+    font-size: 0.9rem;
+  }
+}
+@media (orientation: portrait) {
+  #drive {
+    --feed-top: calc(var(--margin) + 5.86 * clamp(10px, 2.54vw, 17px));
+    --next-row: calc(var(--margin) + max(7.45rem, 10.22 * clamp(10px, 2.54vw, 17px)));
+  }
+  #race-feed {
+    max-width: 59vw;
+    font-size: clamp(11px, 3.23vw, 18px);
+  }
+  #race-feed #race-note {
+    padding: 0.45em 0.55em;
+  }
+  #drift-meter:not([hidden]) + #race-note {
+    display: none;
+  }
+  #drive #junction,
+  #drive #route-confirm,
+  #drive #navigator,
+  #drive #effect-state {
+    top: var(--next-row);
+    font-size: clamp(11px, 3.15vw, 17px);
+  }
+  #drive.affected #junction,
+  #drive.affected #route-confirm,
+  #drive.affected #navigator {
+    left: var(--side);
+    transform: none;
+    translate: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 370px) {
+  #drive #effect-state {
+    padding-inline: 0.64em;
+  }
+}
+@media (max-width: 1090px) and (orientation: landscape) {
+  .events .best {
+    font-size: clamp(9px, 1.28vw, 12px);
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .events .best b {
+    font-size: 1.1em;
+  }
+}
+.field-results .final-times span {
+  white-space: nowrap;
+  padding-inline: 0.55em;
 }

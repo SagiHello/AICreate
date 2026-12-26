@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#060a17">
   <meta name="description" content="霓虹疾速 NEON APEX，五条未来都市赛道、四款原创赛车，道具竞速、街头竞速与幽灵计时挑战。支持触屏操作。">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=2.2.0">
+  <link rel="stylesheet" href="style.css?v=2.3.0">
   <title>霓虹疾速 · NEON APEX</title>
 </head>
 <body>
@@ -135,6 +135,8 @@
     </section>
   </section>
 <section id="drive" class="screen" aria-label="比赛" hidden>
+    <div id="shield-rim" class="rim" aria-hidden="true" hidden></div>
+    <div id="warning-rim" class="rim" aria-hidden="true" hidden></div>
     <div id="hud">
       <div class="race-left">
         <div class="place-block"><label>名次</label><div><b id="place"></b><em> / 06</em></div></div>
@@ -147,8 +149,16 @@
       </div>
       <div id="navigator" hidden><svg><use href="#i-turn"/></svg><span></span></div>
       <div id="junction" hidden><b></b><span></span><b></b></div>
+      <div id="route-confirm" hidden><b></b><span></span></div>
+      <div id="race-feed">
+        <div id="drift-meter" hidden>
+          <div><strong id="drift-label"></strong><b id="drift-seconds"></b></div>
+          <div class="drift-segments" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <div id="race-note"></div>
+      </div>
       <div id="effect-state" hidden><i></i><span></span></div>
-      <div id="radar" hidden><span id="radar-symbol" aria-hidden="true"></span><strong id="radar-text"></strong><b id="radar-range"></b><i></i></div>
+      <div id="radar" hidden><span id="radar-symbol" aria-hidden="true"></span><strong id="radar-text"></strong><b id="radar-range"></b><span id="counter" hidden></span><i></i></div>
       <canvas id="map" aria-label="路线与车辆位置"></canvas>
       <div class="dashboard">
         <button id="use-item" type="button" aria-label="释放道具" aria-keyshortcuts="E" hidden disabled>
@@ -167,7 +177,6 @@
     </div>
     <div id="race-call"></div>
     <div id="start-hint"></div>
-    <div id="race-note"></div>
     <div id="touch">
       <div class="steering">
         <button data-hold="left" aria-label="左转"><svg><use href="#i-left"/></svg></button>
@@ -187,6 +196,6 @@
 </main>
 <audio id="score" src="assets/afterburn.mp3" preload="none" loop></audio>
 <noscript>请启用 JavaScript 后重新打开游戏。</noscript>
-<script src="game.js?v=2.2.0" defer></script>
+<script src="game.js?v=2.3.0" defer></script>
 </body>
 </html>

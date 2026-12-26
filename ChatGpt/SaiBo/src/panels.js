@@ -117,14 +117,14 @@ function guide(touch) {
     '<div class="tips">' +
     (touch ? '' : '<h3>' + icon('wheel') + ' 驾驶技巧</h3>') +
     '<p><b>入弯</b> 跟随路边箭头转向，急弯前松油或轻刹。撞上护栏会损失速度。</p>' +
-    '<p><b>漂移</b> 时速超过 58 km/h 后，转向时按住漂移键蓄能。持续 0.35 秒再松开，可短暂提速。</p>' +
+    '<p><b>漂移</b> 时速达到 58 km/h 后转向并按住漂移键。蓝、橙、紫三段在 0.35、0.80、1.35 秒亮起，松开加速。</p>' +
     '<p><b>氮气</b> 驶过青色加速带或跟在对手车尾都能蓄能。直道按住氮气键冲刺。</p>' +
     (touch ? '' : '<p><b>触屏</b> 在设置中打开触屏按键和自动油门。左手滑动换向，右手控制踏板。</p>') +
     '<p><b>分岔</b> 提前靠左或靠右选路。青色高架有加速带，金色捷径更短。</p></div>'
   const items =
     '<section class="guide-items"><h3>道具竞速 <small>' +
     (touch ? '拾取后点按释放' : '按 E 或手柄 B 释放') +
-    '</small></h3><p>可存一个道具，香蕉皮立即触发。后两名更容易获得火箭或护盾。留意后车和来袭预警，开盾可拦截。</p>' +
+    '</small></h3><p>可存一个道具，香蕉皮立即触发。后两名更容易获得火箭或护盾。来袭时按提示开盾，火箭无目标时也可转盾。</p>' +
     props +
     '</section>'
   const phone =
@@ -307,6 +307,7 @@ export class Panels {
           ' 圈</div>' +
           '<div class="best">' +
           icon('clock') +
+          (d.mode ? '计时' : difficulties[d.difficulty]) +
           '最佳 <b>' +
           timeText(info?.time) +
           '</b></div>'
@@ -442,7 +443,7 @@ export class Panels {
       '<div class="final-times"><b>' +
       timeText(r.time) +
       '</b>' +
-      (result.pb ? '<span>新纪录</span>' : '') +
+      (result.pb ? '<span>' + (trial ? '计时' : difficulties[r.difficulty]) + '新纪录</span>' : '') +
       '</div>'
     const detail = (name, v) => '<div><dt>' + name + '</dt><dd>' + v + '</dd></div>'
     const lines =

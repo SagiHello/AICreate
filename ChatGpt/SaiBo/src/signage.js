@@ -41,7 +41,11 @@ export function planSigns(c) {
     lightClear(s, side) {
       // Until a driver has passed a sign, posts just before it can hide
       // the entire image. Reserve an approach, including across the lap line.
-      return !signs.some((a) => a.side === side && mod(a.s - s + 5, c.length) < 23)
+      // The climbing lane moves outward and rises under the camera. Its next
+      // outside sign can line up with a lamp an entire light spacing earlier.
+      const climbing = c.forkAt(s)?.high === side || c.forkAt(s + 20)?.high === side
+      const reserve = climbing ? 54 : 18
+      return !signs.some((a) => a.side === side && mod(a.s - s + 5, c.length) < 5 + reserve)
     },
     facade(s, preferred) {
       // Towers can face one another or the close roadside boards. Favor

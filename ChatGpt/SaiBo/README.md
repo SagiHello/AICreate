@@ -1,14 +1,14 @@
-# 霓虹疾速 · NEON APEX 2.2
+# 霓虹疾速 · NEON APEX 2.3
 
 开着赤焰冲向第一个岔路口。往哪边打方向，决定了接下来是贴着内线抢位置，还是沿高架吃到加速带。这是一款单机 3D 街机赛车，支持手机横竖屏、键盘和标准映射手柄。
 
-**[在线直接开赛](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?v=2.2.0)**　·　**[下载离线游戏 ZIP](https://github.com/SagiHello/AICreate/raw/refs/heads/main/ChatGpt/SaiBo/Neon-Apex.zip)**　·　[查看车库](./previews/garage.webp)　·　[主菜单](./previews/lobby.webp)　·　[美术与声音](./assets/CREDITS.md)
+**[在线直接开赛](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?v=2.3.0)**　·　**[下载离线游戏 ZIP](https://github.com/SagiHello/AICreate/raw/refs/heads/main/ChatGpt/SaiBo/Neon-Apex.zip)**　·　[查看车库](./previews/garage.webp)　·　[主菜单](./previews/lobby.webp)　·　[美术与声音](./assets/CREDITS.md)
 
 ## Android 离线版
 
-**[直接下载 APK · 2.2.0 · 5.32 MB](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/Neon-Apex-2.2.0.apk)**　·　[手机安装说明与备用下载](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/)　·　[Android 工程与校验信息](./android/README.md)
+**[直接下载 APK · 2.3.0 · 5.32 MB](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/Neon-Apex-2.3.0.apk)**　·　[手机安装说明与备用下载](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/)　·　[Android 工程与校验信息](./android/README.md)
 
-<img src="./android/Neon-Apex-2.2.0-QR.png" width="212" height="212" alt="安卓手机扫码下载霓虹疾速 APK">
+<img src="./android/Neon-Apex-2.3.0-QR.png" width="212" height="212" alt="安卓手机扫码下载霓虹疾速 APK">
 
 用安卓手机扫码下载，完成安装后可断网游玩。需要 Android 8.0 及以上，设备及系统 WebView 需支持 WebGL 2。比赛中按系统返回键暂停。应用和网页版各自保存成绩与设置。
 
@@ -20,9 +20,29 @@
 
 ![手机直达二维码。左侧是翡翠熔炉，右侧是绯樱回廊。](./previews/phone.png)
 
+## 2.3 第二轮试玩更新
+
+对应 [Issue #2](https://github.com/SagiHello/AICreate/issues/2)。用[赤焰跑绯樱回廊](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?race=sakura&v=2.3.0)，第一处分岔左侧是青色加速高架，右侧是金色内侧捷径。车身选定支路后，顶部显示 0.8 秒的路线确认。碰撞、超车和拾取消息停靠在名次下方。
+
+| 漂移到第三段 | 车头视角下的护盾 |
+| --- | --- |
+| ![雾刃在赤霞港区漂移，左上角三格亮起，后轮扬起紫色胎烟](./previews/drift-stage.webp) | ![车漆色标线提示车宽，青色边缘表示护盾正在生效](./previews/hood.webp) |
+
+- **漂移**　保持转向并按住漂移键。达到 0.35、0.80、1.35 秒时，蓄力条和胎烟依次变为蓝、橙、紫。每一段内继续漂移仍有收益，加速时间上限 0.93 秒。松开后仪表标出本次加速时长，进度条随时间缩短。
+- **防守**　脉冲或火箭来袭的最后 0.6 秒，屏幕边缘会亮起。存有护盾，或火箭已无可锁定前车时，预警会提示按 **E**、手柄 **B** 或点按道具键。提示会跟随超车变化。车头视角下，护盾的青色光晕在最后 1.5 秒缓慢变化。「减少动态效果」下保留静态颜色。
+- **碰撞**　发车前 4 秒和分岔入口附近的轻触会分散减速冲量，偏心贴尾有轻微的侧向缓冲。高速追尾仍会打断漂移。
+- **触屏**　宽横屏下道具键移到速度表左侧，窄屏保留上下排列。触屏的视角和暂停键至少为 44 × 44 像素。
+- **纪录**　选赛道时显示「标准最佳」「专家最佳」或「计时最佳」等标签。竞速模式按赛道、玩法和难度分别保存，切换回原难度可查看旧成绩。
+
+![844 × 390 横屏手动油门，开盾提示在底部，道具按钮位于速度表左侧](./previews/mobile-guard.webp)
+
+[分岔确认画面](./previews/fork-confirm.webp)　·　[手持火箭时的开盾条件](./previews/shield-prompt.webp)
+
+*预警画面使用固定的车辆位置和攻击时机，便于核对按钮与文字。实际比赛中由对手决定何时攻击。*
+
 ## 2.2 试玩反馈更新
 
-感谢 [Issue #1 的完整试玩记录](https://github.com/SagiHello/AICreate/issues/1)。从 [翡翠熔炉](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?race=jade&v=2.2.0) 开始，第一组道具走左侧，存下护盾。看到下方的火箭倒计时时再按 **E** 或点按护盾。切到车头视角也能看见预警。
+感谢 [Issue #1 的完整试玩记录](https://github.com/SagiHello/AICreate/issues/1)。从 [翡翠熔炉](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?race=jade&v=2.3.0) 开始，第一组道具走左侧，存下护盾。看到下方的火箭倒计时时再按 **E** 或点按护盾。切到车头视角也能看见预警。
 
 ![翡翠熔炉的首个分岔。下方显示火箭来袭倒计时，右侧的离子护盾可以手动释放。](./previews/incoming.webp)
 
@@ -38,7 +58,7 @@
 
 ## 立即开赛
 
-用浏览器打开 [GitHub Pages 线上版](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?v=2.2.0)，点击 **开始比赛**。电脑按住 **W** 或 **↑** 加速，触屏首次使用默认自动给油。游戏需要 WebGL 2。
+用浏览器打开 [GitHub Pages 线上版](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/?v=2.3.0)，点击 **开始比赛**。电脑按住 **W** 或 **↑** 加速，触屏首次使用默认自动给油。游戏需要 WebGL 2。
 
 离线游玩请解压 `Neon-Apex.zip`，用浏览器打开包内唯一的 `Neon-Apex.html`。
 
@@ -114,13 +134,13 @@
 
 ## 在手机上开车
 
-首次在触屏上打开时默认自动给油。左拇指按住方向键，可以直接滑到另一侧。右拇指控制刹车、漂移或氮气，支持多点同时按住。在设置中关闭自动油门就会出现油门踏板。横屏时的道具键在速度表上方，窄竖屏时在小地图和速度表之间。按住转向或油门的同时，也可以用另一根手指释放道具。
+首次在触屏上打开时默认自动给油。左拇指按住方向键，可以直接滑到另一侧。右拇指控制刹车、漂移或氮气，支持多点同时按住。在设置中关闭自动油门就会出现油门踏板。在 844 × 390 横屏下，道具键位于速度表左侧，窄竖屏时在小地图和速度表之间。按住转向或油门的同时，也可以用另一根手指释放道具。
 
 | 车库 | 赛事选择 | 竖屏比赛 |
 | --- | --- | --- |
-| ![手机车库](./previews/mobile-garage.webp) | ![手机选赛道](./previews/mobile-select.webp) | ![竖屏时左下角提示脉冲蓄能，中间的护盾可点按释放](./previews/mobile-race.webp) |
+| ![手机车库](./previews/mobile-garage.webp) | ![手机选赛道](./previews/mobile-select.webp) | ![竖屏时左下角提示脉冲来袭，中间的护盾可点按释放](./previews/mobile-race.webp) |
 
-![手机横屏时点右侧亮起的释放火箭按钮](./previews/mobile-wide.webp)
+![手机横屏时点按速度表左侧的护盾](./previews/mobile-guard.webp)
 
 ## 操作
 
@@ -138,7 +158,7 @@
 
 主菜单按 Enter 开赛，G 打开车库，T 选择赛事，H 查看操作。
 
-**漂移和氮气。** 车速超过约 58 km/h 时转向并按住漂移键，持续超过 0.35 秒后松开可获得短暂加速。跟在对手身后可借尾流蓄能，驶过青色箭头还会直接加速并补充氮气。护栏碰撞会减速，走内线能缩短行驶距离。
+**漂移和氮气。** 车速超过约 58 km/h 时转向并按住漂移键，持续至少 0.35 秒后松开可获得短暂加速。跟在对手身后可借尾流蓄能，驶过青色箭头还会直接加速并补充氮气。护栏碰撞会减速，走内线能缩短行驶距离。
 
 ## 碰撞和刮擦
 

@@ -242,6 +242,13 @@ function inPulse(r, d, q) {
     q !== d && !q.finished && q.invulnerable <= 0 && Math.abs(q.s - d.s) <= 48 && !roadsApart(r.course, q, d)
   )
 }
+// Share the exact lock-on rule with the release path. A rocket can be
+// a defence only for as long as it has no eligible target.
+export function canDeployShield(r) {
+  const d = r.player
+  if (!r.items || r.finished || d.finished) return false
+  return d.held === 'shield' || (d.held === 'rocket' && !r.rivals.some((q) => canLock(r, d, q)))
+}
 function followerGap(r, d) {
   let gap = Infinity
   for (const q of r.drivers) {
@@ -258,7 +265,7 @@ export function incoming(r) {
   const p = r.player
   if (!r.items || r.finished || p.invulnerable > 0) return null
   let threat = null
-  for (const m of r.missiles) if (m.target === p) threat = m
+  for (const m of r.missiles) if (m.target === p && (!threat || m.left < threat.left)) threat = m
   for (const b of r.pulses) {
     if ((!threat || b.left < threat.left) && b.targets.includes(p) && inPulse(r, b.owner, p)) threat = b
   }
@@ -344,7 +351,8 @@ export function useItem(r, d = r.player) {
     const duration = clamp(0.79 + (target.s - d.s) / 145, 0.93, 2.5)
     r.missiles.push({ owner: d, target, s: d.s + 1.5, x: d.x, left: duration, duration })
     alert(r, 'rocket', d, '火箭锁定 · ' + target.name)
-    alert(r, 'lock', target, target.held === 'shield' ? '火箭来袭 · 快开护盾' : '火箭来袭 · 寻找护盾', 'warn')
+    // The radar owns the warning text and updates it after every overtake.
+    if (target === r.player) r.emit('lock')
   } else if (type === 'pulse') {
     // Rivals telegraph their pulse. Only cars originally warned AND still
     // in range on the same road at discharge can be hit. Manual fire stays instant.

@@ -377,7 +377,13 @@ function roadside(c, f, road, mats, root, partition, plan) {
           b.beam(v(s, 0.226, 1.91), v(s, 0.226, 4.87), 0.116, 0.23, i % 9 ? col : white)
         }
       } else {
-        if (i % 10 === 0 && plan.lightClear(s, side)) streetLight(b, fx, f, s, side, half, col)
+        if (i % 10 === 0) {
+          if (plan.lightClear(s, side)) streetLight(b, fx, f, s, side, half, col)
+          else if (c.forkAt(s)?.high === side) {
+            // Keep a luminous road edge without a pole across a raised sign.
+            b.beam(v(s - 1.17, 0.26, 1.24), v(s + 1.17, 0.26, 1.24), 0.19, 0.1, '#84ffff')
+          }
+        }
         if (i % 3 === 1) {
           b.beam(v(s, 0.386, 0.93), v(s, 0.386, 1.66), 0.183, 0.11, iron)
           b.beam(v(s, 0.386, 1.44), v(s, 0.386, 1.72), 0.192, 0.144, col)

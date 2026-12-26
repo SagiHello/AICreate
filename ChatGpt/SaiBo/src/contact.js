@@ -169,7 +169,12 @@ function wall(r, d, dt) {
   if (!f) d.route = 0
   else if (!d.route) {
     d.route = Math.sign(d.x) || Math.sign(d.lateral) || 1
-    if (d === r.player) r.routes[f.index] = d.route
+    if (d === r.player) {
+      r.routes[f.index] = d.route
+      // Sample the very same choice that constrains the physics, even when a
+      // first-person camera is already past the tip of the divider.
+      r.routeChoice = { side: d.route, high: d.route === f.high, index: f.index, until: r.time + 0.8 }
+    }
   }
   const [lo, hi] = roadBounds(r.course, d)
   const detached = r.time - d.wallTouch > 0.194
@@ -235,16 +240,32 @@ function pair(r, a, b, m) {
   const entering = r.time - (a.contacts[b.id] ?? -1) > 0.185
   a.contacts[b.id] = r.time
   if (closing <= 0.02) return
+  // Bumpers yield on low-speed taps. Correct overlap immediately (above),
+  // but spread the speed exchange over several ticks in a tightly packed field.
+  // Oblique sideswipes and fast direct hits keep their full impulse.
+  const rearEnd = Math.abs(ns) > 0.78
+  const fork = r.course.forkAt(a.s + 25)
+  const enteringFork = fork && mod(a.s + 25, r.course.length) - fork.start < 40
+  const softLimit = r.time < 4 || enteringFork ? 8.2 : 5.1
+  const softness = rearEnd
+    ? clamp((softLimit - closing) / 2.4, 0, 1) * clamp((7 - Math.abs(slide)) / 3, 0, 1)
+    : 0
   const restitution = entering ? 0.16 : 0.018
-  const normal = closing * (1 + restitution)
+  const normal = closing * (1 + restitution) * (1 - 0.8 * softness)
   const friction = clamp(slide * 0.178, -normal * 0.195, normal * 0.195)
-  const lateral = normal * nx + friction * ns
+  // An off-centre tap encourages separation without choosing a lane for a
+  // centred driver. Never push a pinned wheel harder into a rail.
+  const room = dx > 0 ? Math.min(a.x - ao, bl - b.x) : Math.min(al - a.x, b.x - bo)
+  const nudge = entering
+    ? softness * clamp(dx, -1, 1) * Math.min(closing * 0.39, 1.16, Math.max(0, room) * 3)
+    : 0
+  const lateral = normal * nx + friction * ns + nudge
   const forward = normal * ns - friction * nx
   a.lateral = clamp(a.lateral - lateral * wa, -20, 20)
   b.lateral = clamp(b.lateral + lateral * wb, -20, 20)
   a.speed = clamp(a.speed - forward * wa, 0, player ? r.spec.max / 3.6 + 20 * r.spec.boost : 105)
   b.speed = clamp(b.speed + forward * wb, 0, 105)
-  if (entering && closing > 0.72) {
+  if (entering && closing > 0.72 && softness < 0.5) {
     const power = clamp(0.068 + 0.042 * closing + 0.006 * Math.min(18, Math.abs(slide)), 0.1, 1)
     recoil(a, nx, ns, clamp(0.142 * (cx * ns - cs * nx), -0.245, 0.245), power)
     recoil(b, -nx, -ns, clamp(0.142 * ((cs - gap) * nx - (cx - dx) * ns), -0.245, 0.245), power)

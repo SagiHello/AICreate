@@ -1,10 +1,12 @@
-# 霓虹疾速 · Android 离线版 2.2.0
+# 霓虹疾速 · Android 离线版 2.3.0
 
-**[下载 APK · 5.32 MB](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/Neon-Apex-2.2.0.apk)**　·　[安装说明](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/)　·　[GitHub 备用下载](https://github.com/SagiHello/AICreate/raw/refs/heads/main/ChatGpt/SaiBo/android/Neon-Apex-2.2.0.apk)　·　[校验文件](./Neon-Apex-2.2.0.apk.sha256)
+**[下载 APK · 5.32 MB](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/Neon-Apex-2.3.0.apk)**　·　[安装说明](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/)　·　[GitHub 备用下载](https://github.com/SagiHello/AICreate/raw/refs/heads/main/ChatGpt/SaiBo/android/Neon-Apex-2.3.0.apk)　·　[校验文件](./Neon-Apex-2.3.0.apk.sha256)
 
-<img src="./Neon-Apex-2.2.0-QR.png" width="212" height="212" alt="扫描二维码直接下载 APK">
+<img src="./Neon-Apex-2.3.0-QR.png" width="212" height="212" alt="扫描二维码直接下载 APK">
 
 使用安卓手机的浏览器下载安装包。下载完成后点开 APK，按系统提示安装。需要 Android 8.0 及以上、支持 OpenGL ES 3.0 的设备和支持 WebGL 2 的系统 WebView。
+
+v2.3.0 使用与 [v2.2.0](https://sagihello.github.io/AICreate/ChatGpt/SaiBo/android/Neon-Apex-2.2.0.apk) 相同的包名与签名，可直接覆盖安装，保留原有成绩。新版加入三段漂移提示、持盾反制指引、车宽参照和分岔确认，调整小屏布局与贴尾碰撞。
 
 ## 在手机上玩
 
@@ -20,10 +22,10 @@
 | 项目 | 当前版本 |
 | --- | --- |
 | 包名 | `io.github.sagihello.saibo` |
-| versionName / versionCode | `2.2.0` / `2020001` |
+| versionName / versionCode | `2.3.0` / `2030001` |
 | minSdk / targetSdk | 26 / 34 |
-| APK 大小 | 5,317,979 字节 |
-| APK SHA-256 | `47d461ca1b71d8d5a4dcd97ed0b978256cb7b69e47ae704dcbd1804483d24e0c` |
+| APK 大小 | 5,322,075 字节 |
+| APK SHA-256 | `80422582a9d796d886c61d35f2ce695a73e9661f6eef8659bfe9c02e61cff782` |
 | 签名证书 SHA-256 | `2146cdd20b07e9e393db3cb959c24a923c3e791597ea92c1a6d34809484b6104` |
 
 安装包启用硬件加速，未声明网络或其他 Android 权限。[RaceActivity](./src/RaceActivity.java) 只为包内游戏文件响应本地 HTTPS 来源的请求，禁止 WebView 加载网络内容、访问本机文件路径和跳转至外部页面。网页侧没有 Java 对象接口。系统返回键、暂停和异形屏边距由 [Android 入口](./web/entry.js) 处理。

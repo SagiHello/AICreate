@@ -18,8 +18,7 @@ body {
   #navigator {
     transform: translateX(-50%);
   }
-  #race-call,
-  #race-note {
+  #race-call {
     transform: translate(-50%, -50%);
   }
   #race-call.pop {

@@ -147,9 +147,19 @@ try {
   console.log('Keyboard held through pickup, repeat suppression, pause and E release passed')
   await act('events')
   assert.equal(await p.locator('button.track-card').count(), 5)
+  const recordLabel = async (name) => {
+    const cards = await p.locator('.track-card .best').allTextContents()
+    assert.equal(cards.length, 5)
+    assert.ok(
+      cards.every((s) => s.startsWith(name + '最佳')),
+      cards.join(', ')
+    )
+  }
+  await recordLabel('标准')
   assert.equal(await p.locator('[data-action="mode"][aria-pressed=true]').getAttribute('data-value'), '2')
   await act('track', 1)
   await act('difficulty', 2)
+  await recordLabel('专家')
   await act('acceptRace')
   await beforeRace()
   await p.keyboard.down('Shift')
@@ -177,12 +187,14 @@ try {
   await act('events')
   await act('track', 0)
   await act('mode', 1)
+  await recordLabel('计时')
   await act('acceptRace')
   await beforeRace()
   await check('#use-item', false)
   assert.match(await p.textContent('#race-note'), /首圈完赛后生成影子车/)
   await p.waitForSelector('dialog.results[open]', { timeout: 185000 })
   assert.equal(await p.locator('#standings').count(), 0)
+  assert.equal(await p.textContent('.final-times span'), '计时新纪录')
   await shot('time-trial')
   const saved = await p.evaluate(() => ({
     record: JSON.parse(localStorage.getItem('neon-apex:v1')),
@@ -247,8 +259,18 @@ try {
     assert.ok(street['0-1'].time > 40)
     // On the easy setting there are usually still cars on track at the
     // finish. Check the complete result, including the one manual activation.
+    assert.equal(await p.textContent('.final-times span'), '标准新纪录')
     await act('newEvent')
+    const best = p.locator('.track-card .best b').first()
+    const streetBest = await best.textContent()
+    assert.match(streetBest, /^\d\d:\d\d\.\d{3}$/)
+    await act('difficulty', 2)
+    await recordLabel('专家')
+    assert.equal(await best.textContent(), '--:--.---')
+    await act('difficulty', 1)
+    assert.equal(await best.textContent(), streetBest)
     await act('mode', 2)
+    assert.equal(await best.textContent(), '--:--.---')
     await act('difficulty', 0)
     await act('acceptRace')
     await beforeRace()
@@ -257,6 +279,7 @@ try {
     await p.keyboard.down('x')
     const item = await checkFinish('0-4', 'item-results')
     await p.keyboard.up('x')
+    assert.equal(await p.textContent('.final-times span'), '休闲新纪录')
     assert.equal(item['0-1'].time, street['0-1'].time)
     assert.match(await p.locator('.report dd').nth(5).textContent(), /^1 \/ \d+$/)
   }
@@ -407,6 +430,16 @@ try {
       )
     })
     assert.equal(clear, true, 'accessible item button ' + width + 'x' + height)
+    for (const action of ['camera', 'pause']) {
+      const icon = await handheld.locator('[data-action=' + action + ']').boundingBox()
+      assert.ok(icon.width >= 44 && icon.height >= 44)
+    }
+    if (width === 844) {
+      const slot = await phoneSlot.boundingBox()
+      const dash = await handheld.locator('.dashboard').boundingBox()
+      assert.ok(slot.x + slot.width + 10 < dash.x)
+      assert.ok(Math.abs(slot.y + slot.height / 2 - dash.y - dash.height / 2) < 2)
+    }
   }
   await phone.shot('mobile-item-wide')
   // A tap while two other fingers are already down must not release either

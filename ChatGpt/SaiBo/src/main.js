@@ -498,7 +498,7 @@ function handleEvent(event) {
       hud.message(race, '加速带  +  氮气补给', 'energy', 0.92)
       break
     case 'drift':
-      hud.message(race, '漂移加速  ' + event.value.toFixed(1) + ' s', 'energy', 0.92)
+      hud.release(race, event)
       break
   }
 }
